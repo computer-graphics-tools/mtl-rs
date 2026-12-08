@@ -172,10 +172,6 @@ extern_protocol!(
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTL4Compiler` protocol. Metal declares this protocol sendable.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     ///
     /// # Thread safety
     ///

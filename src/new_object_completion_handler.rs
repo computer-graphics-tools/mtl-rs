@@ -11,7 +11,15 @@ use crate::{
 /// A completion handler for an asynchronous Metal call that delivers a new object or an error.
 ///
 /// The closure receives the new object, or `None`, and the error Metal reports, or `None`.
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLNewObjectCompletionHandler<T: Message>(RcBlock<dyn Fn(*mut T, *mut NSError)>);
+
+unsafe impl<T: Message> Send for MTLNewObjectCompletionHandler<T> {}
+unsafe impl<T: Message> Sync for MTLNewObjectCompletionHandler<T> {}
 
 impl<T: Message> MTLNewObjectCompletionHandler<T> {
     /// Creates a callback with captures that can be transferred and shared with Metal's worker threads.
@@ -39,9 +47,17 @@ impl<T: Message> CallbackBlock for MTLNewObjectCompletionHandler<T> {
 ///
 /// The closure receives the new pipeline state, its reflection, and the error Metal reports; each is
 /// `None` when Metal provides none.
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLNewObjectWithReflectionCompletionHandler<T: Message, R: Message>(
     RcBlock<dyn Fn(*mut T, *mut R, *mut NSError)>,
 );
+
+unsafe impl<T: Message, R: Message> Send for MTLNewObjectWithReflectionCompletionHandler<T, R> {}
+unsafe impl<T: Message, R: Message> Sync for MTLNewObjectWithReflectionCompletionHandler<T, R> {}
 
 impl<T: Message, R: Message> MTLNewObjectWithReflectionCompletionHandler<T, R> {
     /// Creates a callback with captures that can be transferred and shared with Metal's worker threads.

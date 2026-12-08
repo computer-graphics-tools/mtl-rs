@@ -57,10 +57,18 @@ extern_class!(
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexattribute?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVertexAttribute;
 );
+
+unsafe impl Send for MTLVertexAttribute {}
+unsafe impl Sync for MTLVertexAttribute {}
 
 impl_attribute!(MTLVertexAttribute, #[doc = ""] #[doc = "Availability: macOS 10.11+, iOS 8.3+"]);
 
@@ -70,9 +78,17 @@ extern_class!(
     /// Availability: macOS 10.12+, iOS 10.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlattribute?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLAttribute;
 );
+
+unsafe impl Send for MTLAttribute {}
+unsafe impl Sync for MTLAttribute {}
 
 impl_attribute!(MTLAttribute);

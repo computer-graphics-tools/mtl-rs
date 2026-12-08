@@ -17,10 +17,6 @@ extern_protocol!(
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLResource` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     pub unsafe trait MTLResource: MTLAllocation {
         /// The device this resource was created against. This resource can only be used with this device.
         ///

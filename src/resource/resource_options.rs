@@ -56,6 +56,7 @@ bitflags! {
         /// This is the default storage mode for macOS textures.
         ///
         /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
+        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "managed storage has no effect on Apple Silicon; use STORAGE_MODE_SHARED")]
         const STORAGE_MODE_MANAGED   = 1 << MTL_RESOURCE_STORAGE_MODE_SHIFT;
         /// This mode allows the data to be kept entirely to GPU (or driver) private memory that will never be accessed by the CPU directly, so no

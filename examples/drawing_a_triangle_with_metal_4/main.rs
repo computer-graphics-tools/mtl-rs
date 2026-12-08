@@ -2,15 +2,24 @@
 //!
 //! Apple sample: <https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4>
 
+#[cfg(target_os = "macos")]
 mod renderer;
+#[cfg(target_os = "macos")]
 mod vertex_data;
 
+#[cfg(target_os = "macos")]
 use objc2::{MainThreadMarker, msg_send};
+#[cfg(target_os = "macos")]
 use objc2_app_kit::NSView;
+#[cfg(target_os = "macos")]
 use objc2_core_foundation::CGSize;
+#[cfg(target_os = "macos")]
 use objc2_quartz_core::CAMetalLayer;
+#[cfg(target_os = "macos")]
 use raw_window_handle::HasWindowHandle;
+#[cfg(target_os = "macos")]
 use renderer::TriangleRenderer;
+#[cfg(target_os = "macos")]
 use winit::{
     application::ApplicationHandler,
     event::WindowEvent,
@@ -18,11 +27,13 @@ use winit::{
     window::{Window, WindowId},
 };
 
+#[cfg(target_os = "macos")]
 struct TriangleApplication {
     window: Option<Window>,
     renderer: Option<TriangleRenderer>,
 }
 
+#[cfg(target_os = "macos")]
 impl ApplicationHandler for TriangleApplication {
     fn resumed(
         &mut self,
@@ -93,6 +104,7 @@ impl ApplicationHandler for TriangleApplication {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn main() {
     let event_loop = EventLoop::builder().build().expect("Failed to create event loop");
 
@@ -102,4 +114,10 @@ fn main() {
     };
 
     event_loop.run_app(&mut application).expect("Event loop failed");
+}
+
+#[cfg(not(target_os = "macos"))]
+fn main() {
+    eprintln!("This example uses AppKit and runs only on macOS.");
+    std::process::exit(1);
 }

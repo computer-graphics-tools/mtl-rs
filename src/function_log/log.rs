@@ -7,7 +7,12 @@ extern_protocol!(
     /// A log entry that a shader function generated during execution.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
-    pub unsafe trait MTLFunctionLog: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTLFunctionLog: NSObjectProtocol + Send + Sync {
         /// The kind of log entry.
         #[unsafe(method(type))]
         #[unsafe(method_family = none)]

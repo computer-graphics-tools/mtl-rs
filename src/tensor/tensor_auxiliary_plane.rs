@@ -15,11 +15,12 @@ extern_protocol!(
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLTensorAuxiliaryPlane` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
-    pub unsafe trait MTLTensorAuxiliaryPlane: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTLTensorAuxiliaryPlane: NSObjectProtocol + Send + Sync {
         /// The data format of all elements in the plane.
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]

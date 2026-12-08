@@ -23,6 +23,7 @@ impl MTLStorageMode {
     /// has modified the resource. This is the default storage mode for macOS textures.
     ///
     /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
+    #[cfg(any(target_os = "macos", target_abi = "macabi"))]
     #[deprecated(note = "managed storage has no effect on Apple Silicon; use SHARED")]
     pub const MANAGED: Self = Self(1);
 

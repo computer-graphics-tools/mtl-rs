@@ -8,6 +8,7 @@ mod device_error;
 mod device_location;
 #[cfg(target_os = "macos")]
 mod device_notification;
+#[cfg(not(target_abi = "macabi"))]
 mod feature_set;
 mod gpu_family;
 mod io_compression_method;
@@ -35,6 +36,7 @@ pub use device_notification::{
     copy_all_devices_with_observer, device_removal_requested_notification, device_was_added_notification,
     device_was_removed_notification, remove_device_observer,
 };
+#[cfg(not(target_abi = "macabi"))]
 #[expect(deprecated, reason = "re-exports the deprecated MTLFeatureSet")]
 pub use feature_set::MTLFeatureSet;
 pub use gpu_family::MTLGPUFamily;

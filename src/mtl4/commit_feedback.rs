@@ -16,7 +16,15 @@ use crate::*;
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4commitfeedbackhandler?language=objc)
 ///
 /// Availability: macOS 26.0+, iOS 26.0+
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTL4CommitFeedbackHandler(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTL4CommitFeedback>>)>);
+
+unsafe impl Send for MTL4CommitFeedbackHandler {}
+unsafe impl Sync for MTL4CommitFeedbackHandler {}
 
 impl MTL4CommitFeedbackHandler {
     /// Creates a callback whose captures can safely be used from Metal's
@@ -58,9 +66,9 @@ extern_protocol!(
     ///
     /// > `protocol MTL4CommitFeedback : NSObjectProtocol`
     ///
-    /// Apple does not declare this protocol `Sendable`. These bindings
-    /// therefore do not promise `Send` or `Sync`.
-    pub unsafe trait MTL4CommitFeedback: NSObjectProtocol {
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTL4CommitFeedback: NSObjectProtocol + Send + Sync {
         /// The host time, in seconds, when the GPU starts execution of the committed command buffers.
         #[unsafe(method(GPUStartTime))]
         #[unsafe(method_family = none)]

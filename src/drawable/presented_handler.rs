@@ -17,7 +17,15 @@ type DrawablePresentedBlock = dyn Fn(NonNull<ProtocolObject<dyn MTLDrawable>>);
 /// [`gpu_start_time`](crate::MTLCommandBufferExt::gpu_start_time) of the first command buffer of your
 /// frame rendering and [`gpu_end_time`](crate::MTLCommandBufferExt::gpu_end_time) of the last one to
 /// calculate the frame interval.
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLDrawablePresentedHandler(RcBlock<DrawablePresentedBlock>);
+
+unsafe impl Send for MTLDrawablePresentedHandler {}
+unsafe impl Sync for MTLDrawablePresentedHandler {}
 
 impl MTLDrawablePresentedHandler {
     /// Creates a presented callback whose captured state can safely be sent

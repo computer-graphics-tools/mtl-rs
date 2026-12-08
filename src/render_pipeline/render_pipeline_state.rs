@@ -22,10 +22,6 @@ extern_protocol!(
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLRenderPipelineState` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     ///
     /// # Thread safety
     ///
@@ -33,8 +29,8 @@ extern_protocol!(
     ///
     /// > `protocol MTLRenderPipelineState : MTLAllocation, Sendable`
     ///
-    /// The `Send` and `Sync` bounds rely on this guarantee.
-    pub unsafe trait MTLRenderPipelineState: MTLAllocation + Send + Sync {
+    /// `Send` and `Sync` come from [`MTLAllocation`].
+    pub unsafe trait MTLRenderPipelineState: MTLAllocation {
         /// The device that created this pipeline state.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

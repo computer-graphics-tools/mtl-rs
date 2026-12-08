@@ -12,7 +12,12 @@ extern_protocol!(
     /// Availability: macOS 13.0+, iOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlioscratchbuffer?language=objc)
-    pub unsafe trait MTLIOScratchBuffer: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Metal releases scratch buffers on its own threads, so these bindings require `Send + Sync`
+    /// from implementing classes, for example rejecting `define_class!` ivars such as `Cell`.
+    pub unsafe trait MTLIOScratchBuffer: NSObjectProtocol + Send + Sync {
         /// The underlying buffer used as scratch space for IO commands.
         #[unsafe(method(buffer))]
         #[unsafe(method_family = none)]

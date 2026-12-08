@@ -11,10 +11,18 @@ extern_class!(
     /// Availability: macOS 14.0+, iOS 17.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlarchitecture?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLArchitecture;
 );
+
+unsafe impl Send for MTLArchitecture {}
+unsafe impl Sync for MTLArchitecture {}
 
 extern_conformance!(
     unsafe impl NSCopying for MTLArchitecture {}

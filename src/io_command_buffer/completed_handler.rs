@@ -16,7 +16,15 @@ use crate::{CallbackBlock, MTLIOCommandBuffer};
 /// duration of that invocation.
 ///
 /// Availability: macOS 13.0+, iOS 16.0+
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLIOCommandBufferHandler(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTLIOCommandBuffer>>)>);
+
+unsafe impl Send for MTLIOCommandBufferHandler {}
+unsafe impl Sync for MTLIOCommandBufferHandler {}
 
 impl MTLIOCommandBufferHandler {
     /// Creates an I/O-command-buffer completion callback with thread-safe

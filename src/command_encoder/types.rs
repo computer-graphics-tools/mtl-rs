@@ -47,6 +47,7 @@ bitflags::bitflags! {
         /// The barrier applies to render targets.
         ///
         /// Availability: macOS 10.14+, Mac Catalyst 13.0+; unavailable on iOS
+        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         const RenderTargets = 1<<2;
     }
 }

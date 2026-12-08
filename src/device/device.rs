@@ -10,6 +10,7 @@ use super::{MTLArchitecture, MTLSizeAndAlign};
 #[cfg(target_os = "macos")]
 #[expect(deprecated, reason = "imports the deprecated MTLDeviceLocation")]
 use crate::MTLDeviceLocation;
+#[cfg(not(target_abi = "macabi"))]
 #[expect(deprecated, reason = "imports the deprecated MTLFeatureSet")]
 use crate::MTLFeatureSet;
 use crate::{
@@ -253,6 +254,7 @@ extern_protocol!(
         /// Whether the device supports barycentric coordinates.
         ///
         /// Availability: macOS 10.15+, iOS 14.0+; deprecated in macOS 13.0, iOS 16.0; unavailable on tvOS
+        #[cfg(not(target_os = "tvos"))]
         #[deprecated(note = "use supports_shader_barycentric_coordinates")]
         #[unsafe(method(areBarycentricCoordsSupported))]
         #[unsafe(method_family = none)]
@@ -1000,6 +1002,7 @@ pub trait MTLDeviceExt: MTLDevice + Message {
     /// Whether the device supports the given feature set.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+, tvOS 9.0+; deprecated in macOS 13.0, iOS 16.0, tvOS 16.0
+    #[cfg(not(target_abi = "macabi"))]
     #[expect(deprecated, reason = "takes the deprecated MTLFeatureSet")]
     #[deprecated(note = "use supports_family")]
     fn supports_feature_set(
@@ -1824,6 +1827,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         unsafe { msg_send![self, newFence] }
     }
 
+    #[cfg(not(target_abi = "macabi"))]
     #[expect(deprecated, reason = "takes the deprecated MTLFeatureSet")]
     fn supports_feature_set(
         &self,

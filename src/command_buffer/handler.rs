@@ -10,7 +10,15 @@ use crate::CallbackBlock;
 ///
 /// Register it with [`MTLCommandBufferExt::add_scheduled_handler`](crate::MTLCommandBufferExt::add_scheduled_handler)
 /// or [`MTLCommandBufferExt::add_completed_handler`](crate::MTLCommandBufferExt::add_completed_handler).
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLCommandBufferHandler(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTLCommandBuffer>>)>);
+
+unsafe impl Send for MTLCommandBufferHandler {}
+unsafe impl Sync for MTLCommandBufferHandler {}
 
 impl MTLCommandBufferHandler {
     /// Creates a command-buffer callback.

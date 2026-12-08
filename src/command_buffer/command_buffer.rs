@@ -22,14 +22,16 @@ extern_protocol!(
     ///
     /// > Only one CPU thread can access a command buffer at time.
     ///
-    /// This protocol does not promise `Send` or `Sync`. Its completion handlers
-    /// have separate requirements for their captured state.
+    /// These bindings declare `Send + Sync` so a command buffer can be committed,
+    /// awaited or inspected from another thread; callers must not encode into it
+    /// from several threads at once. Its completion handlers have separate
+    /// requirements for their captured state.
     ///
     /// # Safety
     ///
     /// Implementors must be Objective-C objects that conform to the
     /// `MTLCommandBuffer` protocol.
-    pub unsafe trait MTLCommandBuffer: NSObjectProtocol {
+    pub unsafe trait MTLCommandBuffer: NSObjectProtocol + Send + Sync {
         /// The device this resource was created against.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

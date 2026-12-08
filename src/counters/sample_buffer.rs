@@ -9,7 +9,16 @@ extern_protocol!(
     /// A buffer that contains opaque counter samples as well as the state needed to request a sample.
     ///
     /// Availability: macOS 10.15+, iOS 14.0+
-    pub unsafe trait MTLCounterSampleBuffer: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// [Apple's declaration](https://developer.apple.com/documentation/metal/mtlcountersamplebuffer):
+    ///
+    /// > `protocol MTLCounterSampleBuffer : NSObjectProtocol`
+    ///
+    /// Apple does not declare this protocol `Sendable`. These bindings declare
+    /// `Send + Sync` so sample buffers can be moved and shared between threads.
+    pub unsafe trait MTLCounterSampleBuffer: NSObjectProtocol + Send + Sync {
         /// The device that created the sample buffer.
         ///
         /// It is only valid to use the sample buffer with this device.

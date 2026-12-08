@@ -15,7 +15,12 @@ extern_protocol!(
     /// Availability: macOS 13.0+, iOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlioscratchbufferallocator?language=objc)
-    pub unsafe trait MTLIOScratchBufferAllocator: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Metal calls the allocator from its own threads, so these bindings require `Send + Sync`
+    /// from implementing classes, for example rejecting `define_class!` ivars such as `Cell`.
+    pub unsafe trait MTLIOScratchBufferAllocator: NSObjectProtocol + Send + Sync {
         /// Returns a new scratch buffer of at least `minimum_size` bytes; called
         /// when a load command requires additional scratch memory.
         ///

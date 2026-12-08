@@ -2,6 +2,7 @@
 
 pub use objc2::{rc::Retained, runtime::ProtocolObject};
 
+#[cfg(not(target_abi = "macabi"))]
 #[expect(deprecated, reason = "re-exports the deprecated MTLFeatureSet")]
 pub use crate::MTLFeatureSet;
 pub use crate::{

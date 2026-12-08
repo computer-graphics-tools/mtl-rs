@@ -12,11 +12,12 @@ extern_protocol!(
     ///
     /// Implementers must satisfy the Objective-C `MTLCommandBufferEncoderInfo`
     /// protocol contract.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
-    pub unsafe trait MTLCommandBufferEncoderInfo: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTLCommandBufferEncoderInfo: NSObjectProtocol + Send + Sync {
         /// The error state of the associated Metal command encoder.
         #[unsafe(method(errorState))]
         #[unsafe(method_family = none)]

@@ -29,12 +29,8 @@ extern_protocol!(
     ///
     /// > `protocol MTLComputePipelineState : MTLAllocation, Sendable`
     ///
-    /// The `Send` and `Sync` bounds rely on this guarantee.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
-    pub unsafe trait MTLComputePipelineState: MTLAllocation + Send + Sync {
+    /// `Send` and `Sync` come from [`MTLAllocation`].
+    pub unsafe trait MTLComputePipelineState: MTLAllocation {
         /// The device this resource was created against. This resource can only be used with this device.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

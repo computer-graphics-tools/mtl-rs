@@ -7,7 +7,12 @@ extern_protocol!(
     /// The shader source location of a function log.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
-    pub unsafe trait MTLFunctionLogDebugLocation: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTLFunctionLogDebugLocation: NSObjectProtocol + Send + Sync {
         /// The line number.
         #[unsafe(method(line))]
         #[unsafe(method_family = none)]

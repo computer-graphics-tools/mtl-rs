@@ -9,10 +9,18 @@ extern_class!(
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorreferencetype?language=objc)
     ///
     /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(MTLType, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLTensorReferenceType;
 );
+
+unsafe impl Send for MTLTensorReferenceType {}
+unsafe impl Sync for MTLTensorReferenceType {}
 
 impl MTLTensorReferenceType {
     extern_methods!(

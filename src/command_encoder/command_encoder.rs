@@ -12,10 +12,6 @@ extern_protocol!(
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLCommandEncoder` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     pub unsafe trait MTLCommandEncoder: NSObjectProtocol {
         /// The device this resource was created against.
         #[unsafe(method(device))]

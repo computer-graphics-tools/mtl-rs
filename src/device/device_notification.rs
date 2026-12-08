@@ -47,7 +47,15 @@ type DeviceNotificationBlock = dyn Fn(NonNull<ProtocolObject<dyn MTLDevice>>, No
 /// Only [`copy_all_devices_with_observer`] consumes it, and that function carries the deprecation.
 ///
 /// Availability: macOS 10.13+; deprecated in macOS 27.0; unavailable on iOS
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLDeviceNotificationHandler(RcBlock<DeviceNotificationBlock>);
+
+unsafe impl Send for MTLDeviceNotificationHandler {}
+unsafe impl Sync for MTLDeviceNotificationHandler {}
 
 impl MTLDeviceNotificationHandler {
     /// Creates a handler whose captured state can safely be sent to and shared
@@ -74,7 +82,15 @@ impl MTLDeviceNotificationHandler {
 /// Only [`copy_all_devices_with_observer`] produces it, and that function carries the deprecation.
 ///
 /// Availability: macOS 10.13+; deprecated in macOS 27.0; unavailable on iOS
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the token exposes no methods; it is only retained, released and passed back to
+/// [`remove_device_observer`].
 pub struct MTLDeviceObserver(Retained<ProtocolObject<dyn NSObjectProtocol>>);
+
+unsafe impl Send for MTLDeviceObserver {}
+unsafe impl Sync for MTLDeviceObserver {}
 
 /// Returns all devices and installs a legacy device-change observer, or `None` when the running OS
 /// predates `MTLCopyAllDevicesWithObserver`.

@@ -16,7 +16,12 @@ extern_protocol!(
     /// through [`MTLLogContainerExt::logs`].
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
-    pub unsafe trait MTLLogContainer: NSObjectProtocol {}
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its interface is read-only, so these
+    /// bindings declare `Send + Sync`.
+    pub unsafe trait MTLLogContainer: NSObjectProtocol + Send + Sync {}
 );
 
 /// Rust-native access to the logs in an [`MTLLogContainer`].

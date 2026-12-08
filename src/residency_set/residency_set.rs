@@ -20,8 +20,10 @@ extern_protocol!(
     ///
     /// > Residency sets don’t support sparse heaps or sparse textures, and their methods aren’t thread-safe.
     ///
-    /// These bindings therefore do not promise `Send` or `Sync`.
-    pub unsafe trait MTLResidencySet: NSObjectProtocol {
+    /// These bindings declare `Send + Sync` so a residency set can be moved and
+    /// shared between threads; callers must not call its methods from several
+    /// threads at once.
+    pub unsafe trait MTLResidencySet: NSObjectProtocol + Send + Sync {
         /// The device that created the residency set.
         ///
         /// Availability: macOS 15.0+, iOS 18.0+

@@ -16,8 +16,9 @@ extern_protocol!(
     ///
     /// > `protocol MTL4ArgumentTable : NSObjectProtocol`
     ///
-    /// These bindings do not promise `Send` or `Sync` for this mutable table.
-    pub unsafe trait MTL4ArgumentTable: NSObjectProtocol {
+    /// These bindings declare `Send + Sync` so a table can be moved and shared
+    /// between threads; callers must not bind into it from several threads at once.
+    pub unsafe trait MTL4ArgumentTable: NSObjectProtocol + Send + Sync {
         /// Binds the GPU address of an [`MTLBuffer`] to a buffer binding slot.
         ///
         /// `binding_index` must be less than the [`MTL4ArgumentTableDescriptor::max_buffer_bind_count`] of the

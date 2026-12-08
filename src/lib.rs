@@ -40,27 +40,33 @@
 //! Each item documents the OS versions that introduced it as `Availability: macOS X+, iOS Y+`.
 //! The crate links Metal normally, so calling a method the running OS lacks is an Objective-C
 //! "unrecognized selector" error; check the OS version first with [`objc2::available!`].
+//! Mac Catalyst, tvOS and visionOS follow the iOS version unless an item lists them: tvOS and
+//! Mac Catalyst versions match iOS, and visionOS 1.0 corresponds to iOS 17 (both are 26 from
+//! 26 on). `available!` returns `false` on every OS it is not given, so name them all, for example
+//! `available!(macos = 26.0, ios = 26.0, tvos = 26.0, visionos = 26.0)`.
 //! Exported C functions and constants that are newer than the oldest supported OS are resolved
 //! at run time and return `None` when the running OS does not provide them.
 //!
 //! # Thread safety
 //!
-//! These bindings use Apple's documented thread-safety guarantees and Swift
-//! `Sendable` conformances when declaring Rust `Send` and `Sync`.
-//! [Apple defines `Sendable`](https://developer.apple.com/documentation/swift/sendable) as:
+//! Types Apple declares
+//! [`Sendable`](https://developer.apple.com/documentation/swift/sendable) are
+//! `Send + Sync`. These bindings also declare `Send + Sync` on
+//! [`MTLAllocation`] (and so on every resource, heap and pipeline state),
+//! [`MTLCommandBuffer`], [`MTLResidencySet`], [`MTLCounterSampleBuffer`],
+//! [`MTL4CommandBuffer`], [`MTL4CommandAllocator`], [`MTL4ArgumentTable`] and
+//! [`MTL4CounterHeap`], so their handles can move between threads. `Sync` on these
+//! types does not make concurrent mutation safe: Apple's rules still apply, for
+//! example one thread encoding into a command buffer at a time.
 //!
-//! > A thread-safe type whose values can be shared across arbitrary concurrent
-//! > contexts without introducing a risk of data races.
+//! Read-only reflection and result objects ([`MTLType`] and its subclasses,
+//! [`MTLStructMember`], [`MTLFunctionLog`], [`MTL4CommitFeedback`] and similar) are
+//! `Send + Sync` too. [`MTLIOScratchBufferAllocator`] and [`MTLIOScratchBuffer`]
+//! implementations must be `Send + Sync` because Metal calls them from its own threads.
 //!
-//! A retained Objective-C handle can be cloned without copying its underlying
-//! object. Moving one handle does not establish exclusive access, so the absence
-//! of a sharing guarantee is not worked around with a `Send`-only declaration.
-//! Resource allocation and GPU synchronization alone do not establish CPU thread
-//! safety. In particular, `MTLAllocation` and `MTLResource` do not confer `Send`
-//! or `Sync` on their subprotocols.
-//!
-//! Asynchronous callbacks have a separate contract: their captured state must be
-//! `Send + Sync` even when a callback argument is not a thread-safe object.
+//! Callback wrappers such as [`MTLCommandBufferHandler`] are `Send + Sync`: their
+//! constructors accept only `Send + Sync + 'static` closures, even when a callback
+//! argument is not a thread-safe object.
 
 // `extern_protocol!` recurses once per method attribute; fully documented large protocols exceed the default 128.
 #![recursion_limit = "256"]
@@ -227,3 +233,67 @@ pub use texture::*;
 pub use types::*;
 pub use vertex_descriptor::*;
 pub use visible_function_table::*;
+
+// Build-time guard for the guarantees listed under "Thread safety".
+const _: () = {
+    use objc2::runtime::ProtocolObject;
+
+    const fn assert_send<T: ?Sized + Send>() {}
+    const fn assert_send_sync<T: ?Sized + Send + Sync>() {}
+
+    assert_send_sync::<ProtocolObject<dyn MTLAllocation>>();
+    assert_send_sync::<ProtocolObject<dyn MTLCommandBuffer>>();
+    assert_send_sync::<ProtocolObject<dyn MTLResidencySet>>();
+    assert_send_sync::<ProtocolObject<dyn MTLCounterSampleBuffer>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4CommandBuffer>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4CommandAllocator>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4ArgumentTable>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4CounterHeap>>();
+    assert_send_sync::<ProtocolObject<dyn MTLDevice>>();
+    assert_send_sync::<ProtocolObject<dyn MTLBinding>>();
+    assert_send_sync::<MTLArgument>();
+    assert_send_sync::<MTLComputePipelineReflection>();
+    assert_send_sync::<MTLRenderPipelineReflection>();
+    assert_send_sync::<ProtocolObject<dyn MTLRasterizationRateMap>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4Compiler>>();
+    assert_send_sync::<ProtocolObject<dyn MTLIOScratchBufferAllocator>>();
+    assert_send_sync::<ProtocolObject<dyn MTLIOScratchBuffer>>();
+    assert_send_sync::<MTLType>();
+    assert_send_sync::<MTLStructType>();
+    assert_send_sync::<MTLArrayType>();
+    assert_send_sync::<MTLPointerType>();
+    assert_send_sync::<MTLTextureReferenceType>();
+    assert_send_sync::<MTLTensorReferenceType>();
+    assert_send_sync::<MTLStructMember>();
+    assert_send_sync::<MTLAttribute>();
+    assert_send_sync::<MTLVertexAttribute>();
+    assert_send_sync::<MTLFunctionConstant>();
+    assert_send_sync::<MTLTensorExtents>();
+    assert_send_sync::<MTLTensorAuxiliaryPlaneType>();
+    assert_send_sync::<MTLArchitecture>();
+    assert_send_sync::<MTLSharedTextureHandle>();
+    assert_send_sync::<ProtocolObject<dyn MTL4CommitFeedback>>();
+    assert_send_sync::<ProtocolObject<dyn MTLFunctionLog>>();
+    assert_send_sync::<ProtocolObject<dyn MTLFunctionLogDebugLocation>>();
+    assert_send_sync::<ProtocolObject<dyn MTLLogContainer>>();
+    assert_send_sync::<ProtocolObject<dyn MTLCommandBufferEncoderInfo>>();
+    assert_send_sync::<ProtocolObject<dyn MTLTensorAuxiliaryPlane>>();
+    assert_send_sync::<MTLNewLibraryCompletionHandler>();
+    assert_send_sync::<
+        MTLNewObjectWithReflectionCompletionHandler<
+            ProtocolObject<dyn MTLComputePipelineState>,
+            MTLComputePipelineReflection,
+        >,
+    >();
+    assert_send_sync::<MTLCommandBufferHandler>();
+    assert_send_sync::<MTLDrawablePresentedHandler>();
+    assert_send_sync::<MTLLogHandler>();
+    assert_send_sync::<MTLIOCommandBufferHandler>();
+    assert_send_sync::<MTL4CommitFeedbackHandler>();
+    assert_send_sync::<MTLSharedEventNotificationBlock>();
+    #[cfg(target_os = "macos")]
+    assert_send_sync::<MTLDeviceNotificationHandler>();
+    #[cfg(target_os = "macos")]
+    assert_send_sync::<MTLDeviceObserver>();
+    assert_send::<MTLIOCompressionContext>();
+};

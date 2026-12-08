@@ -8,7 +8,15 @@ use crate::{CallbackBlock, MTLLogLevel};
 /// A callback that handles shader log messages.
 ///
 /// Register it with [`MTLLogStateExt::add_log_handler`](crate::MTLLogStateExt::add_log_handler).
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLLogHandler(RcBlock<dyn Fn(*mut NSString, *mut NSString, MTLLogLevel, NonNull<NSString>)>);
+
+unsafe impl Send for MTLLogHandler {}
+unsafe impl Sync for MTLLogHandler {}
 
 /// A shader log message with Rust-owned strings.
 pub struct MTLLogMessage {

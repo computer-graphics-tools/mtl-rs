@@ -16,10 +16,6 @@ extern_protocol!(
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLFunctionStitchingNode` protocol, including its `NSCopying`
     /// contract.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     pub unsafe trait MTLFunctionStitchingNode: NSObjectProtocol + NSCopying {}
 );
 

@@ -17,8 +17,9 @@ extern_protocol!(
     /// > `protocol MTL4CommandAllocator : NSObjectProtocol`
     ///
     /// Apple does not declare this mutable protocol `Sendable`. These bindings
-    /// therefore do not promise `Send` or `Sync`.
-    pub unsafe trait MTL4CommandAllocator: NSObjectProtocol {
+    /// declare `Send + Sync` so an allocator can be moved and shared between
+    /// threads; callers must not use it from several threads at once.
+    pub unsafe trait MTL4CommandAllocator: NSObjectProtocol + Send + Sync {
         /// Returns the GPU device that this command allocator belongs to.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

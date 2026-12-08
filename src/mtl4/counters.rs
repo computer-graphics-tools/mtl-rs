@@ -164,9 +164,9 @@ extern_protocol!(
     ///
     /// > `protocol MTL4CounterHeap : NSObjectProtocol`
     ///
-    /// Apple does not declare this protocol `Sendable`. These bindings
-    /// therefore do not promise `Send` or `Sync`.
-    pub unsafe trait MTL4CounterHeap: NSObjectProtocol {
+    /// Apple does not declare this protocol `Sendable`. These bindings declare
+    /// `Send + Sync` so counter heaps can be moved and shared between threads.
+    pub unsafe trait MTL4CounterHeap: NSObjectProtocol + Send + Sync {
         /// Queries the number of entries in the heap.
         #[unsafe(method(count))]
         #[unsafe(method_family = none)]

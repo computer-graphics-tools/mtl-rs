@@ -9,10 +9,18 @@ extern_class!(
     /// Availability: macOS 10.12+, iOS 10.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctionconstant?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLFunctionConstant;
 );
+
+unsafe impl Send for MTLFunctionConstant {}
+unsafe impl Sync for MTLFunctionConstant {}
 
 extern_conformance!(
     unsafe impl NSObjectProtocol for MTLFunctionConstant {}

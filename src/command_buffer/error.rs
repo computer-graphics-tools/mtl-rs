@@ -65,6 +65,7 @@ pub enum MTLCommandBufferError {
     /// The device was physically removed before the command could finish execution.
     ///
     /// Availability: macOS 10.13+; deprecated in macOS 27.0; unavailable on iOS
+    #[cfg(target_os = "macos")]
     #[deprecated(note = "this error cannot occur on Apple Silicon")]
     DeviceRemoved = 11,
     /// Execution was stopped due to a stack overflow exception; check the maximum call stack

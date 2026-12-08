@@ -599,6 +599,7 @@ impl MTLPixelFormat {
     /// 8-bit unsigned integer for stencil.
     ///
     /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
+    #[cfg(any(target_os = "macos", target_abi = "macabi"))]
     #[deprecated(note = "use DEPTH32_FLOAT_STENCIL8 instead")]
     pub const DEPTH24_UNORM_STENCIL8: Self = Self(255);
     /// A 40-bit combined depth and stencil pixel format with a 32-bit floating-point value for depth and an 8-bit
@@ -615,6 +616,7 @@ impl MTLPixelFormat {
     /// stencil value.
     ///
     /// Availability: macOS 10.12+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
+    #[cfg(any(target_os = "macos", target_abi = "macabi"))]
     #[deprecated(note = "use X32_STENCIL8 instead")]
     pub const X24_STENCIL8: Self = Self(262);
 

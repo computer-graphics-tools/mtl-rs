@@ -189,8 +189,8 @@ extern_protocol!(
     ///
     /// > `protocol MTL4MachineLearningPipelineState : MTLAllocation, Sendable`
     ///
-    /// The `Send` and `Sync` bounds rely on this guarantee.
-    pub unsafe trait MTL4MachineLearningPipelineState: MTLAllocation + NSObjectProtocol + Send + Sync {
+    /// `Send` and `Sync` come from [`MTLAllocation`].
+    pub unsafe trait MTL4MachineLearningPipelineState: MTLAllocation + NSObjectProtocol {
         /// Returns the device the pipeline state belongs to.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

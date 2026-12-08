@@ -18,11 +18,18 @@ use crate::{device::MTLIOCompressionMethod, io_compressor::MTLIOCompressionStatu
 /// [`flush_and_destroy`](Self::flush_and_destroy) panics if writing the pack
 /// file fails; call `flush_and_destroy` to handle
 /// [`MTLIOCompressionStatus::ERROR`] instead.
+///
+/// # Thread safety
+///
+/// `Send` but not `Sync`: the context has a single owner and appends through `&mut self`, and
+/// Metal documents no thread affinity for it.
 pub struct MTLIOCompressionContext {
     raw: *mut c_void,
     append_data_fn: unsafe extern "C-unwind" fn(*mut c_void, *const c_void, usize),
     flush_and_destroy_fn: unsafe extern "C-unwind" fn(*mut c_void) -> MTLIOCompressionStatus,
 }
+
+unsafe impl Send for MTLIOCompressionContext {}
 
 impl MTLIOCompressionContext {
     /// The default chunk size to use for a compression context, or `None` when

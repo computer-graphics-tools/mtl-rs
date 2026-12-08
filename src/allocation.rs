@@ -18,9 +18,11 @@ extern_protocol!(
     ///
     /// > `protocol MTLAllocation : NSObjectProtocol`
     ///
-    /// Allocation membership does not guarantee thread safety. This base protocol
-    /// has no `Send` or `Sync` bounds; pipeline-state protocols declare their own guarantees.
-    pub unsafe trait MTLAllocation: NSObjectProtocol {
+    /// Apple does not declare this protocol `Sendable`. These bindings still
+    /// declare `Send + Sync`, so every subprotocol (resources, heaps, pipeline
+    /// states) can be moved and shared between threads. Apple's synchronization
+    /// rules for modifying resource contents still apply.
+    pub unsafe trait MTLAllocation: NSObjectProtocol + Send + Sync {
         /// The size, in bytes, occupied by this allocation.
         ///
         /// [`MTLResource`](crate::MTLResource) has provided it since macOS 10.13, iOS 11.0.

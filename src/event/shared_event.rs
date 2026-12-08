@@ -9,7 +9,15 @@ use crate::CallbackBlock;
 /// A callback that Metal invokes with a shared event and its signaled value.
 ///
 /// Register it with [`MTLSharedEventExt::notify_listener`].
+///
+/// # Thread safety
+///
+/// `Send + Sync`: the constructor accepts only `Send + Sync + 'static` closures, and block
+/// reference counts are atomic.
 pub struct MTLSharedEventNotificationBlock(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTLSharedEvent>>, u64)>);
+
+unsafe impl Send for MTLSharedEventNotificationBlock {}
+unsafe impl Sync for MTLSharedEventNotificationBlock {}
 
 impl MTLSharedEventNotificationBlock {
     /// Creates a shared-event callback.

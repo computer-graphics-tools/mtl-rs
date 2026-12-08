@@ -16,6 +16,7 @@ impl MTLLanguageVersion {
     /// Metal Shading Language 1.0.
     ///
     /// Availability: iOS 9.0+; deprecated in iOS 16.0; unavailable on macOS, Mac Catalyst
+    #[cfg(not(any(target_os = "macos", target_abi = "macabi")))]
     #[deprecated(note = "use a newer language standard")]
     pub const VERSION_1_0: Self = Self(1 << 16);
     /// Metal Shading Language 1.1.

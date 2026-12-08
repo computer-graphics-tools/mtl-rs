@@ -9,10 +9,18 @@ extern_class!(
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlstructtype?language=objc)
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(MTLType, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLStructType;
 );
+
+unsafe impl Send for MTLStructType {}
+unsafe impl Sync for MTLStructType {}
 
 impl MTLStructType {
     /// Returns the member with the given name, or `None` if the struct has no such member.

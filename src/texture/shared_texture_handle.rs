@@ -15,10 +15,18 @@ extern_class!(
     /// Availability: macOS 10.14+, iOS 13.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlsharedtexturehandle?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this class `Sendable`, but its interface is read-only, so these
+    /// bindings implement `Send + Sync`.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLSharedTextureHandle;
 );
+
+unsafe impl Send for MTLSharedTextureHandle {}
+unsafe impl Sync for MTLSharedTextureHandle {}
 
 extern_conformance!(
     unsafe impl NSObjectProtocol for MTLSharedTextureHandle {}

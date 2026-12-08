@@ -16,10 +16,6 @@ extern_protocol!(
     /// # Safety
     ///
     /// Implementors must be valid Objective-C objects that conform to the `MTLTensor` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     pub unsafe trait MTLTensor: MTLResource {
         /// A handle that represents the GPU resource, which you can store in an argument buffer.
         #[unsafe(method(gpuResourceID))]
