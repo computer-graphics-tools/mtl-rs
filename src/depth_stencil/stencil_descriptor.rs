@@ -5,12 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::{MTLCompareFunction, MTLStencilOperation};
+use crate::{MTLCompareFunction, MTLStencilOperation};
 
 extern_class!(
-    /// Descriptor for stencil state properties.
+    /// The stencil test and stencil update configuration for one primitive facing.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlstencildescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLStencilDescriptor;
@@ -30,11 +32,12 @@ extern_conformance!(
 
 impl MTLStencilDescriptor {
     extern_methods!(
-        /// Comparison function for stencil tests.
+        /// The comparison the stencil test performs between the masked reference value and the stored value.
         #[unsafe(method(stencilCompareFunction))]
         #[unsafe(method_family = none)]
         pub fn stencil_compare_function(&self) -> MTLCompareFunction;
 
+        /// Setter for [`stencil_compare_function`][Self::stencil_compare_function].
         #[unsafe(method(setStencilCompareFunction:))]
         #[unsafe(method_family = none)]
         pub fn set_stencil_compare_function(
@@ -42,11 +45,14 @@ impl MTLStencilDescriptor {
             value: MTLCompareFunction,
         );
 
-        /// Operation applied when the stencil test fails.
+        /// How the stencil buffer is updated when the stencil test fails.
+        ///
+        /// The stencil test runs first.
         #[unsafe(method(stencilFailureOperation))]
         #[unsafe(method_family = none)]
         pub fn stencil_failure_operation(&self) -> MTLStencilOperation;
 
+        /// Setter for [`stencil_failure_operation`][Self::stencil_failure_operation].
         #[unsafe(method(setStencilFailureOperation:))]
         #[unsafe(method_family = none)]
         pub fn set_stencil_failure_operation(
@@ -54,11 +60,12 @@ impl MTLStencilDescriptor {
             value: MTLStencilOperation,
         );
 
-        /// Operation applied when depth test fails but stencil passed.
+        /// How the stencil buffer is updated when the stencil test passes but the depth test fails.
         #[unsafe(method(depthFailureOperation))]
         #[unsafe(method_family = none)]
         pub fn depth_failure_operation(&self) -> MTLStencilOperation;
 
+        /// Setter for [`depth_failure_operation`][Self::depth_failure_operation].
         #[unsafe(method(setDepthFailureOperation:))]
         #[unsafe(method_family = none)]
         pub fn set_depth_failure_operation(
@@ -66,11 +73,12 @@ impl MTLStencilDescriptor {
             value: MTLStencilOperation,
         );
 
-        /// Operation applied when both stencil and depth tests pass.
+        /// How the stencil buffer is updated when both the stencil and depth tests pass.
         #[unsafe(method(depthStencilPassOperation))]
         #[unsafe(method_family = none)]
         pub fn depth_stencil_pass_operation(&self) -> MTLStencilOperation;
 
+        /// Setter for [`depth_stencil_pass_operation`][Self::depth_stencil_pass_operation].
         #[unsafe(method(setDepthStencilPassOperation:))]
         #[unsafe(method_family = none)]
         pub fn set_depth_stencil_pass_operation(
@@ -78,11 +86,12 @@ impl MTLStencilDescriptor {
             value: MTLStencilOperation,
         );
 
-        /// Bitmask applied to both the stencil reference value and the stored stencil value when reading.
+        /// The bitmask applied to both the stencil reference value and the stored stencil value for the test.
         #[unsafe(method(readMask))]
         #[unsafe(method_family = none)]
         pub fn read_mask(&self) -> u32;
 
+        /// Setter for [`read_mask`][Self::read_mask].
         #[unsafe(method(setReadMask:))]
         #[unsafe(method_family = none)]
         pub fn set_read_mask(
@@ -90,11 +99,12 @@ impl MTLStencilDescriptor {
             value: u32,
         );
 
-        /// Bitmask applied to values written to the stencil buffer.
+        /// The bitmask applied to values written to the stencil buffer.
         #[unsafe(method(writeMask))]
         #[unsafe(method_family = none)]
         pub fn write_mask(&self) -> u32;
 
+        /// Setter for [`write_mask`][Self::write_mask].
         #[unsafe(method(setWriteMask:))]
         #[unsafe(method_family = none)]
         pub fn set_write_mask(
@@ -104,12 +114,15 @@ impl MTLStencilDescriptor {
     );
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLStencilDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated stencil descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a stencil descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -1,14 +1,18 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Dispatch type of the compute command encoder (from `MTLDispatchType`).
+/// Describes how a command encoder executes dispatched work.
 ///
 /// Availability: macOS 10.14+, iOS 12.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtldispatchtype?language=objc)
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MTLDispatchType(pub u64);
 
 impl MTLDispatchType {
+    /// Command encoder dispatches are executed in dispatched order.
     pub const SERIAL: Self = Self(0);
+    /// Command encoder dispatches are executed in parallel with each other.
     pub const CONCURRENT: Self = Self(1);
 }
 

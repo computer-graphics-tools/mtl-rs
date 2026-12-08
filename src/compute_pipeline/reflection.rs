@@ -4,7 +4,11 @@ use objc2_foundation::{NSArray, NSObject, NSObjectProtocol};
 use crate::argument::{MTLArgument, MTLBinding};
 
 extern_class!(
-    /// Reflection info for a compute pipeline.
+    /// Reflection information for a compute pipeline state.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcomputepipelinereflection?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLComputePipelineReflection;
@@ -23,13 +27,17 @@ extern_conformance!(
 );
 
 impl MTLComputePipelineReflection {
-    /// Resource bindings reflected from this compute pipeline.
+    /// The pipeline's resource bindings.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+
     pub fn bindings(&self) -> Box<[Retained<ProtocolObject<dyn MTLBinding>>]> {
         let bindings: Retained<NSArray<ProtocolObject<dyn MTLBinding>>> = unsafe { msg_send![self, bindings] };
         bindings.to_vec().into_boxed_slice()
     }
 
-    /// Deprecated argument reflection; use [`bindings`][Self::bindings].
+    /// The pipeline's arguments.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+; deprecated in macOS 13.0, iOS 16.0
     #[deprecated(note = "use bindings")]
     pub fn arguments(&self) -> Box<[Retained<MTLArgument>]> {
         let arguments: Retained<NSArray<MTLArgument>> = unsafe { msg_send![self, arguments] };

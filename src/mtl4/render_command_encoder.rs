@@ -12,19 +12,21 @@ use crate::*;
 
 /// Custom render pass options you specify at encoder creation time.
 ///
-/// Use these options to implement parallel encoding of render passes across multiple CPU threads by providing these
-/// values to the `options` parameter of ``MTL4CommandBuffer/renderCommandEncoderWithDescriptor:options:`` and
-/// observing these requirements:
+/// Use these options to encode a render pass in parallel across multiple CPU threads by passing them when you
+/// create a render command encoder from an [`MTL4CommandBuffer`], and observing these requirements:
 ///
-/// 1. Commit all command encoders together in an array you provide to ``MTL4CommandQueue/commit:count:`` or ``MTL4CommandQueue/commit:count:options:``
-/// 2. The first command buffer in the array contains a render pass that you start with option ``MTL4RenderEncoderOptionSuspending``
-/// 3. The last command buffer in the array contains the same render pass that you start with option ``MTL4RenderEncoderOptionResuming``
-/// 4. All intermediate command buffers between the first and last in the array contain the same render pass that you
-///    start with both ``MTL4RenderEncoderOptionResuming`` and ``MTL4RenderEncoderOptionSuspending`` options.
-/// 5. The sequence of render passes, in submission order, doesn't intermix with compute, blit, acceleration structure
-///    or machine learning encoding.
-/// 6. A command buffer shouldn't contain a render pass that you start with option ``MTL4RenderEncoderOptionSuspending`` if
-///    it already contains a render pass that you start with option ``MTL4RenderEncoderOptionResuming``.
+/// 1. Commit all the command buffers together in one array you pass to [`MTL4CommandQueueExt::commit`] or
+///    [`MTL4CommandQueueExt::commit_with_options`].
+/// 2. The first command buffer contains a render pass that you start with [`Suspending`](Self::Suspending).
+/// 3. The last command buffer contains the same render pass that you start with [`Resuming`](Self::Resuming).
+/// 4. All command buffers in between contain the same render pass that you start with both
+///    [`Resuming`](Self::Resuming) and [`Suspending`](Self::Suspending).
+/// 5. The sequence of render passes, in submission order, doesn't intermix with compute, blit, acceleration
+///    structure, or machine learning encoding.
+/// 6. A command buffer doesn't contain a render pass that you start with [`Suspending`](Self::Suspending) if it
+///    already contains a render pass that you start with [`Resuming`](Self::Resuming).
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderencoderoptions?language=objc)
 // NS_OPTIONS
@@ -33,19 +35,15 @@ use crate::*;
 pub struct MTL4RenderEncoderOptions(pub usize);
 bitflags::bitflags! {
     impl MTL4RenderEncoderOptions: usize {
-/// Declares that this render pass doesn't suspend nor resume.
+        /// Declares that this render pass neither suspends nor resumes.
         #[doc(alias = "MTL4RenderEncoderOptionNone")]
         const None = 0;
-/// Configures the render pass as *suspending*.
-///
-/// Pass this option to ``MTL4CommandBuffer/renderCommandEncoderWithDescriptor:options:`` to specify that Metal can
-/// stitch the work a render command encoder encodes with a subsequent "resuming" render command encoder.
+        /// Configures the render pass as *suspending*, so Metal can stitch its work with a subsequent resuming
+        /// render command encoder.
         #[doc(alias = "MTL4RenderEncoderOptionSuspending")]
         const Suspending = 1<<0;
-/// Configures the render pass to as *resuming*.
-///
-/// Pass this option to ``MTL4CommandBuffer/renderCommandEncoderWithDescriptor:options:`` to specify that Metal can
-/// stitch the work a render command encoder encodes with a prior "suspending" render command encoder.
+        /// Configures the render pass as *resuming*, so Metal can stitch its work with a prior suspending
+        /// render command encoder.
         #[doc(alias = "MTL4RenderEncoderOptionResuming")]
         const Resuming = 1<<1;
     }
@@ -62,28 +60,25 @@ unsafe impl RefEncode for MTL4RenderEncoderOptions {
 extern_protocol!(
     /// Encodes a render pass into a command buffer, including all its draw calls and configuration.
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4rendercommandencoder?language=objc)
     pub unsafe trait MTL4RenderCommandEncoder: MTL4CommandEncoder {
-        /// Sets the width of a tile for this render pass.
+        /// The width of a tile for this render pass.
         #[unsafe(method(tileWidth))]
         #[unsafe(method_family = none)]
         fn tile_width(&self) -> usize;
 
-        /// Sets the height of a tile for this render pass.
+        /// The height of a tile for this render pass.
         #[unsafe(method(tileHeight))]
         #[unsafe(method_family = none)]
         fn tile_height(&self) -> usize;
 
-        /// Sets the mapping from logical shader color output to physical render pass color attachments.
+        /// Sets the mapping from logical shader color outputs to the physical color attachments of the render
+        /// pass.
         ///
-        /// Use this method to define how the physical color attachments you specify via ``MTL4RenderPassDescriptor/colorAttachments``
-        /// map to the logical color output the fragment shader writes to.
-        ///
-        /// To use this feature, make sure to set ``MTL4RenderPassDescriptor/supportColorAttachmentMapping`` to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>.
-        ///
-        /// - Parameter mapping: Mapping from logical shader outputs to physical outputs.
+        /// The physical attachments are the ones in [`MTL4RenderPassDescriptor::color_attachments`]. To use this
+        /// feature, set [`MTL4RenderPassDescriptor::set_support_color_attachment_mapping`] to `true`.
         #[unsafe(method(setColorAttachmentMap:))]
         #[unsafe(method_family = none)]
         fn set_color_attachment_map(
@@ -92,8 +87,6 @@ extern_protocol!(
         );
 
         /// Configures this encoder with a render pipeline state that applies to your subsequent draw commands.
-        ///
-        /// - Parameter pipelineState: a non-`nil` ``MTLRenderPipelineState`` instance.
         #[unsafe(method(setRenderPipelineState:))]
         #[unsafe(method_family = none)]
         fn set_render_pipeline_state(
@@ -101,12 +94,10 @@ extern_protocol!(
             pipeline_state: &ProtocolObject<dyn MTLRenderPipelineState>,
         );
 
-        /// Sets the viewport which that transforms vertices from normalized device coordinates to window coordinates.
+        /// Sets the viewport that transforms vertices from normalized device coordinates to window coordinates.
         ///
-        /// Metal clips fragments that lie outside this viewport, and optionally clamps fragments outside of z-near/z-far range
-        /// depending on the value you assign to ``setDepthClipMode:``.
-        ///
-        /// - Parameter viewport: ``MTLViewport`` to set.
+        /// Metal clips fragments outside this viewport, and optionally clamps fragments outside the z-near/z-far
+        /// range depending on [`set_depth_clip_mode`](Self::set_depth_clip_mode).
         #[unsafe(method(setViewport:))]
         #[unsafe(method_family = none)]
         fn set_viewport(
@@ -114,9 +105,7 @@ extern_protocol!(
             viewport: MTLViewport,
         );
 
-        /// Controls whether Metal culls front facing primitives, back facing primitives, or culls no primitives at all.
-        ///
-        /// - Parameter cullMode: ``MTLCullMode`` to set.
+        /// Controls whether Metal culls front-facing primitives, back-facing primitives, or no primitives.
         #[unsafe(method(setCullMode:))]
         #[unsafe(method_family = none)]
         fn set_cull_mode(
@@ -125,8 +114,6 @@ extern_protocol!(
         );
 
         /// Controls the behavior for fragments outside of the near or far planes.
-        ///
-        /// - Parameter depthClipMode: ``MTLDepthClipMode`` to set.
         #[unsafe(method(setDepthClipMode:))]
         #[unsafe(method_family = none)]
         fn set_depth_clip_mode(
@@ -134,18 +121,14 @@ extern_protocol!(
             depth_clip_mode: MTLDepthClipMode,
         );
 
-        /// Configures the adjustments a render pass applies to depth values from fragment shader functions
-        /// by a scaling factor and bias.
+        /// Configures the adjustments the render pass applies to depth values from fragment shader functions.
         ///
-        /// - Parameters:
-        /// - depthBias: A constant bias the render pipeline applies to all fragments.
-        /// - slopeScale: A bias coefficient that scales with the depth of the primitive relative to the camera.
-        /// - clamp: A value that limits the bias value the render pipeline can apply to a fragment.
-        /// Pass a positive or negative value to limit the largest magnitude of a positive
-        /// or negative bias, respectively. Set this value to `0` to disable bias clamping.
+        /// `depth_bias` is a constant bias for all fragments, and `slope_scale` a coefficient that scales with the
+        /// depth of the primitive relative to the camera. `clamp` limits the largest magnitude of a positive or
+        /// negative bias, respectively, when positive or negative; `0` disables clamping.
         #[unsafe(method(setDepthBias:slopeScale:clamp:))]
         #[unsafe(method_family = none)]
-        fn set_depth_bias_slope_scale_clamp(
+        fn set_depth_bias(
             &self,
             depth_bias: c_float,
             slope_scale: c_float,
@@ -154,28 +137,21 @@ extern_protocol!(
 
         /// Configures the minimum and maximum bounds for depth bounds testing.
         ///
-        /// The render command encoder disables depth bounds testing by default.
-        /// The render command encoder also disables depth bounds testing when all of the following properties equal a specific value:
-        /// - The `minBound` property is equal to `0.0f`.
-        /// - The `maxBound` property is equal to `1.0f`.
-        /// Both `minBound` and `maxBound` need to be within `[0.0f, 1.0f]`, and `minBound` needs to be less than or equal to `maxBound`.
-        /// - Parameters:
-        /// - minBound: A minimum bound for depth testing, which discards fragments with a stored depth that is less than `minBound`.
-        /// - maxBound: A maximum bound for depth testing, which discards fragments with a stored depth that is greater than `maxBound`.
+        /// Depth bounds testing discards fragments with a stored depth less than `min_bound` or greater than
+        /// `max_bound`. It's disabled by default, and whenever `min_bound` is `0.0` and `max_bound` is `1.0`.
+        /// Both bounds need to be within `[0.0, 1.0]`, and `min_bound` needs to be less than or equal to
+        /// `max_bound`.
         #[unsafe(method(setDepthTestMinBound:maxBound:))]
         #[unsafe(method_family = none)]
-        fn set_depth_test_min_bound_max_bound(
+        fn set_depth_test_bounds(
             &self,
             min_bound: c_float,
             max_bound: c_float,
         );
 
-        /// Sets a scissor rectangle to discard fragments outside a specific area.
+        /// Sets a scissor rectangle; Metal discards all fragments outside it.
         ///
-        /// Metal performs a scissor test and discards all fragments outside of the scissor rect.
-        ///
-        /// - Parameter rect: ``MTLScissorRect`` rectangle to specify. This rectangle needs to lie completely
-        /// within the current render attachment.
+        /// The rectangle needs to lie completely within the current render attachment.
         #[unsafe(method(setScissorRect:))]
         #[unsafe(method_family = none)]
         fn set_scissor_rect(
@@ -184,9 +160,6 @@ extern_protocol!(
         );
 
         /// Configures how subsequent draw commands rasterize triangle and triangle strip primitives.
-        ///
-        /// - Parameter fillMode:``MTLTriangleFillMode`` the render pass applies to draw commands that
-        /// rasterize triangles or triangle strips.
         #[unsafe(method(setTriangleFillMode:))]
         #[unsafe(method_family = none)]
         fn set_triangle_fill_mode(
@@ -194,16 +167,10 @@ extern_protocol!(
             fill_mode: MTLTriangleFillMode,
         );
 
-        /// Configures each pixel component value, including alpha, for the render pipeline’s constant blend color.
-        ///
-        /// - Parameters:
-        /// - red: A value for the red component for the blend color constant.
-        /// - green: A value for the green component for the blend color constant.
-        /// - blue: A value for the blue component for the blend color constant.
-        /// - alpha: A value for the alpha component for the blend color constant.
+        /// Configures each component, including alpha, of the render pipeline's constant blend color.
         #[unsafe(method(setBlendColorRed:green:blue:alpha:))]
         #[unsafe(method_family = none)]
-        fn set_blend_color_red_green_blue_alpha(
+        fn set_blend_color(
             &self,
             red: c_float,
             green: c_float,
@@ -212,8 +179,6 @@ extern_protocol!(
         );
 
         /// Configures this encoder with a depth stencil state that applies to your subsequent draw commands.
-        ///
-        /// - Parameter depthStencilState: the ``MTLDepthStencilState`` instance to set.
         #[unsafe(method(setDepthStencilState:))]
         #[unsafe(method_family = none)]
         fn set_depth_stencil_state(
@@ -221,11 +186,7 @@ extern_protocol!(
             depth_stencil_state: Option<&ProtocolObject<dyn MTLDepthStencilState>>,
         );
 
-        /// Configures this encoder with a reference value for stencil testing.
-        ///
-        /// The render pipeline applies this reference value to both front-facing and back-facing primitives.
-        ///
-        /// - Parameter referenceValue: A stencil test comparison value.
+        /// Sets the stencil test reference value for both front-facing and back-facing primitives.
         #[unsafe(method(setStencilReferenceValue:))]
         #[unsafe(method_family = none)]
         fn set_stencil_reference_value(
@@ -233,19 +194,10 @@ extern_protocol!(
             reference_value: u32,
         );
 
-        /// Configures the encoder with different stencil test reference values for front-facing and back-facing primitives.
-        ///
-        /// The render pipeline applies `frontReferenceValue` to front-facing primitives and `backReferenceValue` to
-        /// back-facing primitives.
-        ///
-        /// - Parameters:
-        /// - frontReferenceValue: A stencil test comparison value the render pipeline applies
-        /// to front-facing primitives.
-        /// - backReferenceValue: A stencil test comparison value the render pipeline applies
-        /// to back-facing primitives.
+        /// Sets different stencil test reference values for front-facing and back-facing primitives.
         #[unsafe(method(setStencilFrontReferenceValue:backReferenceValue:))]
         #[unsafe(method_family = none)]
-        fn set_stencil_front_reference_value_back_reference_value(
+        fn set_stencil_reference_values(
             &self,
             front_reference_value: u32,
             back_reference_value: u32,
@@ -253,32 +205,23 @@ extern_protocol!(
 
         /// Configures a visibility test for Metal to run, and the destination for any results it generates.
         ///
-        /// You use the `mode` parameter to enable or disable the visibility test, and determine if it produces a boolean
-        /// response for passing fragments, or if it counts the number of fragments.
-        ///
-        /// - Parameters:
-        /// - mode: A ``MTLVisibilityResultMode`` that configures which visibility test results
-        /// the render pass saves to a buffer, or disables visibility testing.
-        /// - offset: A location, in bytes, relative to the start of
-        /// ``MTL4RenderPassDescriptor/visibilityResultBuffer`` The GPU stores
-        /// the result of a visibility test at `offset`, which needs to be a multiple of `8`.
+        /// `mode` enables or disables the test, and selects whether it reports a boolean for passing fragments or
+        /// counts them. Metal stores the result at byte `offset` of
+        /// [`MTL4RenderPassDescriptor::visibility_result_buffer`]; `offset` needs to be a multiple of 8.
         #[unsafe(method(setVisibilityResultMode:offset:))]
         #[unsafe(method_family = none)]
-        fn set_visibility_result_mode_offset(
+        fn set_visibility_result_mode(
             &self,
             mode: MTLVisibilityResultMode,
             offset: usize,
         );
 
-        /// Configures the store action for a color attachment.
+        /// Configures the store action for the color attachment at `color_attachment_index`.
         ///
-        /// - Parameters:
-        /// - storeAction: A store action for the color attachment that
-        /// can’t be ``MTLStoreAction/MTLStoreActionUnknown``.
-        /// - colorAttachmentIndex: The index of a color attachment.
+        /// `store_action` can't be [`MTLStoreAction::UNKNOWN`].
         #[unsafe(method(setColorStoreAction:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_color_store_action_at_index(
+        fn set_color_store_action(
             &self,
             store_action: MTLStoreAction,
             color_attachment_index: usize,
@@ -286,8 +229,7 @@ extern_protocol!(
 
         /// Configures the store action for the depth attachment.
         ///
-        /// - Parameter storeAction: A store action for the depth attachment that
-        /// can’t be ``MTLStoreAction/MTLStoreActionUnknown``.
+        /// `store_action` can't be [`MTLStoreAction::UNKNOWN`].
         #[unsafe(method(setDepthStoreAction:))]
         #[unsafe(method_family = none)]
         fn set_depth_store_action(
@@ -297,8 +239,7 @@ extern_protocol!(
 
         /// Configures the store action for the stencil attachment.
         ///
-        /// - Parameter storeAction: A store action for the stencil attachment that
-        /// can’t be ``MTLStoreAction/MTLStoreActionUnknown``.
+        /// `store_action` can't be [`MTLStoreAction::UNKNOWN`].
         #[unsafe(method(setStencilStoreAction:))]
         #[unsafe(method_family = none)]
         fn set_stencil_store_action(
@@ -308,19 +249,11 @@ extern_protocol!(
 
         /// Encodes a draw command that renders an instance of a geometric primitive.
         ///
-        /// This command assigns each vertex a unique `vertex_id` value that increases from `vertexStart` through
-        /// `(vertexStart + vertexCount - 1)`.
-        ///
-        /// Your vertex shader function can use this value to uniquely identify each vertex.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - vertexStart: The lowest value the command passes to your vertex shader function’s parameter with the
-        /// `[[vertex_id]]` attribute.
-        /// - vertexCount: An integer that represents the number of vertices of `primitiveType` the command draws.
+        /// The command assigns each vertex a unique `vertex_id` value from `vertex_start` through
+        /// `vertex_start + vertex_count - 1`, which your vertex shader can use to identify each vertex.
         #[unsafe(method(drawPrimitives:vertexStart:vertexCount:))]
         #[unsafe(method_family = none)]
-        fn draw_primitives_vertex_start_vertex_count(
+        fn draw_primitives(
             &self,
             primitive_type: MTLPrimitiveType,
             vertex_start: usize,
@@ -329,25 +262,12 @@ extern_protocol!(
 
         /// Encodes a draw command that renders multiple instances of a geometric primitive.
         ///
-        /// The command assigns each vertex a unique `vertex_id` value within its drawing instance
-        /// that increases from `vertexStart` through `(vertexStart + vertexCount - 1)`.
-        ///
-        /// Additionally, the command assigns each drawing instance a unique `instance_id` value that increases
-        /// from `0` through `(instanceCount - 1)`.
-        ///
-        /// Your vertex shader can use the `vertex_id` value to uniquely identify each vertex in each drawing instance, and the
-        /// `instance_id` value to identify which instance that vertex belongs to.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` represents how the command interprets vertex argument data.
-        /// - vertexStart: The lowest value the command passes to your vertex shader function’s parameter with
-        /// the `vertex_id` attribute.
-        /// - vertexCount: An integer that represents the number of vertices of `primitiveType` the command draws.
-        /// - instanceCount: An integer that represents the number of times the command draws `primitiveType` primitives
-        /// with `vertexCount` vertices.
+        /// Within each instance, the command assigns each vertex a unique `vertex_id` value from `vertex_start`
+        /// through `vertex_start + vertex_count - 1`. It assigns each instance a unique `instance_id` value from
+        /// `0` through `instance_count - 1`.
         #[unsafe(method(drawPrimitives:vertexStart:vertexCount:instanceCount:))]
         #[unsafe(method_family = none)]
-        fn draw_primitives_vertex_start_vertex_count_instance_count(
+        fn draw_primitives_instanced(
             &self,
             primitive_type: MTLPrimitiveType,
             vertex_start: usize,
@@ -355,30 +275,15 @@ extern_protocol!(
             instance_count: usize,
         );
 
-        /// Encodes a draw command that renders multiple instances of a geometric primitive,
-        /// starting with a custom instance identification number.
+        /// Encodes a draw command that renders multiple instances of a geometric primitive, starting with a custom
+        /// instance identification number.
         ///
-        /// The command assigns each vertex a unique `vertex_id` value within its drawing instance
-        /// that increases from `vertexStart` through `(vertexStart + vertexCount - 1)`.
-        ///
-        /// Additionally, the command assigns each drawing instance a unique `instance_id` value that increases
-        /// from `baseInstance` through `(baseInstance + instanceCount - 1)`.
-        ///
-        /// Your vertex shader can use the `vertex_id` value to uniquely identify each vertex in each drawing instance, and the
-        /// `instance_id` value to identify which instance that vertex belongs to.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType``  representing how the command interprets vertex argument data.
-        /// - vertexStart: The lowest value the command passes to your vertex shader function’s parameter with
-        /// the `vertex_id` attribute.
-        /// - vertexCount: An integer that represents the number of vertices of `primitiveType` the command draws.
-        /// - instanceCount: An integer that represents the number of times the command draws `primitiveType`
-        /// with `vertexCount` vertices.
-        /// - baseInstance: The lowest value the command passes to your vertex shader function’s parameter with
-        /// the `instance_id` attribute.
+        /// Within each instance, the command assigns each vertex a unique `vertex_id` value from `vertex_start`
+        /// through `vertex_start + vertex_count - 1`. It assigns each instance a unique `instance_id` value from
+        /// `base_instance` through `base_instance + instance_count - 1`.
         #[unsafe(method(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:))]
         #[unsafe(method_family = none)]
-        fn draw_primitives_vertex_start_vertex_count_instance_count_base_instance(
+        fn draw_primitives_instanced_with_base_instance(
             &self,
             primitive_type: MTLPrimitiveType,
             vertex_start: usize,
@@ -389,30 +294,15 @@ extern_protocol!(
 
         /// Encodes a draw command that renders an instance of a geometric primitive with indexed vertices.
         ///
-        /// Use this method to perform indexed drawing, where an index buffer determines how Metal assembles primitives.
+        /// `index_buffer` is the GPU address of an [`MTLBuffer`] containing `index_count` indices of `index_type`.
+        /// The address needs 2-byte alignment for [`MTLIndexType::UINT16`] and 4-byte alignment for
+        /// [`MTLIndexType::UINT32`], and `index_buffer_length` (in bytes) needs to be a multiple of 2 or 4
+        /// respectively. Metal assigns `0` to `vertex_id` for indices it reads at or beyond `index_buffer_length`.
         ///
-        /// Metal imposes some restrictions on the index buffer's address, which needs to be 2- or 4-byte aligned, and its length
-        /// in bytes, which needs to be a multiple of 2 or 4, depending on whether the format of the index is
-        /// ``MTLIndexType/MTLIndexTypeUInt16`` or ``MTLIndexType/MTLIndexTypeUInt32``.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the index buffer the `indexBuffer` parameter references.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - indexCount: An integer that represents the number of vertices the command reads from `indexBuffer`.
-        /// - indexType: A ``MTLIndexType`` instance that represents the index format.
-        /// - indexBuffer: GPUAddress of a ``MTLBuffer`` instance that contains `indexCount` indices of `indexType` format.
-        /// You are responsible for ensuring this address is aligned to 2 bytes if the `indexType` format is
-        /// ``MTLIndexType/MTLIndexTypeUInt16``, and aligned to 4 bytes if the format is
-        /// ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// - indexBufferLength: An integer that represents the length of `indexBuffer`, in bytes. You are responsible for
-        /// ensuring this this size is a multiple of 2 if the `indexType` format is ``MTLIndexType/MTLIndexTypeUInt16``,
-        /// and a multiple of 4 if the format is ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// If this draw call causes Metal to read indices at or beyond the `indexBufferLength`, Metal
-        /// continues to execute them assigning a value of `0` to the `vertex_id` attribute.
+        /// Use an [`MTLResidencySet`] to mark residency of the index buffer.
         #[unsafe(method(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_primitives_index_count_index_type_index_buffer_index_buffer_length(
+        fn draw_indexed_primitives(
             &self,
             primitive_type: MTLPrimitiveType,
             index_count: usize,
@@ -423,36 +313,11 @@ extern_protocol!(
 
         /// Encodes a draw command that renders multiple instances of a geometric primitive with indexed vertices.
         ///
-        /// Use this method to perform instanced indexed drawing, where an index buffer determines how Metal assembles primitives.
-        ///
-        /// The command assigns each drawing instance a unique `instance_id` value that increases
-        /// from `0` through `(instanceCount - 1)`. Your shader can use this value to identify which
-        /// instance the vertex belongs to.
-        ///
-        /// Metal imposes some restrictions on the index buffer's address, which needs to be 2- or 4-byte aligned, and its length
-        /// in bytes, which needs to be a multiple of 2 or 4, depending on whether the format of the index is
-        /// ``MTLIndexType/MTLIndexTypeUInt16`` or ``MTLIndexType/MTLIndexTypeUInt32``.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the index buffer the `indexBuffer` parameter references.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - indexCount: An integer that represents the number of vertices the command reads from `indexBuffer`.
-        /// - indexType: A ``MTLIndexType`` instance that represents the index format.
-        /// - indexBuffer: GPUAddress of a ``MTLBuffer`` instance that contains `indexCount` indices of `indexType` format.
-        /// You are responsible for ensuring this address is aligned to 2 bytes if the `indexType` format is
-        /// ``MTLIndexType/MTLIndexTypeUInt16``, and aligned to 4 bytes if the format is
-        /// ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// - indexBufferLength: An integer that represents the length of `indexBuffer`, in bytes. You are responsible for
-        /// ensuring this this size is a multiple of 2 if the `indexType` format is ``MTLIndexType/MTLIndexTypeUInt16``,
-        /// and a multiple of 4 if the format is ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// Metal disregards this value and assigns `0` to the `vertex_id` attribute for all primitives that
-        /// require loading indices at a byte offset of `indexBufferLength` or greater.
-        /// - instanceCount: An integer that represents the number of times the command draws `primitiveType` with `indexCount`
-        /// vertices.
+        /// The command assigns each instance a unique `instance_id` value from `0` through `instance_count - 1`.
+        /// The index buffer requirements match [`draw_indexed_primitives`](Self::draw_indexed_primitives).
         #[unsafe(method(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:instanceCount:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_primitives_index_count_index_type_index_buffer_index_buffer_length_instance_count(
+        fn draw_indexed_primitives_instanced(
             &self,
             primitive_type: MTLPrimitiveType,
             index_count: usize,
@@ -465,41 +330,13 @@ extern_protocol!(
         /// Encodes a draw command that renders multiple instances of a geometric primitive with indexed vertices,
         /// starting with a custom vertex and instance.
         ///
-        /// Use this method to perform instanced indexed drawing, where an index buffer determines how Metal assembles primitives
-        /// whilst customizing the base vertex and base instance value Metal passes to the vertex shader function.
-        ///
-        /// The command assigns each drawing instance a unique `instance_id` value that increases
-        /// from `baseInstance` through `(baseInstance + instanceCount - 1)`. Your shader can use this value
-        /// to identify which instance the vertex belongs to.
-        ///
-        /// Metal imposes some restrictions on the index buffer's address, which needs to be 2- or 4-byte aligned, and its length
-        /// in bytes, which needs to be a multiple of 2 or 4, depending on whether the format of the index is
-        /// ``MTLIndexType/MTLIndexTypeUInt16`` or ``MTLIndexType/MTLIndexTypeUInt32``.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the index buffer the `indexBuffer` parameter references.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - indexCount: An integer that represents the number of vertices the command reads from `indexBuffer`.
-        /// - indexType: A ``MTLIndexType`` instance that represents the index format.
-        /// - indexBuffer: GPUAddress of a ``MTLBuffer`` instance that contains `indexCount` indices of `indexType` format.
-        /// You are responsible for ensuring this address is aligned to 2 bytes if the `indexType` format is
-        /// ``MTLIndexType/MTLIndexTypeUInt16``, and aligned to 4 bytes if the format is
-        /// ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// - indexBufferLength: An integer that represents the length of `indexBuffer`, in bytes. You are responsible for
-        /// ensuring this this size is a multiple of 2 if the `indexType` format is ``MTLIndexType/MTLIndexTypeUInt16``,
-        /// and a multiple of 4 if the format is ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// If this draw call causes Metal to read indices at or beyond the `indexBufferLength`, Metal
-        /// continues to execute them assigning a value of `0` to the `vertex_id` attribute.
-        /// - instanceCount: An integer that represents the number of times the command draws `primitiveType` with `indexCount`
-        /// vertices.
-        /// - baseVertex: The lowest value the command passes to your vertex shader functions’s parameter with the `vertex_id`
-        /// attribute. Metal disregards this value and assigns `0` to the `vertex_id` attribute for all
-        /// primitives that require loading indices at a byte offset of `indexBufferLength` or greater.
-        /// - baseInstance: The lowest value the command passes to your vertex shader’s parameter with the `instance_id` attribute.
+        /// `base_vertex` offsets the `vertex_id` value Metal passes to the vertex shader, and the command assigns
+        /// each instance a unique `instance_id` value from `base_instance` through
+        /// `base_instance + instance_count - 1`. The index buffer requirements match
+        /// [`draw_indexed_primitives`](Self::draw_indexed_primitives).
         #[unsafe(method(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:instanceCount:baseVertex:baseInstance:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_primitives_index_count_index_type_index_buffer_index_buffer_length_instance_count_base_vertex_base_instance(
+        fn draw_indexed_primitives_instanced_with_base_vertex(
             &self,
             primitive_type: MTLPrimitiveType,
             index_count: usize,
@@ -511,71 +348,36 @@ extern_protocol!(
             base_instance: usize,
         );
 
-        /// Encodes a draw command that renders multiple instances of a geometric primitive with indirect arguments.
+        /// Encodes a draw command that renders multiple instances of a geometric primitive, reading its arguments
+        /// from a buffer.
         ///
-        /// When you use this function, Metal reads the parameters to the draw command from an ``MTLBuffer`` instance,
-        /// allowing you to implement a GPU-driven workflow where a compute pipeline state determines the draw arguments.
+        /// This lets a compute pipeline determine the draw arguments in a GPU-driven workflow. `indirect_buffer` is
+        /// the GPU address of an [`MTLBuffer`] whose contents match the layout of
+        /// [`MTLDrawPrimitivesIndirectArguments`]; the address requires 4-byte alignment.
         ///
-        /// You are responsible for ensuring that the address of the indirect buffer you provide to this method has 4-byte
-        /// alignment.
-        ///
-        /// Because this is a non-indexed draw call, Metal interprets the contents of the indirect buffer to match the
-        /// layout of struct ``MTLDrawPrimitivesIndirectArguments``.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectBuffer` parameter
-        /// references.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - indirectBuffer: GPUAddress of a ``MTLBuffer`` instance with data that matches the layout of the
-        /// ``MTLDrawPrimitivesIndirectArguments`` structure. You are responsible for ensuring that the
-        /// alignment of this address is 4 bytes.
+        /// Use an [`MTLResidencySet`] to mark residency of the indirect buffer.
         #[unsafe(method(drawPrimitives:indirectBuffer:))]
         #[unsafe(method_family = none)]
-        fn draw_primitives_indirect_buffer(
+        fn draw_primitives_indirect(
             &self,
             primitive_type: MTLPrimitiveType,
             indirect_buffer: MTLGPUAddress,
         );
 
-        /// Encodes a draw command that renders multiple instances of a geometric primitive with indexed vertices
-        /// and indirect arguments.
+        /// Encodes a draw command that renders multiple instances of a geometric primitive with indexed vertices,
+        /// reading its arguments from a buffer.
         ///
-        /// When you use this function, Metal reads the parameters to the draw command from an ``MTLBuffer`` instance,
-        /// allowing you to implement a GPU-driven workflow where a compute pipeline state determines the draw arguments.
+        /// `indirect_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout of
+        /// [`MTLDrawIndexedPrimitivesIndirectArguments`]; its
+        /// [`index_start`](MTLDrawIndexedPrimitivesIndirectArguments::index_start) and
+        /// [`index_count`](MTLDrawIndexedPrimitivesIndirectArguments::index_count) select the range of
+        /// `index_buffer` that forms the primitives. The indirect buffer address requires 4-byte alignment, and the
+        /// index buffer requirements match [`draw_indexed_primitives`](Self::draw_indexed_primitives).
         ///
-        /// Because this is an indexed draw call, Metal interprets the contents of the indirect buffer to match the
-        /// layout of struct ``MTLDrawIndexedPrimitivesIndirectArguments``, which includes `indexStart` and `indexCount`
-        /// members, denoting a range within the index buffer you provide in the `indexBuffer` parameter.
-        ///
-        /// The range of indices within the `indexBuffer` form the primitives Metal draws.
-        ///
-        /// Metal imposes some restrictions on the index buffer's address, which needs to be 2- or 4-byte aligned, and its length
-        /// in bytes, which needs to be a multiple of 2 or 4, depending on whether the format of the index is
-        /// ``MTLIndexType/MTLIndexTypeUInt16`` or ``MTLIndexType/MTLIndexTypeUInt32``.
-        ///
-        /// Similarly, you are responsible for ensuring the indirect buffer's address has 4-byte alignment.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectBuffer` parameter
-        /// references, and of the index buffer the `indexBuffer` parameter references.
-        ///
-        /// - Parameters:
-        /// - primitiveType: A ``MTLPrimitiveType`` representing how the command interprets vertex argument data.
-        /// - indexType: A ``MTLIndexType`` instance that represents the index format.
-        /// - indexBuffer: GPUAddress of a ``MTLBuffer`` instance that contains `indexCount` indices of `indexType` format.
-        /// You are responsible for ensuring this address is aligned to 2 bytes if the `indexType` format is
-        /// ``MTLIndexType/MTLIndexTypeUInt16``, and aligned to 4 bytes if the format is
-        /// ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// - indexBufferLength: An integer that represents the length of `indexBuffer`, in bytes. You are responsible for
-        /// ensuring this this size is a multiple of 2 if the `indexType` format is ``MTLIndexType/MTLIndexTypeUInt16``,
-        /// and a multiple of 4 if the format is ``MTLIndexType/MTLIndexTypeUInt32``.
-        /// If this draw call causes Metal to read indices at or beyond the `indexBufferLength`, Metal
-        /// continues to execute them assigning a value of `0` to the `vertex_id` attribute.
-        /// - indirectBuffer: GPUAddress of an ``MTLBuffer`` instance with data that matches the layout of the
-        /// ``MTLDrawIndexedPrimitivesIndirectArguments`` structure. This address requires 4-byte alignment.
+        /// Use an [`MTLResidencySet`] to mark residency of the indirect buffer and the index buffer.
         #[unsafe(method(drawIndexedPrimitives:indexType:indexBuffer:indexBufferLength:indirectBuffer:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_primitives_index_type_index_buffer_index_buffer_length_indirect_buffer(
+        fn draw_indexed_primitives_indirect(
             &self,
             primitive_type: MTLPrimitiveType,
             index_type: MTLIndexType,
@@ -584,120 +386,82 @@ extern_protocol!(
             indirect_buffer: MTLGPUAddress,
         );
 
-        /// Encodes a command that runs a range of commands from an indirect command buffer.
+        /// Encodes a command that runs commands from an indirect command buffer, reading the execution range from
+        /// a buffer.
         ///
-        /// - Parameters:
-        /// - indirectCommandBuffer: A ``MTLIndirectCommandBuffer`` instance containing other commands that the current command runs.
-        /// - executionRange: A span of integers that represent the command entries in the buffer that the current command runs.
-        /// Encodes a command that runs an indirect range of commands from an indirect command buffer.
+        /// This lets you calculate the span of commands Metal executes in the GPU timeline, enabling GPU-driven
+        /// workflows. `indirect_range_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout
+        /// of [`MTLIndirectCommandBufferExecutionRange`]; the address requires 4-byte alignment.
         ///
-        /// Use this method to indicate to Metal the span of indices in the command buffer to execute indirectly via an
-        /// ``MTLBuffer`` instance you provide in the `indirectRangeBuffer` parameter. This allows you to calculate the
-        /// span of commands Metal executes in the GPU timeline, enabling GPU-driven workflows.
-        ///
-        /// Metal requires that the contents of this buffer match the layout of struct ``MTLIndirectCommandBufferExecutionRange``,
-        /// which specifies a location and a length within the indirect command buffer. You are responsible for ensuring the
-        /// address of this buffer has 4-byte alignment.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectRangeBuffer`
-        /// parameter references.
-        ///
-        /// - Parameters:
-        /// - indirectCommandBuffer: A ``MTLIndirectCommandBuffer`` instance that contains other commands
-        /// the current command runs.
-        /// - indirectRangeBuffer: GPUAddress of a ``MTLBuffer`` instance with data that matches the layout of the
-        /// ``MTLIndirectCommandBufferExecutionRange`` structure. This address requires 4-byte alignment.
+        /// Use an [`MTLResidencySet`] to mark residency of the buffer that `indirect_range_buffer` references.
         #[unsafe(method(executeCommandsInBuffer:indirectBuffer:))]
         #[unsafe(method_family = none)]
-        fn execute_commands_in_buffer_indirect_buffer(
+        fn execute_commands_in_buffer_indirect(
             &self,
             indirect_command_buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
             indirect_range_buffer: MTLGPUAddress,
         );
 
-        /// Configures the size of a threadgroup memory buffer for a threadgroup argument in the object shader function.
+        /// Configures the size, in bytes, of a threadgroup memory buffer for a threadgroup argument in the object
+        /// shader function.
         ///
-        /// - Parameters:
-        /// - length: The size of the threadgroup memory, in bytes.
-        /// - index: An integer that corresponds to the index of the argument you annotate with attribute `[[threadgroup(index)]]`
-        /// in the shader function.
+        /// `index` corresponds to the argument you annotate with attribute `[[threadgroup(index)]]`.
         #[unsafe(method(setObjectThreadgroupMemoryLength:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_object_threadgroup_memory_length_at_index(
+        fn set_object_threadgroup_memory_length(
             &self,
             length: usize,
             index: usize,
         );
 
-        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader with a grid of threadgroups.
-        ///
-        /// - Parameters:
-        /// - threadgroupsPerGrid: A ``MTLSize`` instance that represents the number of threadgroups for each grid dimension.
-        /// - threadsPerObjectThreadgroup: A ``MTLSize`` instance that represents the number of threads in an object
-        /// shader threadgroup, if applicable.
-        /// - threadsPerMeshThreadgroup: A ``MTLSize`` instance that represents the number of threads in a mesh shader
-        /// threadgroup.
+        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader with a grid of
+        /// threadgroups.
         #[unsafe(method(drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn draw_mesh_threadgroups_threads_per_object_threadgroup_threads_per_mesh_threadgroup(
+        fn draw_mesh_threadgroups(
             &self,
             threadgroups_per_grid: MTLSize,
             threads_per_object_threadgroup: MTLSize,
             threads_per_mesh_threadgroup: MTLSize,
         );
 
-        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader with a grid of threads.
+        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader with a grid of
+        /// threads.
         ///
-        /// - Parameters:
-        /// - threadsPerGrid: A ``MTLSize`` instance that represents the number of threads for each grid dimension.
-        /// For mesh shaders, the command rounds the value down to the nearest multiple of
-        /// `threadsPerMeshThreadgroup` for each dimension. For object shaders, the value doesn’t
-        /// need to be a multiple of `threadsPerObjectThreadgroup`.
-        /// - threadsPerObjectThreadgroup: A ``MTLSize`` instance that represents the number of threads in an object
-        /// shader threadgroup, if applicable.
-        /// - threadsPerMeshThreadgroup: A ``MTLSize`` instance that represents the number of threads in a mesh shader
-        /// threadgroup.
+        /// For mesh shaders, the command rounds `threads_per_grid` down to the nearest multiple of
+        /// `threads_per_mesh_threadgroup` in each dimension. For object shaders, it doesn't need to be a multiple
+        /// of `threads_per_object_threadgroup`.
         #[unsafe(method(drawMeshThreads:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn draw_mesh_threads_threads_per_object_threadgroup_threads_per_mesh_threadgroup(
+        fn draw_mesh_threads(
             &self,
             threads_per_grid: MTLSize,
             threads_per_object_threadgroup: MTLSize,
             threads_per_mesh_threadgroup: MTLSize,
         );
 
-        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader with indirect arguments.
+        /// Encodes a draw command that invokes a mesh shader and, optionally, an object shader, reading the
+        /// threadgroups-per-grid counts from a buffer.
         ///
-        /// This method enables you to determine the number of threadgroups per grid indirectly, in the GPU timeline.
-        /// Metal expects this buffer's contents to match the layout of structure ``MTLDispatchThreadgroupsIndirectArguments``.
-        /// You are responsible for ensuring the address of this buffer has 4-byte alignment.
+        /// `indirect_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout of
+        /// [`MTLDispatchThreadgroupsIndirectArguments`]; the address requires 4-byte alignment.
         ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectBuffer` parameter
-        /// references.
-        ///
-        /// - Parameters:
-        /// - indirectBuffer: GPUAddress of an ``MTLBuffer`` instance with data that matches the layout of the
-        /// ``MTLDispatchThreadgroupsIndirectArguments`` structure. This address requires 4-byte alignment.
-        /// - threadsPerObjectThreadgroup: A ``MTLSize`` instance that represents the number of threads in an object
-        /// shader threadgroup, if applicable.
-        /// - threadsPerMeshThreadgroup: A ``MTLSize`` instance that represents the number of threads in a mesh shader
-        /// threadgroup.
+        /// Use an [`MTLResidencySet`] to mark residency of the indirect buffer.
         #[unsafe(method(drawMeshThreadgroupsWithIndirectBuffer:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn draw_mesh_threadgroups_with_indirect_buffer_threads_per_object_threadgroup_threads_per_mesh_threadgroup(
+        fn draw_mesh_threadgroups_indirect(
             &self,
             indirect_buffer: MTLGPUAddress,
             threads_per_object_threadgroup: MTLSize,
             threads_per_mesh_threadgroup: MTLSize,
         );
 
-        /// Encodes a command that invokes a tile shader function from the encoder’s current tile render pipeline state.
+        /// Encodes a command that invokes a tile shader function from the encoder's current tile render pipeline
+        /// state.
         ///
-        /// - Parameter threadsPerTile: A ``MTLSize`` instance that represents the number of threads the render pass uses per tile.
-        /// Set the size’s ``MTLSize/width`` and ``MTLSize/height`` properties to values that are less
-        /// than or equal to ``tileWidth`` and ``tileHeight``, respectively. Some GPU families
-        /// only support square tile dispatches and require the same value for width and height.
-        /// Set ``MTLSize/depth`` to `1`.
+        /// Set `threads_per_tile.width` and `.height` to at most [`tile_width`](Self::tile_width) and
+        /// [`tile_height`](Self::tile_height), and `.depth` to `1`. Some GPU families only support square tile
+        /// dispatches and require equal width and height.
         #[unsafe(method(dispatchThreadsPerTile:))]
         #[unsafe(method_family = none)]
         fn dispatch_threads_per_tile(
@@ -705,43 +469,34 @@ extern_protocol!(
             threads_per_tile: MTLSize,
         );
 
-        /// Configures the size of a threadgroup memory buffer for a threadgroup argument in the fragment and tile shader functions.
+        /// Configures the size of a threadgroup memory buffer for a threadgroup argument in the fragment and tile
+        /// shader functions.
         ///
-        /// - Parameters:
-        /// - length: The size of the threadgroup memory, in bytes.
-        /// - offset: An integer that represents the location, in bytes, from the start of the threadgroup memory buffer
-        /// at `index` where the threadgroup memory begins.
-        /// - index: An integer that corresponds to the index of the argument you annotate with attribute `[[threadgroup(index)]]`
-        /// in the shader function.
+        /// `length` is the size in bytes, and `offset` the byte location from the start of the threadgroup memory
+        /// buffer at `index` where the memory begins. `index` corresponds to the argument you annotate with
+        /// attribute `[[threadgroup(index)]]`.
         #[unsafe(method(setThreadgroupMemoryLength:offset:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_threadgroup_memory_length_offset_at_index(
+        fn set_threadgroup_memory_length(
             &self,
             length: usize,
             offset: usize,
             index: usize,
         );
 
-        /// Associates an argument table with a set of render stages.
+        /// Associates an argument table with a set of render stages, or clears it with `None`.
         ///
-        /// Metal takes a snapshot of the resources in the argument table when you encode a draw, dispatch, or execute command.
-        /// This snapshot becomes available to the `stages` you specify to this method.
-        ///
-        /// - Parameters:
-        /// - argumentTable: ``MTL4ArgumentTable`` to set.
-        /// - stages: A ``MTLRenderStages`` bitmask that specifies the shader stages with visibility over the table.
+        /// Metal snapshots the resources in the table when you encode a draw, dispatch, or execute command, and
+        /// makes the snapshot available to `stages`.
         #[unsafe(method(setArgumentTable:atStages:))]
         #[unsafe(method_family = none)]
-        fn set_argument_table_at_stages(
+        fn set_argument_table(
             &self,
-            argument_table: &ProtocolObject<dyn MTL4ArgumentTable>,
+            argument_table: Option<&ProtocolObject<dyn MTL4ArgumentTable>>,
             stages: MTLRenderStages,
         );
 
-        /// Configures the vertex winding order that determines which face of a geometric primitive is the front one.
-        ///
-        /// - Parameter frontFacingWinding: A ``MTLWinding`` value that determines which side of a primitive the render pipeline
-        /// interprets as front facing.
+        /// Configures the vertex winding order that determines which face of a primitive is the front one.
         #[unsafe(method(setFrontFacingWinding:))]
         #[unsafe(method_family = none)]
         fn set_front_facing_winding(
@@ -749,24 +504,15 @@ extern_protocol!(
             front_facing_winding: MTLWinding,
         );
 
-        /// Writes a GPU timestamp into the given ``MTL4CounterHeap`` at `index` after `stage` completes.
+        /// Writes a GPU timestamp into `counter_heap` at `index` after `stage` completes.
         ///
-        /// This command only guarantees all draws prior to this command are complete when Metal writes the timestamp into
-        /// the counter heap you provide in the `counterHeap` parameter. The timestamp may also include subsequent operations.
-        ///
-        /// If you call this method before any draw calls, Metal writes a timestamp before the stage you specify in the
-        /// `stage` parameter begins.
-        ///
-        /// - Parameters:
-        /// - granularity: a ``MTL4TimestampGranularity`` hint.
-        /// - stage: ``MTLRenderStages`` that need to complete before Metal writes the timestamp. This may also include later
-        /// stages that are related, for example ``MTLRenderStages/MTLRenderStageMesh`` may include
-        /// ``MTLRenderStages/MTLRenderStageVertex``.
-        /// - counterHeap: ``MTL4CounterHeap`` into which Metal writes timestamps.
-        /// - index: The index value into which Metal writes this timestamp.
+        /// Metal only guarantees that all draws before this command are complete when it writes the timestamp; the
+        /// timestamp may also include subsequent operations. `stage` may include related later stages, for example
+        /// [`MTLRenderStages::Mesh`] may include [`MTLRenderStages::Vertex`]. If you call this before any draw
+        /// calls, Metal writes the timestamp before `stage` begins.
         #[unsafe(method(writeTimestampWithGranularity:afterStage:intoHeap:atIndex:))]
         #[unsafe(method_family = none)]
-        fn write_timestamp_with_granularity_after_stage_into_heap_at_index(
+        fn write_timestamp(
             &self,
             granularity: MTL4TimestampGranularity,
             stage: MTLRenderStages,
@@ -776,53 +522,66 @@ extern_protocol!(
     }
 );
 
+/// Slice- and range-taking [`MTL4RenderCommandEncoder`] methods.
 pub trait MTL4RenderCommandEncoderExt: MTL4RenderCommandEncoder + Message {
-    /// Sets an array of viewports to transform vertices from normalized device coordinates to window
-    /// coordinates. Metal selects the viewport via the `[[ viewport_array_index ]]` vertex shader
-    /// attribute.
+    /// Sets an array of viewports that transform vertices from normalized device coordinates to window
+    /// coordinates.
+    ///
+    /// Metal selects the viewport from the `[[viewport_array_index]]` attribute of the vertex shader function.
     fn set_viewports(
         &self,
         viewports: &[MTLViewport],
-    ) where
-        Self: Sized,
-    {
-        unsafe { msg_send![self, setViewports: viewports.as_ptr(), count: viewports.len()] }
-    }
-
-    /// Sets the vertex amplification view mappings. Each entry routes one amplification ID to a
-    /// specific render target / viewport. The maximum count Metal supports is `2`.
-    fn set_vertex_amplification_view_mappings(
-        &self,
-        view_mappings: &[MTLVertexAmplificationViewMapping],
-    ) where
-        Self: Sized,
-    {
+    ) {
         unsafe {
-            msg_send![
-                self,
-                setVertexAmplificationCount: view_mappings.len(),
-                viewMappings: view_mappings.as_ptr()
-            ]
+            let _: () = msg_send![self, setViewports: viewports.as_ptr(), count: viewports.len()];
         }
     }
 
-    /// Sets an array of scissor rectangles for the fragment scissor test. Metal selects the
-    /// rectangle via the `[[ viewport_array_index ]]` vertex shader attribute.
+    /// Sets the vertex amplification count and, optionally, the view mapping for each amplification ID.
+    ///
+    /// Each mapping routes the corresponding amplification ID to a viewport and render target array index by
+    /// offsetting the `[[render_target_array_index]]` and `[[viewport_array_index]]` outputs of the vertex shader.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `count` exceeds 2, or if `mappings` is `Some` and its length differs from `count`.
+    fn set_vertex_amplification_count(
+        &self,
+        count: usize,
+        mappings: Option<&[MTLVertexAmplificationViewMapping]>,
+    ) {
+        assert!(count <= 2, "Metal supports at most two vertex amplifications");
+        if let Some(mappings) = mappings {
+            assert_eq!(mappings.len(), count, "mapping count must match amplification count");
+        }
+        let mappings = mappings.map_or(core::ptr::null(), <[MTLVertexAmplificationViewMapping]>::as_ptr);
+        unsafe {
+            let _: () = msg_send![self, setVertexAmplificationCount: count, viewMappings: mappings];
+        }
+    }
+
+    /// Sets an array of scissor rectangles for the fragment scissor test.
+    ///
+    /// Metal selects the rectangle from the `[[viewport_array_index]]` output of the vertex shader function and
+    /// discards all fragments outside it.
     fn set_scissor_rects(
         &self,
         scissor_rects: &[MTLScissorRect],
-    ) where
-        Self: Sized,
-    {
-        unsafe { msg_send![self, setScissorRects: scissor_rects.as_ptr(), count: scissor_rects.len()] }
+    ) {
+        unsafe {
+            let _: () = msg_send![self, setScissorRects: scissor_rects.as_ptr(), count: scissor_rects.len()];
+        }
     }
 
     /// Encodes a command that runs a range of commands from an indirect command buffer.
     ///
-    /// - Parameters:
-    /// - indirectCommandBuffer: A ``MTLIndirectCommandBuffer`` instance containing other commands that the current command runs.
-    /// - executionRange: A span of integers that represent the command entries in the buffer that the current command runs.
-    fn execute_commands_in_buffer_with_range(
+    /// If `indirect_command_buffer` references any pipeline state objects, add them to an [`MTLResidencySet`] in
+    /// use when you commit the command buffer.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `execution_range.start` exceeds `execution_range.end`.
+    fn execute_commands_in_buffer(
         &self,
         indirect_command_buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
         execution_range: Range<usize>,

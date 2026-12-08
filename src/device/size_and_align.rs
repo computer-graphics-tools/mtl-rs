@@ -1,12 +1,14 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Represents a memory size and alignment in bytes (from `MTLSizeAndAlign`).
+/// A memory size and alignment, in bytes.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlsizeandalign?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MTLSizeAndAlign {
-    /// Size in bytes
+    /// The size, in bytes.
     pub size: usize,
-    /// Alignment in bytes
+    /// The alignment, in bytes.
     pub align: usize,
 }
 

@@ -9,7 +9,9 @@ use crate::{MTLBuffer, MTLResource, MTLResourceID};
 extern_protocol!(
     /// A resource representing a multi-dimensional array that you can use with machine learning workloads.
     ///
-    /// See also Apple's documentation: `https://developer.apple.com/documentation/metal/mtltensor?language=objc`
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensor?language=objc)
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// # Safety
     ///
@@ -24,19 +26,23 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn gpu_resource_id(&self) -> MTLResourceID;
 
-        /// A buffer instance this tensor shares its storage with or nil if this tensor does not wrap an underlying buffer.
+        /// The buffer this tensor shares its storage with.
+        ///
+        /// Returns `None` if this tensor does not wrap an underlying buffer.
         #[unsafe(method(buffer))]
         #[unsafe(method_family = none)]
         fn buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// An offset, in bytes, into the buffer instance this tensor shares its storage with, or zero if this tensor does not wrap an underlying buffer.
+        /// An offset, in bytes, into the buffer this tensor shares its storage with.
+        ///
+        /// Zero if this tensor does not wrap an underlying buffer.
         #[unsafe(method(bufferOffset))]
         #[unsafe(method_family = none)]
         fn buffer_offset(&self) -> usize;
 
-        /// An array of strides, in elements, one for each dimension of this tensor.
+        /// An array of strides, in elements, one for each dimension of this tensor, if applicable.
         ///
-        /// This property only applies if this tensor shares its storage with a buffer, otherwise it's nil.
+        /// Returns `None` unless the tensor was created from a buffer.
         #[unsafe(method(strides))]
         #[unsafe(method_family = none)]
         fn strides(&self) -> Option<Retained<MTLTensorExtents>>;
@@ -46,7 +52,7 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn dimensions(&self) -> Retained<MTLTensorExtents>;
 
-        /// An underlying data format of this tensor.
+        /// The underlying data format of the data plane.
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]
         fn data_type(&self) -> MTLTensorDataType;
@@ -56,22 +62,29 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn usage(&self) -> MTLTensorUsage;
 
-        /// Replaces the contents of a slice of this tensor with data you provide.
+        /// Replaces a slice of the data plane of this tensor with data from a pointer you provide.
         ///
-        /// Parameters:
-        ///  - sliceOrigin: An array of offsets, in elements, to the first element of the slice that this method writes data to.
-        ///  - sliceDimensions: An array of sizes, in elements, of the slice this method writes data to.
-        ///  - bytes: A pointer to bytes of data that this method copies into the slice you specify with `sliceOrigin` and `sliceDimensions`.
-        ///  - strides: An array of strides, in elements, that describes the layout of the data in `bytes`. You are responsible for ensuring `strides` meets the following requirements:
-        ///    - Elements of `strides` are in monotonically non-decreasing order.
-        ///    - For any `i` larger than zero, `strides[i]` is greater than or equal to `strides[i-1] * dimensions[i-1]`.
+        /// Create the tensor with [`MTLResourceOptions::STORAGE_MODE_SHARED`](crate::MTLResourceOptions::STORAGE_MODE_SHARED)
+        /// for CPU access via this method.
         ///
-        /// `bytes` must point to enough initialized, correctly aligned memory
-        /// for the slice described by `slice_dimensions`, `strides`, and this
-        /// tensor's data type. The memory must remain readable for the call.
+        /// Strides need to be monotonically non-decreasing: for any `i > 0`,
+        /// `strides[i] >= strides[i-1] * dimensions[i-1]`. The first dimension of
+        /// `slice_origin` and `slice_dimensions` needs to be byte aligned.
+        ///
+        /// # Arguments
+        ///
+        /// - `slice_origin`: Per-dimension offsets, in elements, of the first element to write.
+        /// - `slice_dimensions`: Per-dimension sizes, in elements, of the slice to write.
+        /// - `bytes`: The data to copy into the slice.
+        /// - `strides`: Strides, in elements, that describe the layout of the data in `bytes`.
+        ///
+        /// # Safety
+        ///
+        /// `bytes` must be valid for reads of the whole layout that `slice_dimensions`, `strides`,
+        /// and this tensor's data type describe, and `strides` must meet the requirements above.
         #[unsafe(method(replaceSliceOrigin:sliceDimensions:withBytes:strides:))]
         #[unsafe(method_family = none)]
-        fn replace_slice_origin_slice_dimensions_with_bytes_strides(
+        unsafe fn replace(
             &self,
             slice_origin: &MTLTensorExtents,
             slice_dimensions: &MTLTensorExtents,
@@ -79,22 +92,29 @@ extern_protocol!(
             strides: &MTLTensorExtents,
         );
 
-        /// Copies the data corresponding to a slice of this tensor into a pointer you provide.
+        /// Copies data from a slice of the data plane of this tensor into a pointer you provide.
         ///
-        /// Parameters:
-        ///  - bytes: A pointer to bytes of data that this method copies into the slice you specify with `sliceOrigin` and `sliceDimensions`.
-        ///  - strides: An array of strides, in elements, that describes the layout of the data in `bytes`. You are responsible for ensuring `strides` meets the following requirements:
-        ///    - Elements of `strides` are in monotonically non-decreasing order.
-        ///    - For any `i` larger than zero, `strides[i]` is greater than or equal to `strides[i-1] * dimensions[i-1]`.
-        ///  - sliceOrigin: An array of offsets, in elements, to the first element of the slice that this method reads data from.
-        ///  - sliceDimensions: An array of sizes, in elements, of the slice this method reads data from.
+        /// Create the tensor with [`MTLResourceOptions::STORAGE_MODE_SHARED`](crate::MTLResourceOptions::STORAGE_MODE_SHARED)
+        /// for CPU access via this method.
         ///
-        /// `bytes` must point to enough writable, correctly aligned memory for
-        /// the slice described by `slice_dimensions`, `strides`, and this
-        /// tensor's data type. The memory must remain writable for the call.
+        /// Strides need to be monotonically non-decreasing: for any `i > 0`,
+        /// `strides[i] >= strides[i-1] * dimensions[i-1]`. The first dimension of
+        /// `slice_origin` and `slice_dimensions` needs to be byte aligned.
+        ///
+        /// # Arguments
+        ///
+        /// - `bytes`: The destination this method copies the slice into.
+        /// - `strides`: Strides, in elements, that describe the layout of the data in `bytes`.
+        /// - `slice_origin`: Per-dimension offsets, in elements, of the first element to copy.
+        /// - `slice_dimensions`: Per-dimension sizes, in elements, of the slice to copy.
+        ///
+        /// # Safety
+        ///
+        /// `bytes` must be valid for writes of the whole layout that `slice_dimensions`, `strides`,
+        /// and this tensor's data type describe, and `strides` must meet the requirements above.
         #[unsafe(method(getBytes:strides:fromSliceOrigin:sliceDimensions:))]
         #[unsafe(method_family = none)]
-        fn get_bytes_strides_from_slice_origin_slice_dimensions(
+        unsafe fn get_bytes(
             &self,
             bytes: NonNull<c_void>,
             strides: &MTLTensorExtents,
@@ -102,16 +122,22 @@ extern_protocol!(
             slice_dimensions: &MTLTensorExtents,
         );
 
-        /// Copies a slice of one tensor plane into a pointer.
+        /// Copies data from a slice of a plane of this tensor into a pointer you provide.
         ///
-        /// Origins and dimensions for an auxiliary plane use that plane's coordinates after
-        /// applying its block factors.
+        /// When reading from auxiliary planes, specify `slice_origin` and `slice_dimensions`
+        /// in plane coordinates by applying the auxiliary plane's block factors. All other
+        /// requirements match [`get_bytes`](Self::get_bytes).
         ///
-        /// `bytes` must point to enough writable, correctly aligned memory for
-        /// the selected plane slice and remain writable for the call.
+        /// Availability: macOS 27.0+, iOS 27.0+
+        ///
+        /// # Safety
+        ///
+        /// `bytes` must be valid for writes of the whole layout that `slice_dimensions`, `strides`,
+        /// and the data type of `plane` describe, and `strides` must be monotonically non-decreasing
+        /// as described on [`get_bytes`](Self::get_bytes).
         #[unsafe(method(getBytes:strides:fromSliceOrigin:sliceDimensions:plane:))]
         #[unsafe(method_family = none)]
-        fn get_bytes_strides_from_slice_origin_slice_dimensions_plane(
+        unsafe fn get_bytes_from_plane(
             &self,
             bytes: NonNull<c_void>,
             strides: &MTLTensorExtents,
@@ -120,16 +146,22 @@ extern_protocol!(
             plane: MTLTensorPlaneType,
         );
 
-        /// Replaces a slice of one tensor plane with data from a pointer.
+        /// Replaces a slice of a plane of this tensor with data from a pointer you provide.
         ///
-        /// Origins and dimensions for an auxiliary plane use that plane's coordinates after
-        /// applying its block factors.
+        /// When writing to auxiliary planes, specify `slice_origin` and `slice_dimensions`
+        /// in plane coordinates by applying the auxiliary plane's block factors. All other
+        /// requirements match [`replace`](Self::replace).
         ///
-        /// `bytes` must point to enough initialized, correctly aligned memory
-        /// for the selected plane slice and remain readable for the call.
+        /// Availability: macOS 27.0+, iOS 27.0+
+        ///
+        /// # Safety
+        ///
+        /// `bytes` must be valid for reads of the whole layout that `slice_dimensions`, `strides`,
+        /// and the data type of `plane` describe, and `strides` must be monotonically non-decreasing
+        /// as described on [`replace`](Self::replace).
         #[unsafe(method(replaceSliceOrigin:sliceDimensions:plane:withBytes:strides:))]
         #[unsafe(method_family = none)]
-        fn replace_slice_origin_slice_dimensions_plane_with_bytes_strides(
+        unsafe fn replace_in_plane(
             &self,
             slice_origin: &MTLTensorExtents,
             slice_dimensions: &MTLTensorExtents,
@@ -140,18 +172,21 @@ extern_protocol!(
     }
 );
 
-/// Rust-native collection accessors for tensors.
+/// Rust-native collection accessors for [`MTLTensor`].
 pub trait MTLTensorExt: MTLTensor + Message {
-    /// The auxiliary planes configured on this tensor.
+    /// The auxiliary planes of this tensor.
     ///
-    /// The returned slice is empty for a single-plane tensor.
-    fn auxiliary_planes(&self) -> Box<[Retained<ProtocolObject<dyn MTLTensorAuxiliaryPlane>>]>;
-}
-
-impl MTLTensorExt for ProtocolObject<dyn MTLTensor> {
-    fn auxiliary_planes(&self) -> Box<[Retained<ProtocolObject<dyn MTLTensorAuxiliaryPlane>>]> {
+    /// The slice is empty for a single-plane tensor.
+    ///
+    /// Availability: macOS 27.0+, iOS 27.0+
+    fn auxiliary_planes(&self) -> Box<[Retained<ProtocolObject<dyn MTLTensorAuxiliaryPlane>>]>
+    where
+        Self: Sized,
+    {
         let planes: Retained<NSArray<ProtocolObject<dyn MTLTensorAuxiliaryPlane>>> =
             unsafe { msg_send![self, auxiliaryPlanes] };
         planes.to_vec().into_boxed_slice()
     }
 }
+
+impl<T: MTLTensor + Message> MTLTensorExt for T {}

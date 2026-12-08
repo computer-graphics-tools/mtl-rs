@@ -3,6 +3,8 @@ use objc2::{Encode, Encoding, RefEncode};
 use crate::MTLPackedFloat3;
 
 /// An axis aligned bounding box with a minimum and maximum point.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaxisalignedboundingbox?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLAxisAlignedBoundingBox {

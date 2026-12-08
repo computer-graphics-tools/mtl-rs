@@ -30,11 +30,12 @@ extern_conformance!(
 
 impl MTLCommandBufferDescriptor {
     extern_methods!(
-        /// If true, the created command buffer holds strong references to objects needed for it to execute. If false, the created command buffer does not hold strong references to objects needed for it to execute.
+        /// Whether the created command buffer holds strong references to objects needed for it to execute.
         #[unsafe(method(retainedReferences))]
         #[unsafe(method_family = none)]
         pub fn retained_references(&self) -> bool;
 
+        /// Sets whether the created command buffer holds strong references to objects needed for it to execute.
         #[unsafe(method(setRetainedReferences:))]
         #[unsafe(method_family = none)]
         pub fn set_retained_references(
@@ -47,30 +48,37 @@ impl MTLCommandBufferDescriptor {
         #[unsafe(method_family = none)]
         pub fn error_options(&self) -> MTLCommandBufferErrorOption;
 
+        /// Sets the options that influence the error reporting of the created command buffer.
         #[unsafe(method(setErrorOptions:))]
         #[unsafe(method_family = none)]
         pub fn set_error_options(
             &self,
-            opts: MTLCommandBufferErrorOption,
+            error_options: MTLCommandBufferErrorOption,
         );
 
-        /// Contains information related to shader logging.
+        /// Information related to shader logging.
         ///
         /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(logState))]
         #[unsafe(method_family = none)]
         pub fn log_state(&self) -> Option<Retained<ProtocolObject<dyn MTLLogState>>>;
 
+        /// Sets the shader logging state.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setLogState:))]
         #[unsafe(method_family = none)]
         pub fn set_log_state(
             &self,
             log_state: Option<&ProtocolObject<dyn MTLLogState>>,
         );
+
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

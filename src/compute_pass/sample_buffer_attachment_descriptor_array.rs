@@ -5,12 +5,14 @@ use objc2::{
 };
 use objc2_foundation::NSObjectProtocol;
 
-use super::MTLComputePassSampleBufferAttachmentDescriptor;
+use crate::MTLComputePassSampleBufferAttachmentDescriptor;
 
 extern_class!(
-    /// Individual attachment state access for compute-pass sample buffers.
+    /// An array of sample buffer attachment descriptors for a compute pass.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcomputepasssamplebufferattachmentdescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLComputePassSampleBufferAttachmentDescriptorArray;
@@ -21,17 +23,17 @@ extern_conformance!(
 );
 
 impl MTLComputePassSampleBufferAttachmentDescriptorArray {
-    /// Returns the attachment descriptor at `attachment_index` for individual attachment state access.
+    /// Returns the attachment descriptor at `attachment_index`.
     pub fn get(
         &self,
         attachment_index: usize,
     ) -> Retained<MTLComputePassSampleBufferAttachmentDescriptor> {
         unsafe { msg_send![self, objectAtIndexedSubscript: attachment_index] }
     }
-    /// Sets the attachment descriptor at `attachment_index`.
+
+    /// Sets the attachment descriptor at `attachment_index`, copying `attachment`.
     ///
-    /// This always uses copy semantics. It is safe to pass `None` at any legal index, which resets that
-    /// attachment descriptor's state to default values.
+    /// Passing `None` at any legal index resets that attachment descriptor to default values.
     pub fn set(
         &self,
         attachment_index: usize,
@@ -45,10 +47,12 @@ impl MTLComputePassSampleBufferAttachmentDescriptorArray {
 
 impl MTLComputePassSampleBufferAttachmentDescriptorArray {
     extern_methods!(
+        /// Initializes a newly allocated array with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an array with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

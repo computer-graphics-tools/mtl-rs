@@ -8,6 +8,8 @@ extern_protocol!(
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4commandallocator?language=objc)
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// # Thread safety
     ///
     /// [Apple's declaration](https://developer.apple.com/documentation/metal/mtl4commandallocator):
@@ -22,21 +24,26 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>;
 
-        /// Queries the size of the internal memory heaps of this command allocator that support encoding
-        /// commands into command buffers.
-        ///
-        /// - Returns: a size in bytes.
+        /// Queries the size in bytes of the internal memory heaps of this command allocator that support
+        /// encoding commands into command buffers.
         #[unsafe(method(allocatedSize))]
         #[unsafe(method_family = none)]
         fn allocated_size(&self) -> u64;
 
         /// Marks the command allocator's heaps for reuse.
+        ///
+        /// Calling this method allows a new [`MTL4CommandBuffer`] to reuse the allocator's existing internal
+        /// memory heaps to encode new GPU commands.
+        ///
+        /// You are responsible for ensuring that all command buffers with memory originating from this
+        /// allocator are complete before you reset it.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         fn reset(&self);
     }
 );
 
+/// Rust-native accessors for [`MTL4CommandAllocator`] properties that use Foundation types.
 pub trait MTL4CommandAllocatorExt: MTL4CommandAllocator + Message {
     /// Provides the optional label you specify at creation time for debug purposes.
     fn label(&self) -> Option<String> {

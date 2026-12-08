@@ -4,13 +4,18 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{
+    MTL4AccelerationStructureGeometryDescriptor, MTL4BufferRange, MTLAttributeFormat, MTLCurveBasis, MTLCurveEndCaps,
+    MTLCurveType, MTLIndexType,
+};
 
 extern_class!(
     /// Describes motion curve geometry, suitable for motion ray tracing.
     ///
-    /// Use a ``MTLResidencySet`` to mark residency of all buffers this descriptor references when you build this
-    /// acceleration structure.
+    /// Use a [`MTLResidencySet`](crate::MTLResidencySet) to mark residency of all buffers this descriptor
+    /// references when you build this acceleration structure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructuremotioncurvegeometrydescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureGeometryDescriptor, NSObject))]
@@ -32,19 +37,21 @@ extern_conformance!(
 
 impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
     extern_methods!(
-        /// Assigns a reference to a buffer where each entry contains a reference to a buffer of control points.
+        /// Assigns a reference to a buffer where each entry contains a reference to a buffer of control
+        /// points.
         ///
-        /// This property references a buffer that conceptually represents an array with one entry for each keyframe in the
-        /// motion animation. Each one of these entries consists of a ``MTL4BufferRange`` that, in turn, references a
-        /// buffer containing the control points corresponding to the keyframe.
+        /// This property references a buffer that conceptually represents an array with one entry for each
+        /// keyframe in the motion animation. Each one of these entries consists of a
+        /// [`MTL4BufferRange`](crate::MTL4BufferRange) that, in turn, references a buffer containing the
+        /// control points corresponding to the keyframe.
         ///
-        /// You are responsible for ensuring the buffer address is not zero for the top-level buffer, as well as for all
-        /// the vertex buffers it references.
+        /// You are responsible for ensuring the buffer address is not zero for the top-level buffer, as well
+        /// as for all the vertex buffers it references.
         #[unsafe(method(controlPointBuffers))]
         #[unsafe(method_family = none)]
         pub fn control_point_buffers(&self) -> MTL4BufferRange;
 
-        /// Setter for [`controlPointBuffers`][Self::controlPointBuffers].
+        /// Sets [`control_point_buffers`][Self::control_point_buffers].
         #[unsafe(method(setControlPointBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_buffers(
@@ -59,7 +66,7 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn control_point_count(&self) -> usize;
 
-        /// Setter for [`controlPointCount`][Self::controlPointCount].
+        /// Sets [`control_point_count`][Self::control_point_count].
         #[unsafe(method(setControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_count(
@@ -71,15 +78,15 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
         ///
         /// All keyframes share the same control point stride.
         ///
-        /// You are responsible for ensuring this stride is a multiple of the control point format's element size, and
-        /// at a minimum exactly the control point format's size.
+        /// You are responsible for ensuring this stride is a multiple of the control point format's element
+        /// size, and at a minimum exactly the control point format's size.
         ///
         /// This property defaults to `0`, indicating that the control points are tightly-packed.
         #[unsafe(method(controlPointStride))]
         #[unsafe(method_family = none)]
         pub fn control_point_stride(&self) -> usize;
 
-        /// Setter for [`controlPointStride`][Self::controlPointStride].
+        /// Sets [`control_point_stride`][Self::control_point_stride].
         #[unsafe(method(setControlPointStride:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_stride(
@@ -89,13 +96,14 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Declares the format of the control points in the buffers that the control point buffers reference.
         ///
-        /// All keyframes share the same control point format. Defaults to `MTLAttributeFormatFloat3`, representing 3 floating
-        /// point values tightly packed.
+        /// All keyframes share the same control point format. Defaults to
+        /// [`MTLAttributeFormat::FLOAT3`](crate::MTLAttributeFormat::FLOAT3), representing 3 floating point
+        /// values tightly packed.
         #[unsafe(method(controlPointFormat))]
         #[unsafe(method_family = none)]
         pub fn control_point_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`controlPointFormat`][Self::controlPointFormat].
+        /// Sets [`control_point_format`][Self::control_point_format].
         #[unsafe(method(setControlPointFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_format(
@@ -105,20 +113,22 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Assigns a reference to a buffer containing, in turn, references to curve radii buffers.
         ///
-        /// This property references a buffer that conceptually represents an array with one entry for each keyframe in the
-        /// motion animation. Each one of these entries consists of a ``MTL4BufferRange`` that, in turn, references a
-        /// buffer containing the radii corresponding to the keyframe.
+        /// This property references a buffer that conceptually represents an array with one entry for each
+        /// keyframe in the motion animation. Each one of these entries consists of a
+        /// [`MTL4BufferRange`](crate::MTL4BufferRange) that, in turn, references a buffer containing the
+        /// radii corresponding to the keyframe.
         ///
-        /// Metal interpolates curve radii according to the basis function you specify via ``curveBasis``.
+        /// Metal interpolates curve radii according to the basis function you specify via
+        /// [`curve_basis`][Self::curve_basis].
         ///
-        /// You are responsible for ensuring the type of each radius matches the type property ``radiusFormat`` specifies,
-        /// that each radius is at least zero, and that the buffer address of the top-level buffer, as well as of buffer
-        /// it references, is not zero.
+        /// You are responsible for ensuring the type of each radius matches the type property
+        /// [`radius_format`][Self::radius_format] specifies, that each radius is at least zero, and that the
+        /// buffer address of the top-level buffer, as well as of buffer it references, is not zero.
         #[unsafe(method(radiusBuffers))]
         #[unsafe(method_family = none)]
         pub fn radius_buffers(&self) -> MTL4BufferRange;
 
-        /// Setter for [`radiusBuffers`][Self::radiusBuffers].
+        /// Sets [`radius_buffers`][Self::radius_buffers].
         #[unsafe(method(setRadiusBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_buffers(
@@ -128,12 +138,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Sets the format of the radii in the radius buffer.
         ///
-        /// Defaults to  `MTLAttributeFormatFloat`. All keyframes share the same radius format.
+        /// Defaults to [`MTLAttributeFormat::FLOAT`](crate::MTLAttributeFormat::FLOAT). All keyframes share
+        /// the same radius format.
         #[unsafe(method(radiusFormat))]
         #[unsafe(method_family = none)]
         pub fn radius_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`radiusFormat`][Self::radiusFormat].
+        /// Sets [`radius_format`][Self::radius_format].
         #[unsafe(method(setRadiusFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_format(
@@ -143,15 +154,15 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Sets the stride, in bytes, between radii in the radius buffer.
         ///
-        /// You are responsible for ensuring this property is set to a multiple of the size corresponding to the ``radiusFormat``.
-        /// All keyframes share the same radius stride.
+        /// You are responsible for ensuring this property is set to a multiple of the size corresponding to
+        /// the [`radius_format`][Self::radius_format]. All keyframes share the same radius stride.
         ///
         /// This property defaults to `0` bytes, indicating that the radii are tightly packed.
         #[unsafe(method(radiusStride))]
         #[unsafe(method_family = none)]
         pub fn radius_stride(&self) -> usize;
 
-        /// Setter for [`radiusStride`][Self::radiusStride].
+        /// Sets [`radius_stride`][Self::radius_stride].
         #[unsafe(method(setRadiusStride:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_stride(
@@ -159,16 +170,18 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
             radius_stride: usize,
         );
 
-        /// Assigns an optional index buffer containing references to control points in the control point buffers.
+        /// Assigns an optional index buffer containing references to control points in the control point
+        /// buffers.
         ///
-        /// All keyframes share the same index buffer, with each index representing the first control point of a curve segment.
+        /// All keyframes share the same index buffer, with each index representing the first control point of
+        /// a curve segment.
         ///
         /// You are responsible for ensuring the buffer address of the range is not zero.
         #[unsafe(method(indexBuffer))]
         #[unsafe(method_family = none)]
         pub fn index_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`indexBuffer`][Self::indexBuffer].
+        /// Sets [`index_buffer`][Self::index_buffer].
         #[unsafe(method(setIndexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer(
@@ -176,12 +189,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
             index_buffer: MTL4BufferRange,
         );
 
-        /// Configures the size of the indices the `indexBuffer` contains, which is typically either 16 or 32-bits for each index.
+        /// Configures the size of the indices the [`index_buffer`][Self::index_buffer] contains, which is
+        /// typically either 16 or 32-bits for each index.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLIndexType;
 
-        /// Setter for [`indexType`][Self::indexType].
+        /// Sets [`index_type`][Self::index_type].
         #[unsafe(method(setIndexType:))]
         #[unsafe(method_family = none)]
         pub fn set_index_type(
@@ -196,7 +210,7 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn segment_count(&self) -> usize;
 
-        /// Setter for [`segmentCount`][Self::segmentCount].
+        /// Sets [`segment_count`][Self::segment_count].
         #[unsafe(method(setSegmentCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_count(
@@ -206,12 +220,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Controls the number of control points per curve segment.
         ///
-        /// Valid values for this property are `2`, `3`, or `4`. All keyframes have the same number of control points per curve segment.
+        /// Valid values for this property are `2`, `3`, or `4`. All keyframes have the same number of control
+        /// points per curve segment.
         #[unsafe(method(segmentControlPointCount))]
         #[unsafe(method_family = none)]
         pub fn segment_control_point_count(&self) -> usize;
 
-        /// Setter for [`segmentControlPointCount`][Self::segmentControlPointCount].
+        /// Sets [`segment_control_point_count`][Self::segment_control_point_count].
         #[unsafe(method(setSegmentControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_control_point_count(
@@ -221,12 +236,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Controls the curve type.
         ///
-        /// Defaults to `MTLCurveTypeRound`. All keyframes share the same curve type.
+        /// Defaults to [`MTLCurveType::Round`](crate::MTLCurveType::Round). All keyframes share the same
+        /// curve type.
         #[unsafe(method(curveType))]
         #[unsafe(method_family = none)]
         pub fn curve_type(&self) -> MTLCurveType;
 
-        /// Setter for [`curveType`][Self::curveType].
+        /// Sets [`curve_type`][Self::curve_type].
         #[unsafe(method(setCurveType:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_type(
@@ -236,12 +252,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Sets the curve basis function, determining how Metal interpolates the control points.
         ///
-        /// Defaults to `MTLCurveBasisBSpline`. All keyframes share the same curve basis function.
+        /// Defaults to [`MTLCurveBasis::BSpline`](crate::MTLCurveBasis::BSpline). All keyframes share the
+        /// same curve basis function.
         #[unsafe(method(curveBasis))]
         #[unsafe(method_family = none)]
         pub fn curve_basis(&self) -> MTLCurveBasis;
 
-        /// Setter for [`curveBasis`][Self::curveBasis].
+        /// Sets [`curve_basis`][Self::curve_basis].
         #[unsafe(method(setCurveBasis:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_basis(
@@ -251,12 +268,13 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 
         /// Configures the type of curve end caps.
         ///
-        /// Defaults to `MTLCurveEndCapsNone`. All keyframes share the same end cap type.
+        /// Defaults to [`MTLCurveEndCaps::None`](crate::MTLCurveEndCaps::None). All keyframes share the same
+        /// end cap type.
         #[unsafe(method(curveEndCaps))]
         #[unsafe(method_family = none)]
         pub fn curve_end_caps(&self) -> MTLCurveEndCaps;
 
-        /// Setter for [`curveEndCaps`][Self::curveEndCaps].
+        /// Sets [`curve_end_caps`][Self::curve_end_caps].
         #[unsafe(method(setCurveEndCaps:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_end_caps(
@@ -269,10 +287,12 @@ impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureMotionCurveGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -9,6 +9,8 @@ extern_class!(
     ///
     /// Argument tables provide resource bindings to your Metal pipeline states.
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4argumenttabledescriptor?language=objc)
     ///
     /// # Thread safety
@@ -34,14 +36,14 @@ extern_conformance!(
 
 impl MTL4ArgumentTableDescriptor {
     extern_methods!(
-        /// Determines the number of buffer-binding slots for the argument table.
+        /// The number of buffer binding slots for the argument table.
         ///
-        /// The maximum value of this parameter is 31.
+        /// The maximum value is 31.
         #[unsafe(method(maxBufferBindCount))]
         #[unsafe(method_family = none)]
         pub fn max_buffer_bind_count(&self) -> usize;
 
-        /// Setter for [`maxBufferBindCount`][Self::maxBufferBindCount].
+        /// Sets [`max_buffer_bind_count`](Self::max_buffer_bind_count).
         #[unsafe(method(setMaxBufferBindCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_buffer_bind_count(
@@ -49,14 +51,14 @@ impl MTL4ArgumentTableDescriptor {
             max_buffer_bind_count: usize,
         );
 
-        /// Determines the number of texture-binding slots for the argument table.
+        /// The number of texture binding slots for the argument table.
         ///
-        /// The maximum value of this parameter is 128.
+        /// The maximum value is 128.
         #[unsafe(method(maxTextureBindCount))]
         #[unsafe(method_family = none)]
         pub fn max_texture_bind_count(&self) -> usize;
 
-        /// Setter for [`maxTextureBindCount`][Self::maxTextureBindCount].
+        /// Sets [`max_texture_bind_count`](Self::max_texture_bind_count).
         #[unsafe(method(setMaxTextureBindCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_texture_bind_count(
@@ -64,14 +66,14 @@ impl MTL4ArgumentTableDescriptor {
             max_texture_bind_count: usize,
         );
 
-        /// Determines the number of sampler state-binding slots for the argument table.
+        /// The number of sampler state binding slots for the argument table.
         ///
-        /// The maximum value of this parameter is 16.
+        /// The maximum value is 16.
         #[unsafe(method(maxSamplerStateBindCount))]
         #[unsafe(method_family = none)]
         pub fn max_sampler_state_bind_count(&self) -> usize;
 
-        /// Setter for [`maxSamplerStateBindCount`][Self::maxSamplerStateBindCount].
+        /// Sets [`max_sampler_state_bind_count`](Self::max_sampler_state_bind_count).
         #[unsafe(method(setMaxSamplerStateBindCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_sampler_state_bind_count(
@@ -79,14 +81,14 @@ impl MTL4ArgumentTableDescriptor {
             max_sampler_state_bind_count: usize,
         );
 
-        /// Configures whether Metal initializes the bindings to nil values upon creation of argument table.
+        /// Whether Metal initializes the bindings to null values when it creates the argument table.
         ///
-        /// The default value of this property is false.
+        /// The default value is `false`.
         #[unsafe(method(initializeBindings))]
         #[unsafe(method_family = none)]
         pub fn initialize_bindings(&self) -> bool;
 
-        /// Setter for [`initializeBindings`][Self::initializeBindings].
+        /// Sets [`initialize_bindings`](Self::initialize_bindings).
         #[unsafe(method(setInitializeBindings:))]
         #[unsafe(method_family = none)]
         pub fn set_initialize_bindings(
@@ -94,17 +96,15 @@ impl MTL4ArgumentTableDescriptor {
             initialize_bindings: bool,
         );
 
-        /// Controls whether Metal should reserve memory for attribute strides in the argument table.
+        /// Whether Metal reserves memory for attribute strides in the argument table.
         ///
-        /// Set this value to true if you intend to provide dynamic attribute strides when binding vertex
-        /// array buffers to the argument table by calling ``MTL4ArgumentTable/setAddress:attributeStride:atIndex:``
-        ///
-        /// The default value of this property is false.
+        /// Set this to `true` if you intend to bind vertex array buffers with dynamic attribute strides through
+        /// [`MTL4ArgumentTable::set_address_with_attribute_stride`]. The default value is `false`.
         #[unsafe(method(supportAttributeStrides))]
         #[unsafe(method_family = none)]
         pub fn support_attribute_strides(&self) -> bool;
 
-        /// Setter for [`supportAttributeStrides`][Self::supportAttributeStrides].
+        /// Sets [`support_attribute_strides`](Self::support_attribute_strides).
         #[unsafe(method(setSupportAttributeStrides:))]
         #[unsafe(method_family = none)]
         pub fn set_support_attribute_strides(
@@ -117,10 +117,12 @@ impl MTL4ArgumentTableDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4ArgumentTableDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -128,13 +130,13 @@ impl MTL4ArgumentTableDescriptor {
 }
 
 impl MTL4ArgumentTableDescriptor {
-    /// Optional label for debug purposes.
+    /// The optional label of the argument table, for debugging purposes.
     pub fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|v| v.to_string())
     }
 
-    /// Setter for label.
+    /// Sets [`label`](Self::label); `None` clears it.
     pub fn set_label(
         &self,
         label: Option<&str>,

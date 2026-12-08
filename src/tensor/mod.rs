@@ -1,4 +1,3 @@
-mod constants;
 mod tensor;
 mod tensor_auxiliary_plane;
 mod tensor_auxiliary_plane_descriptor;
@@ -12,7 +11,6 @@ mod tensor_plane_type;
 mod tensor_reference_type;
 mod tensor_usage;
 
-pub use constants::TENSOR_MAX_RANK;
 pub use tensor::{MTLTensor, MTLTensorExt};
 pub use tensor_auxiliary_plane::MTLTensorAuxiliaryPlane;
 pub use tensor_auxiliary_plane_descriptor::MTLTensorAuxiliaryPlaneDescriptor;
@@ -21,7 +19,7 @@ pub use tensor_buffer_attachments::MTLTensorBufferAttachments;
 pub use tensor_data_type::MTLTensorDataType;
 pub use tensor_descriptor::MTLTensorDescriptor;
 pub use tensor_error::{MTLTensorError, tensor_error_domain};
-pub use tensor_extents::MTLTensorExtents;
+pub use tensor_extents::{MTL_TENSOR_MAX_RANK, MTLTensorExtents};
 pub use tensor_plane_type::MTLTensorPlaneType;
 pub use tensor_reference_type::MTLTensorReferenceType;
 pub use tensor_usage::MTLTensorUsage;

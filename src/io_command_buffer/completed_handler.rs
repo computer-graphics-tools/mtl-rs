@@ -3,14 +3,19 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
-use super::MTLIOCommandBuffer;
+use crate::{CallbackBlock, MTLIOCommandBuffer};
 
-/// Rust-friendly wrapper for Metal's `MTLIOCommandBufferHandler` block.
+/// A handler called when an [`MTLIOCommandBuffer`] completes, wrapping Metal's
+/// `MTLIOCommandBufferHandler` block.
+///
+/// Register it with [`MTLIOCommandBufferExt::add_completed_handler`](crate::MTLIOCommandBufferExt::add_completed_handler).
 ///
 /// Metal may invoke this callback on an implementation-selected thread, so the
 /// constructor requires captured state to be `Send + Sync`. The command-buffer
 /// reference passed to the callback is borrowed and is valid only for the
 /// duration of that invocation.
+///
+/// Availability: macOS 13.0+, iOS 16.0+
 pub struct MTLIOCommandBufferHandler(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTLIOCommandBuffer>>)>);
 
 impl MTLIOCommandBufferHandler {
@@ -29,11 +34,12 @@ impl MTLIOCommandBufferHandler {
             handler(cb);
         }))
     }
+}
 
-    pub(super) fn as_block(&self) -> &Block<dyn Fn(NonNull<ProtocolObject<dyn MTLIOCommandBuffer>>)> {
+impl CallbackBlock for MTLIOCommandBufferHandler {
+    type Signature = dyn Fn(NonNull<ProtocolObject<dyn MTLIOCommandBuffer>>);
+
+    fn as_block(&self) -> &Block<Self::Signature> {
         &self.0
     }
 }
-
-/// Backwards-compatible name for [`MTLIOCommandBufferHandler`].
-pub type MTLIOCommandBufferCompletedHandler = MTLIOCommandBufferHandler;

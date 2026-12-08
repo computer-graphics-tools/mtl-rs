@@ -5,9 +5,11 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::MTL4FunctionDescriptor;
 
 /// Options for configuring the creation of binary functions.
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4binaryfunctionoptions?language=objc)
 // NS_OPTIONS
@@ -19,7 +21,7 @@ bitflags::bitflags! {
         /// Represents the default value: no options.
         #[doc(alias = "MTL4BinaryFunctionOptionNone")]
         const None = 0;
-        /// Compiles the function to have its function handles return a constant MTLResourceID across
+        /// Compiles the function to have its function handles return a constant [`MTLResourceID`](crate::MTLResourceID) across
         /// all pipeline states. The function needs to be linked to the pipeline that will use this function.
         #[doc(alias = "MTL4BinaryFunctionOptionPipelineIndependent")]
         const PipelineIndependent = 1<<1;
@@ -35,7 +37,9 @@ unsafe impl RefEncode for MTL4BinaryFunctionOptions {
 }
 
 extern_class!(
-    /// Base interface for other function-derived interfaces.
+    /// Describes a function to compile into a binary function, and the options to apply when compiling it.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4binaryfunctiondescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -58,11 +62,13 @@ extern_conformance!(
 impl MTL4BinaryFunctionDescriptor {
     extern_methods!(
         /// Provides the function descriptor corresponding to the function to compile into a binary function.
+        ///
+        /// `None` until set, even though the header declares it nonnull.
         #[unsafe(method(functionDescriptor))]
         #[unsafe(method_family = none)]
-        pub fn function_descriptor(&self) -> Retained<MTL4FunctionDescriptor>;
+        pub fn function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`functionDescriptor`][Self::functionDescriptor].
+        /// Setter for [`function_descriptor`][Self::function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setFunctionDescriptor:))]
@@ -72,7 +78,7 @@ impl MTL4BinaryFunctionDescriptor {
             function_descriptor: &MTL4FunctionDescriptor,
         );
 
-        /// Configure the options to use at binary function creation time.
+        /// The options to use at binary function creation time.
         #[unsafe(method(options))]
         #[unsafe(method_family = none)]
         pub fn options(&self) -> MTL4BinaryFunctionOptions;
@@ -90,10 +96,12 @@ impl MTL4BinaryFunctionDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4BinaryFunctionDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -101,13 +109,18 @@ impl MTL4BinaryFunctionDescriptor {
 }
 
 impl MTL4BinaryFunctionDescriptor {
-    /// Associates a string that uniquely identifies a binary function.
-    pub fn name(&self) -> String {
-        let s: Retained<NSString> = unsafe { msg_send![self, name] };
-        s.to_string()
+    /// A string that uniquely identifies a binary function.
+    ///
+    /// You can use this property to look up a corresponding binary function by name in an [`MTL4Archive`](crate::MTL4Archive)
+    /// instance.
+    ///
+    /// `None` until set, even though the header declares it nonnull.
+    pub fn name(&self) -> Option<String> {
+        let s: Option<Retained<NSString>> = unsafe { msg_send![self, name] };
+        s.map(|s| s.to_string())
     }
 
-    /// Setter for name.
+    /// Setter for [`name`][Self::name].
     pub fn set_name(
         &self,
         name: &str,

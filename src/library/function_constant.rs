@@ -4,9 +4,11 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 use crate::MTLDataType;
 
 extern_class!(
-    /// Reflection information for a Metal function constant.
+    /// Describes a function constant (an uber-shader constant) used by a function.
     ///
     /// Availability: macOS 10.12+, iOS 10.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctionconstant?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLFunctionConstant;
@@ -28,7 +30,7 @@ impl MTLFunctionConstant {
         #[unsafe(method_family = none)]
         pub fn index(&self) -> usize;
 
-        /// Whether callers need to provide a value for this function constant.
+        /// Whether a value must be provided for this function constant.
         #[unsafe(method(required))]
         #[unsafe(method_family = none)]
         pub fn required(&self) -> bool;

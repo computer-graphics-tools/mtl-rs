@@ -1,18 +1,28 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// IO priority for queues (ported from `MTLIOPriority`).
+/// The priority of an [`MTLIOCommandQueue`](crate::MTLIOCommandQueue), set at creation time through
+/// [`MTLIOCommandQueueDescriptor::set_priority`](crate::MTLIOCommandQueueDescriptor::set_priority).
 ///
 /// Availability: macOS 13.0+, iOS 16.0+
-#[repr(i64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLIOPriority {
-    High = 0,
-    Normal = 1,
-    Low = 2,
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliopriority?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLIOPriority(pub isize);
+impl MTLIOPriority {
+    /// High priority.
+    #[doc(alias = "MTLIOPriorityHigh")]
+    pub const HIGH: Self = Self(0);
+    /// Normal priority.
+    #[doc(alias = "MTLIOPriorityNormal")]
+    pub const NORMAL: Self = Self(1);
+    /// Low priority.
+    #[doc(alias = "MTLIOPriorityLow")]
+    pub const LOW: Self = Self(2);
 }
 
 unsafe impl Encode for MTLIOPriority {
-    const ENCODING: Encoding = i64::ENCODING;
+    const ENCODING: Encoding = isize::ENCODING;
 }
 
 unsafe impl RefEncode for MTLIOPriority {

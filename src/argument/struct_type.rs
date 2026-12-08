@@ -1,10 +1,12 @@
-use objc2::{extern_class, extern_methods, msg_send, rc::Retained, runtime::NSObject};
+use objc2::{extern_class, msg_send, rc::Retained, runtime::NSObject};
 use objc2_foundation::{NSArray, NSString};
 
 use crate::argument::{MTLStructMember, MTLType};
 
 extern_class!(
-    /// Reflection for a struct type used in argument/pipeline reflection.
+    /// Reflection for a struct type in a function signature or argument buffer.
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlstructtype?language=objc)
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     #[unsafe(super(MTLType, NSObject))]
@@ -13,8 +15,7 @@ extern_class!(
 );
 
 impl MTLStructType {
-    extern_methods!();
-
+    /// Returns the member with the given name, or `None` if the struct has no such member.
     pub fn member_by_name(
         &self,
         name: &str,
@@ -23,6 +24,7 @@ impl MTLStructType {
         unsafe { msg_send![self, memberByName: &*ns] }
     }
 
+    /// The members of the struct.
     pub fn members(&self) -> Box<[Retained<MTLStructMember>]> {
         let array: Retained<NSArray<MTLStructMember>> = unsafe { msg_send![self, members] };
         array.to_vec().into_boxed_slice()

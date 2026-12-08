@@ -5,10 +5,12 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::{MTL4FunctionDescriptor, MTLLibrary};
 
 extern_class!(
     /// Describes a shader function from a Metal library.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4libraryfunctiondescriptor?language=objc)
     #[unsafe(super(MTL4FunctionDescriptor, NSObject))]
@@ -30,7 +32,7 @@ extern_conformance!(
 
 impl MTL4LibraryFunctionDescriptor {
     extern_methods!(
-        /// Returns a reference to the library containing the function.
+        /// The library containing the function.
         #[unsafe(method(library))]
         #[unsafe(method_family = none)]
         pub fn library(&self) -> Option<Retained<ProtocolObject<dyn MTLLibrary>>>;
@@ -44,11 +46,13 @@ impl MTL4LibraryFunctionDescriptor {
         );
     );
 
+    /// The name of the function.
     pub fn name(&self) -> Option<String> {
         let name: Option<Retained<NSString>> = unsafe { msg_send![self, name] };
         name.map(|value| value.to_string())
     }
 
+    /// Setter for [`name`][Self::name].
     pub fn set_name(
         &self,
         name: Option<&str>,
@@ -62,10 +66,12 @@ impl MTL4LibraryFunctionDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4LibraryFunctionDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

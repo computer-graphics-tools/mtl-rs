@@ -21,7 +21,9 @@ pub use binding::{
     MTLBinding, MTLBindingExt, MTLBufferBinding, MTLObjectPayloadBinding, MTLTensorBinding, MTLTensorBindingExt,
     MTLTextureBinding, MTLThreadgroupBinding,
 };
-pub use binding_access::{MTLArgumentAccess, MTLBindingAccess};
+#[expect(deprecated, reason = "re-exports the deprecated MTLArgumentAccess alias")]
+pub use binding_access::MTLArgumentAccess;
+pub use binding_access::MTLBindingAccess;
 pub use binding_type::MTLBindingType;
 pub use index_type::MTLIndexType;
 pub use pointer_type::MTLPointerType;

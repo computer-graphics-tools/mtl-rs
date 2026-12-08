@@ -4,10 +4,12 @@ use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
 use super::MTLCommandBuffer;
+use crate::CallbackBlock;
 
-/// Rust-friendly wrapper for `MTLCommandBufferHandler`.
+/// A callback that Metal invokes with a command buffer when it is scheduled or completed.
 ///
-/// Apple's type: `typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);`
+/// Register it with [`MTLCommandBufferExt::add_scheduled_handler`](crate::MTLCommandBufferExt::add_scheduled_handler)
+/// or [`MTLCommandBufferExt::add_completed_handler`](crate::MTLCommandBufferExt::add_completed_handler).
 pub struct MTLCommandBufferHandler(RcBlock<dyn Fn(NonNull<ProtocolObject<dyn MTLCommandBuffer>>)>);
 
 impl MTLCommandBufferHandler {
@@ -28,8 +30,12 @@ impl MTLCommandBufferHandler {
             handler(cb);
         }))
     }
+}
 
-    pub(super) fn as_block(&self) -> &Block<dyn Fn(NonNull<ProtocolObject<dyn MTLCommandBuffer>>)> {
+impl CallbackBlock for MTLCommandBufferHandler {
+    type Signature = dyn Fn(NonNull<ProtocolObject<dyn MTLCommandBuffer>>);
+
+    fn as_block(&self) -> &Block<Self::Signature> {
         &self.0
     }
 }

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use objc2::{
     extern_class, extern_conformance, extern_methods, msg_send,
     rc::{Allocated, DefaultRetained, Retained},
@@ -8,9 +10,13 @@ use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSDictionary, NSObject
 use crate::library::MTLFunction;
 
 extern_class!(
-    /// Functions to be linked into a pipeline.
+    /// The functions to link into a pipeline state.
+    ///
+    /// All functions set on this object must have unique names.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtllinkedfunctions?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLLinkedFunctions;
@@ -30,21 +36,25 @@ extern_conformance!(
 
 impl MTLLinkedFunctions {
     extern_methods!(
-        /// Create an autoreleased LinkedFunctions object.
-        ///
-        /// Availability: macOS 11.0+, iOS 14.0+
-        #[unsafe(method(linkedFunctions))]
-        #[unsafe(method_family = none)]
-        pub fn linked_functions() -> Retained<MTLLinkedFunctions>;
+        /// Initializes an allocated, empty set of linked functions.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates an empty set of linked functions.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
     );
 
-    /// Array of functions to be AIR linked.
+    /// The functions to AIR link.
     pub fn functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTLFunction>>>> =
             unsafe { msg_send![self, functions] };
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
+    /// Sets [`functions`][Self::functions].
     pub fn set_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
@@ -55,7 +65,7 @@ impl MTLLinkedFunctions {
         }
     }
 
-    /// Array of functions compiled to binary to be linked.
+    /// The functions compiled to binary to link.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     pub fn binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
@@ -64,6 +74,9 @@ impl MTLLinkedFunctions {
         binary_functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
+    /// Sets [`binary_functions`][Self::binary_functions].
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     pub fn set_binary_functions(
         &self,
         binary_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
@@ -74,31 +87,30 @@ impl MTLLinkedFunctions {
         }
     }
 
-    /// Groups of functions, keyed by callsite name.
-    pub fn groups(&self) -> Option<Box<[(String, Box<[Retained<ProtocolObject<dyn MTLFunction>>]>)]>> {
+    /// Groups of functions, keyed by group name, matching call sites in the shader code.
+    pub fn groups(&self) -> Option<HashMap<String, Box<[Retained<ProtocolObject<dyn MTLFunction>>]>>> {
         let groups: Option<Retained<NSDictionary<NSString, NSArray<ProtocolObject<dyn MTLFunction>>>>> =
             unsafe { msg_send![self, groups] };
         groups.map(|groups| {
             let (group_names, group_functions) = groups.to_vecs();
             group_names
                 .into_iter()
-                .zip(group_functions)
-                .map(|(name, functions)| (name.to_string(), functions.to_vec().into_boxed_slice()))
-                .collect::<Vec<_>>()
-                .into_boxed_slice()
+                .map(|name| name.to_string())
+                .zip(group_functions.into_iter().map(|functions| functions.to_vec().into_boxed_slice()))
+                .collect()
         })
     }
 
+    /// Sets [`groups`][Self::groups].
     pub fn set_groups(
         &self,
-        groups: Option<&[(&str, &[&ProtocolObject<dyn MTLFunction>])]>,
+        groups: Option<&HashMap<&str, &[&ProtocolObject<dyn MTLFunction>]>>,
     ) {
         let groups = groups.map(|groups| {
-            let group_names: Vec<Retained<NSString>> =
-                groups.iter().map(|(name, _)| NSString::from_str(name)).collect();
+            let group_names: Vec<Retained<NSString>> = groups.keys().map(|name| NSString::from_str(name)).collect();
             let group_name_refs: Vec<&NSString> = group_names.iter().map(|name| &**name).collect();
             let group_functions: Vec<Retained<NSArray<ProtocolObject<dyn MTLFunction>>>> =
-                groups.iter().map(|(_, functions)| NSArray::from_slice(functions)).collect();
+                groups.values().map(|functions| NSArray::from_slice(functions)).collect();
             let group_function_refs: Vec<&NSArray<ProtocolObject<dyn MTLFunction>>> =
                 group_functions.iter().map(|functions| &**functions).collect();
             NSDictionary::from_slices(&group_name_refs, &group_function_refs)
@@ -108,7 +120,9 @@ impl MTLLinkedFunctions {
         }
     }
 
-    /// Private functions to be AIR linked but not exported as function handles.
+    /// The functions to AIR link without exporting them as [`MTLFunctionHandle`](crate::MTLFunctionHandle)s.
+    ///
+    /// Linking private functions does not require function pointer support.
     ///
     /// Availability: macOS 12.0+, iOS 15.0+
     pub fn private_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
@@ -117,6 +131,9 @@ impl MTLLinkedFunctions {
         private_functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
+    /// Sets [`private_functions`][Self::private_functions].
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn set_private_functions(
         &self,
         private_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
@@ -126,18 +143,6 @@ impl MTLLinkedFunctions {
             let _: () = msg_send![self, setPrivateFunctions: private_functions.as_deref()];
         }
     }
-}
-
-impl MTLLinkedFunctions {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }
 
 impl DefaultRetained for MTLLinkedFunctions {

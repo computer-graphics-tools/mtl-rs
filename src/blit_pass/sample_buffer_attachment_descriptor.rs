@@ -8,9 +8,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::counters::MTLCounterSampleBuffer;
 
 extern_class!(
-    /// Descriptor for attaching a counter sample buffer to a blit pass.
+    /// A counter sample buffer and the sample indices a blit pass writes to it.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlblitpasssamplebufferattachmentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLBlitPassSampleBufferAttachmentDescriptor;
@@ -30,16 +32,16 @@ extern_conformance!(
 
 impl MTLBlitPassSampleBufferAttachmentDescriptor {
     extern_methods!(
-        /// The sample buffer to store samples for the blit-pass defined samples.
+        /// The sample buffer that stores the samples defined by the blit pass.
         ///
-        /// If `sampleBuffer` is non-nil, the sample indices will be used to store samples into the sample buffer.
-        /// If no sample buffer is provided, no samples will be taken.
-        /// If any of the sample indices are specified as `MTLCounterDontSample`, no sample will be taken for that action.
+        /// When set, the sample indices select where samples are stored in it; when `None`, no
+        /// samples are taken. No sample is taken for any index set to
+        /// [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE).
         #[unsafe(method(sampleBuffer))]
         #[unsafe(method_family = none)]
         pub fn sample_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>>;
 
-        /// Setter for `sample_buffer`.
+        /// Sets [`sample_buffer`](Self::sample_buffer).
         #[unsafe(method(setSampleBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_sample_buffer(
@@ -47,15 +49,18 @@ impl MTLBlitPassSampleBufferAttachmentDescriptor {
             sample_buffer: Option<&ProtocolObject<dyn MTLCounterSampleBuffer>>,
         );
 
-        /// The sample index to use to store the sample taken at the start of command encoder processing.
+        /// The sample index for the sample taken at the start of command encoder processing.
         ///
-        /// Setting the value to `MTLCounterDontSample` will cause this sample to be omitted.
-        ///
-        /// On devices where `MTLCounterSamplingPointAtStageBoundary` is unsupported, this sample index is invalid and must be set to `MTLCounterDontSample` or creation of a blit pass will fail.
+        /// [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) omits this sample. On devices
+        /// that don't support
+        /// [`MTLCounterSamplingPoint::AtStageBoundary`](crate::MTLCounterSamplingPoint::AtStageBoundary),
+        /// this index is invalid and must be `MTL_COUNTER_DONT_SAMPLE`, or creating the blit pass
+        /// fails.
         #[unsafe(method(startOfEncoderSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn start_of_encoder_sample_index(&self) -> usize;
 
+        /// Sets [`start_of_encoder_sample_index`](Self::start_of_encoder_sample_index).
         #[unsafe(method(setStartOfEncoderSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_start_of_encoder_sample_index(
@@ -63,15 +68,18 @@ impl MTLBlitPassSampleBufferAttachmentDescriptor {
             value: usize,
         );
 
-        /// The sample index to use to store the sample taken at the end of command encoder processing.
+        /// The sample index for the sample taken at the end of command encoder processing.
         ///
-        /// Setting the value to `MTLCounterDontSample` will cause this sample to be omitted.
-        ///
-        /// On devices where `MTLCounterSamplingPointAtStageBoundary` is unsupported, this sample index is invalid and must be set to `MTLCounterDontSample` or creation of a blit pass will fail.
+        /// [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) omits this sample. On devices
+        /// that don't support
+        /// [`MTLCounterSamplingPoint::AtStageBoundary`](crate::MTLCounterSamplingPoint::AtStageBoundary),
+        /// this index is invalid and must be `MTL_COUNTER_DONT_SAMPLE`, or creating the blit pass
+        /// fails.
         #[unsafe(method(endOfEncoderSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn end_of_encoder_sample_index(&self) -> usize;
 
+        /// Sets [`end_of_encoder_sample_index`](Self::end_of_encoder_sample_index).
         #[unsafe(method(setEndOfEncoderSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_end_of_encoder_sample_index(
@@ -83,10 +91,12 @@ impl MTLBlitPassSampleBufferAttachmentDescriptor {
 
 impl MTLBlitPassSampleBufferAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

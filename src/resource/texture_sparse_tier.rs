@@ -3,11 +3,15 @@ use objc2::{Encode, Encoding, RefEncode};
 /// Enumerates the different support levels for sparse textures (from `MTLTextureSparseTier`).
 ///
 /// Availability: macOS 26.0+, iOS 26.0+
-#[repr(isize)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLTextureSparseTier {
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltexturesparsetier?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLTextureSparseTier(pub isize);
+
+impl MTLTextureSparseTier {
     /// Indicates that the texture is not sparse.
-    None = 0,
+    pub const NONE: Self = Self(0);
     /// Indicates support for sparse textures tier 1.
     ///
     /// Tier 1 sparse textures allow the following:
@@ -21,13 +25,13 @@ pub enum MTLTextureSparseTier {
     /// - Reading returns zero (transparent black) for pixel formats with an alpha (A) channel.
     /// - Reading returns zero in RGB and one in alpha (A) channels (opaque black) otherwise.
     /// - Writing produces no result.
-    Tier1 = 1,
+    pub const TIER1: Self = Self(1);
     /// Indicates support for sparse textures tier 2.
     ///
     /// In addition to the guarantees tier 1 sparse textures provide,
     /// tier 2 sparse textures allow the following:
     /// - Obtain per-tile activity counters.
-    Tier2 = 2,
+    pub const TIER2: Self = Self(2);
 }
 
 unsafe impl Encode for MTLTextureSparseTier {

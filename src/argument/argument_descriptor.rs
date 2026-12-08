@@ -4,9 +4,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::{MTLBindingAccess, MTLDataType, MTLTextureType};
 
 extern_class!(
-    /// Represents a member of an argument buffer.
+    /// A member of an argument buffer.
     ///
-    /// See also Apple's documentation for MTLArgumentDescriptor.
+    /// Availability: macOS 10.13+, iOS 11.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlargumentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLArgumentDescriptor;
@@ -26,16 +28,23 @@ extern_conformance!(
 
 impl MTLArgumentDescriptor {
     extern_methods!(
-        /// Create an autoreleased default argument descriptor.
+        /// Creates a default argument descriptor.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(argumentDescriptor))]
         pub fn new() -> Retained<Self>;
 
-        /// For constants, the data type. Otherwise, MTLDataTypeTexture, MTLDataTypeSampler, or MTLDataTypePointer.
+        /// For constants, the data type; otherwise [`MTLDataType::TEXTURE`], [`MTLDataType::SAMPLER`], or
+        /// [`MTLDataType::POINTER`].
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]
         pub fn data_type(&self) -> MTLDataType;
 
-        /// Sets the data type of the argument.
+        /// Sets [`data_type`](Self::data_type).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setDataType:))]
         pub fn set_data_type(
             &self,
@@ -43,11 +52,15 @@ impl MTLArgumentDescriptor {
         );
 
         /// The binding point index of the argument.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(index))]
         #[unsafe(method_family = none)]
         pub fn index(&self) -> usize;
 
-        /// Sets the binding point index of the argument.
+        /// Sets [`index`](Self::index).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setIndex:))]
         pub fn set_index(
             &self,
@@ -55,11 +68,15 @@ impl MTLArgumentDescriptor {
         );
 
         /// The length of an array of constants, textures, or samplers, or 0 for non-array arguments.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(arrayLength))]
         #[unsafe(method_family = none)]
         pub fn array_length(&self) -> usize;
 
-        /// Sets the array length of the argument.
+        /// Sets [`array_length`](Self::array_length).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setArrayLength:))]
         pub fn set_array_length(
             &self,
@@ -67,11 +84,15 @@ impl MTLArgumentDescriptor {
         );
 
         /// Access flags for the argument.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(access))]
         #[unsafe(method_family = none)]
         pub fn access(&self) -> MTLBindingAccess;
 
-        /// Sets the access flags for the argument.
+        /// Sets [`access`](Self::access).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setAccess:))]
         pub fn set_access(
             &self,
@@ -79,11 +100,15 @@ impl MTLArgumentDescriptor {
         );
 
         /// For texture arguments, the texture type.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(textureType))]
         #[unsafe(method_family = none)]
         pub fn texture_type(&self) -> MTLTextureType;
 
-        /// Sets the texture type for the argument.
+        /// Sets [`texture_type`](Self::texture_type).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setTextureType:))]
         pub fn set_texture_type(
             &self,
@@ -91,13 +116,18 @@ impl MTLArgumentDescriptor {
         );
 
         /// If set, forces the constant block to be aligned to the given alignment.
-        /// Should only be set on the first constant of the block and is only valid if a corresponding
-        /// explicit "alignas" is applied to the constant in the metal shader language.
+        ///
+        /// Set it only on the first constant of the block. It is only valid if the constant in the
+        /// Metal shading language has a corresponding explicit `alignas`.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(constantBlockAlignment))]
         #[unsafe(method_family = none)]
         pub fn constant_block_alignment(&self) -> usize;
 
-        /// Sets the constant block alignment.
+        /// Sets [`constant_block_alignment`](Self::constant_block_alignment).
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(setConstantBlockAlignment:))]
         pub fn set_constant_block_alignment(
             &self,

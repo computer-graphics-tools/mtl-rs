@@ -10,6 +10,12 @@ use super::{MTLTensorDataType, MTLTensorExtents};
 extern_class!(
     /// A configuration for an auxiliary plane in a multi-plane tensor.
     ///
+    /// Use this descriptor to configure an auxiliary plane's data type and block factors before
+    /// attaching it to a [`MTLTensorDescriptor`](crate::MTLTensorDescriptor) through a
+    /// [`MTLTensorAuxiliaryPlaneDescriptorMap`](crate::MTLTensorAuxiliaryPlaneDescriptorMap).
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorauxiliaryplanedescriptor?language=objc)
+    ///
     /// Availability: macOS 27.0+, iOS 27.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
@@ -32,12 +38,12 @@ impl MTLTensorAuxiliaryPlaneDescriptor {
     extern_methods!(
         /// The data format of all elements in the plane.
         ///
-        /// The default is [`MTLTensorDataType::MetalFloat8UE8M0`].
+        /// The default value is [`MTLTensorDataType::METAL_FLOAT8_UE8M0`].
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]
         pub fn data_type(&self) -> MTLTensorDataType;
 
-        /// Setter for [`data_type`][Self::data_type].
+        /// Sets [`data_type`](Self::data_type).
         #[unsafe(method(setDataType:))]
         #[unsafe(method_family = none)]
         pub fn set_data_type(
@@ -45,12 +51,15 @@ impl MTLTensorAuxiliaryPlaneDescriptor {
             data_type: MTLTensorDataType,
         );
 
-        /// The number of data-plane elements that correspond to one element in this plane.
+        /// The number of data plane elements that correspond to one element in a plane you create with this descriptor.
+        ///
+        /// The rank needs to match the tensor's rank. The first block factor needs to be `32`
+        /// and all remaining ones `1`. The default value is a rank one extents of width `32`.
         #[unsafe(method(blockFactors))]
         #[unsafe(method_family = none)]
         pub fn block_factors(&self) -> Retained<MTLTensorExtents>;
 
-        /// Setter for [`block_factors`][Self::block_factors].
+        /// Sets [`block_factors`](Self::block_factors); the descriptor copies the extents.
         #[unsafe(method(setBlockFactors:))]
         #[unsafe(method_family = none)]
         pub fn set_block_factors(
@@ -60,12 +69,15 @@ impl MTLTensorAuxiliaryPlaneDescriptor {
     );
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLTensorAuxiliaryPlaneDescriptor {
     extern_methods!(
+        /// Initializes an allocated auxiliary plane descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an auxiliary plane descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

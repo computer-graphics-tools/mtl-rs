@@ -1,13 +1,20 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Compression methods for Metal I/O handles (ported from `MTLIOCompressionMethod`).
+/// A compression method for files that Metal I/O file handles read.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliocompressionmethod?language=objc)
 #[repr(i64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLIOCompressionMethod {
+    /// zlib compression.
     Zlib = 0,
+    /// LZFSE compression.
     Lzfse = 1,
+    /// LZ4 compression.
     Lz4 = 2,
+    /// LZMA compression.
     Lzma = 3,
+    /// LZBitmap compression.
     LzBitmap = 4,
 }
 

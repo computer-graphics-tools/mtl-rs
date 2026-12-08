@@ -1,11 +1,16 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Identify a pixel in an image. Usually used as the upper-left corner of a region of a texture.
+/// Identifies a pixel in an image, usually the upper-left corner of a region of a texture.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlorigin?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MTLOrigin {
+    /// The x coordinate.
     pub x: usize,
+    /// The y coordinate.
     pub y: usize,
+    /// The z coordinate.
     pub z: usize,
 }
 

@@ -6,11 +6,16 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{
+    MTL4AccelerationStructureDescriptor, MTL4AccelerationStructureGeometryDescriptor,
+    MTLAccelerationStructureDescriptor, MTLMotionBorderMode,
+};
 
 extern_class!(
-    /// Descriptor for a primitive acceleration structure that directly references geometric shapes, such as triangles and
-    /// bounding boxes.
+    /// Descriptor for a primitive acceleration structure that directly references geometric shapes, such as
+    /// triangles and bounding boxes.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4primitiveaccelerationstructuredescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureDescriptor, MTLAccelerationStructureDescriptor, NSObject))]
@@ -32,17 +37,19 @@ extern_conformance!(
 
 impl MTL4PrimitiveAccelerationStructureDescriptor {
     extern_methods!(
-        /// Configures the behavior when the ray-tracing system samples the acceleration structure before the motion start time.
+        /// Configures the behavior when the ray-tracing system samples the acceleration structure before the
+        /// motion start time.
         ///
-        /// Use this property to control the behavior when the ray-tracing system samples the acceleration structure
-        /// at a time prior to the one you set for ``motionStartTime``.
+        /// Use this property to control the behavior when the ray-tracing system samples the acceleration
+        /// structure at a time prior to the one you set for [`motion_start_time`][Self::motion_start_time].
         ///
-        /// The default value of this property is `MTLMotionBorderModeClamp`.
+        /// The default value of this property is
+        /// [`MTLMotionBorderMode::CLAMP`](crate::MTLMotionBorderMode::CLAMP).
         #[unsafe(method(motionStartBorderMode))]
         #[unsafe(method_family = none)]
         pub fn motion_start_border_mode(&self) -> MTLMotionBorderMode;
 
-        /// Setter for [`motionStartBorderMode`][Self::motionStartBorderMode].
+        /// Sets [`motion_start_border_mode`][Self::motion_start_border_mode].
         #[unsafe(method(setMotionStartBorderMode:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_start_border_mode(
@@ -52,14 +59,15 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
 
         /// Configures the motion border mode.
         ///
-        /// This property controls what happens if Metal samples the acceleration structure after ``motionEndTime``.
+        /// This property controls what happens if Metal samples the acceleration structure after
+        /// [`motion_end_time`][Self::motion_end_time].
         ///
-        /// Its default value is `MTLMotionBorderModeClamp`.
+        /// Its default value is [`MTLMotionBorderMode::CLAMP`](crate::MTLMotionBorderMode::CLAMP).
         #[unsafe(method(motionEndBorderMode))]
         #[unsafe(method_family = none)]
         pub fn motion_end_border_mode(&self) -> MTLMotionBorderMode;
 
-        /// Setter for [`motionEndBorderMode`][Self::motionEndBorderMode].
+        /// Sets [`motion_end_border_mode`][Self::motion_end_border_mode].
         #[unsafe(method(setMotionEndBorderMode:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_end_border_mode(
@@ -69,12 +77,12 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
 
         /// Configures the motion start time for this geometry.
         ///
-        /// The default value of this property is `0.0f`.
+        /// The default value of this property is `0.0`.
         #[unsafe(method(motionStartTime))]
         #[unsafe(method_family = none)]
         pub fn motion_start_time(&self) -> c_float;
 
-        /// Setter for [`motionStartTime`][Self::motionStartTime].
+        /// Sets [`motion_start_time`][Self::motion_start_time].
         #[unsafe(method(setMotionStartTime:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_start_time(
@@ -84,12 +92,12 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
 
         /// Configures the motion end time for this geometry.
         ///
-        /// The default value of this property is `1.0f`.
+        /// The default value of this property is `1.0`.
         #[unsafe(method(motionEndTime))]
         #[unsafe(method_family = none)]
         pub fn motion_end_time(&self) -> c_float;
 
-        /// Setter for [`motionEndTime`][Self::motionEndTime].
+        /// Sets [`motion_end_time`][Self::motion_end_time].
         #[unsafe(method(setMotionEndTime:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_end_time(
@@ -104,7 +112,7 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
         #[unsafe(method_family = none)]
         pub fn motion_keyframe_count(&self) -> usize;
 
-        /// Setter for [`motionKeyframeCount`][Self::motionKeyframeCount].
+        /// Sets [`motion_keyframe_count`][Self::motion_keyframe_count].
         #[unsafe(method(setMotionKeyframeCount:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_keyframe_count(
@@ -117,10 +125,12 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4PrimitiveAccelerationStructureDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -129,13 +139,20 @@ impl MTL4PrimitiveAccelerationStructureDescriptor {
 
 impl MTL4PrimitiveAccelerationStructureDescriptor {
     /// Associates the array of geometry descriptors that comprise this primitive acceleration structure.
+    ///
+    /// If you enable keyframe motion by setting [`motion_keyframe_count`][Self::motion_keyframe_count]
+    /// to a value greater than `1`, all geometry descriptors in this array need to be motion geometry
+    /// descriptors with `motion_keyframe_count` primitive buffers, such as
+    /// [`MTL4AccelerationStructureMotionTriangleGeometryDescriptor`](crate::MTL4AccelerationStructureMotionTriangleGeometryDescriptor),
+    /// [`MTL4AccelerationStructureMotionBoundingBoxGeometryDescriptor`](crate::MTL4AccelerationStructureMotionBoundingBoxGeometryDescriptor)
+    /// or [`MTL4AccelerationStructureMotionCurveGeometryDescriptor`](crate::MTL4AccelerationStructureMotionCurveGeometryDescriptor).
     pub fn geometry_descriptors(&self) -> Option<Box<[Retained<MTL4AccelerationStructureGeometryDescriptor>]>> {
         let arr: Option<Retained<NSArray<MTL4AccelerationStructureGeometryDescriptor>>> =
             unsafe { msg_send![self, geometryDescriptors] };
         arr.map(|a| a.to_vec().into_boxed_slice())
     }
 
-    /// Setter for geometry_descriptors.
+    /// Sets [`geometry_descriptors`][Self::geometry_descriptors].
     pub fn set_geometry_descriptors(
         &self,
         geometry_descriptors: Option<&[&MTL4AccelerationStructureGeometryDescriptor]>,

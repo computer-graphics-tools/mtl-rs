@@ -6,7 +6,7 @@ use objc2::{
 use objc2_foundation::NSObjectProtocol;
 
 use crate::{
-    MTLCaptureScope, MetalError,
+    MTLCaptureScope, MetalError, MetalErrorBridge,
     capture_manager::{MTLCaptureDescriptor, MTLCaptureDestination},
     command_queue::MTLCommandQueue,
     device::MTLDevice,
@@ -27,15 +27,17 @@ extern_conformance!(
 
 impl MTLCaptureManager {
     extern_methods!(
-        /// Retrieves the shared capture manager for this process. There is only one capture manager per process.
-        /// The capture manager allows the user to create capture scopes and trigger captures from code.
-        /// When a capture has been completed, it will be displayed in Xcode and the application will be paused.
-        /// Only `MTLCommandBuffer`s created after starting a capture and committed before stopping it are captured.
+        /// Retrieves the shared capture manager for this process.
+        ///
+        /// There is only one capture manager per process. It lets you create capture scopes and trigger
+        /// captures from code. When a capture completes, Xcode displays it and pauses the application.
+        /// Only command buffers created after starting a capture and committed before stopping it are
+        /// captured.
         #[unsafe(method(sharedCaptureManager))]
         #[unsafe(method_family = none)]
-        pub fn shared_capture_manager() -> Retained<MTLCaptureManager>;
+        pub fn shared() -> Retained<MTLCaptureManager>;
 
-        /// Creates a new capture scope for the given capture device.
+        /// Creates a new capture scope for `device`.
         #[unsafe(method(newCaptureScopeWithDevice:))]
         #[unsafe(method_family = new)]
         pub fn new_capture_scope_with_device(
@@ -43,7 +45,7 @@ impl MTLCaptureManager {
             device: &ProtocolObject<dyn MTLDevice>,
         ) -> Retained<ProtocolObject<dyn MTLCaptureScope>>;
 
-        /// Creates a new capture scope for the given command queue.
+        /// Creates a new capture scope for `command_queue`.
         #[unsafe(method(newCaptureScopeWithCommandQueue:))]
         #[unsafe(method_family = new)]
         pub fn new_capture_scope_with_command_queue(
@@ -51,7 +53,9 @@ impl MTLCaptureManager {
             command_queue: &ProtocolObject<dyn MTLCommandQueue>,
         ) -> Retained<ProtocolObject<dyn MTLCaptureScope>>;
 
-        /// Creates a new capture scope for the given Metal 4 command queue.
+        /// Creates a new capture scope for the Metal 4 `command_queue`.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+ (inferred from MTL4CommandQueue; the header leaves this member unannotated)
         #[unsafe(method(newCaptureScopeWithMTL4CommandQueue:))]
         #[unsafe(method_family = new)]
         pub fn new_capture_scope_with_mtl4_command_queue(
@@ -59,7 +63,7 @@ impl MTLCaptureManager {
             command_queue: &ProtocolObject<dyn crate::MTL4CommandQueue>,
         ) -> Retained<ProtocolObject<dyn MTLCaptureScope>>;
 
-        /// Checks if a given capture destination is supported.
+        /// Returns whether `destination` is supported.
         ///
         /// Availability: macOS 10.15+, iOS 13.0+
         #[unsafe(method(supportsDestination:))]
@@ -69,9 +73,11 @@ impl MTLCaptureManager {
             destination: MTLCaptureDestination,
         ) -> bool;
 
-        /// Starts capturing for all queues of the given device.
+        /// Starts capturing new command buffers for all queues of `device` until
+        /// [`stop_capture`](Self::stop_capture) is called or Xcode's stop capture button is pressed.
         ///
-        /// Deprecated: Use `startCaptureWithDescriptor:error:` instead.
+        /// Availability: macOS 10.13+, iOS 11.0+; deprecated in macOS 10.15, iOS 13.0
+        #[deprecated(note = "use start_capture_with_descriptor instead")]
         #[unsafe(method(startCaptureWithDevice:))]
         #[unsafe(method_family = none)]
         pub fn start_capture_with_device(
@@ -79,9 +85,12 @@ impl MTLCaptureManager {
             device: &ProtocolObject<dyn MTLDevice>,
         );
 
-        /// Starts capturing for the given command queue.
+        /// Starts capturing command buffers of `command_queue` that are created after this call and
+        /// committed before [`stop_capture`](Self::stop_capture) is called or Xcode's stop capture
+        /// button is clicked.
         ///
-        /// Deprecated: Use `startCaptureWithDescriptor:error:` instead.
+        /// Availability: macOS 10.13+, iOS 11.0+; deprecated in macOS 10.15, iOS 13.0
+        #[deprecated(note = "use start_capture_with_descriptor instead")]
         #[unsafe(method(startCaptureWithCommandQueue:))]
         #[unsafe(method_family = none)]
         pub fn start_capture_with_command_queue(
@@ -89,9 +98,12 @@ impl MTLCaptureManager {
             command_queue: &ProtocolObject<dyn MTLCommandQueue>,
         );
 
-        /// Start a capture with the given scope: from the scope's begin until its end, restricting the capture to the scope's device(s) and, if selected, the scope's command queue.
+        /// Starts a capture with `capture_scope`, from the scope's beginning until its end.
         ///
-        /// Deprecated: Use `startCaptureWithDescriptor:error:` instead.
+        /// The capture is restricted to the scope's device and, if selected, the scope's command queue.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+; deprecated in macOS 10.15, iOS 13.0
+        #[deprecated(note = "use start_capture_with_descriptor instead")]
         #[unsafe(method(startCaptureWithScope:))]
         #[unsafe(method_family = none)]
         pub fn start_capture_with_scope(
@@ -99,17 +111,20 @@ impl MTLCaptureManager {
             capture_scope: &ProtocolObject<dyn MTLCaptureScope>,
         );
 
-        /// Stop any ongoing capture.
+        /// Stops a capture started from code or from Xcode's capture button.
         #[unsafe(method(stopCapture))]
         #[unsafe(method_family = none)]
         pub fn stop_capture(&self);
 
-        /// Default scope to be captured when a capture is initiated from Xcode’s capture button. When `nil`, it’ll fall back to `presentDrawable:` methods.
+        /// The default scope to capture when a capture is initiated from Xcode's capture button.
+        ///
+        /// When `None`, the capture falls back to the drawable present methods of
+        /// [`MTLCommandBuffer`](crate::MTLCommandBuffer) and [`MTLDrawable`](crate::MTLDrawable).
         #[unsafe(method(defaultCaptureScope))]
         #[unsafe(method_family = none)]
         pub fn default_capture_scope(&self) -> Option<Retained<ProtocolObject<dyn MTLCaptureScope>>>;
 
-        /// Set default capture scope.
+        /// Sets the default scope to capture when a capture is initiated from Xcode's capture button.
         #[unsafe(method(setDefaultCaptureScope:))]
         #[unsafe(method_family = none)]
         pub fn set_default_capture_scope(
@@ -117,13 +132,22 @@ impl MTLCaptureManager {
             scope: Option<&ProtocolObject<dyn MTLCaptureScope>>,
         );
 
-        /// Query if a capture is currently in progress.
+        /// Whether a capture is currently in progress.
         #[unsafe(method(isCapturing))]
         #[unsafe(method_family = none)]
         pub fn is_capturing(&self) -> bool;
     );
 
-    /// Starts capturing until [`Self::stop_capture`] is called.
+    /// Starts capturing until [`stop_capture`](Self::stop_capture) is called.
+    ///
+    /// Only command buffers created after starting and committed before stopping are captured.
+    ///
+    /// Availability: macOS 10.15+, iOS 13.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the [`MTLCaptureError`](crate::MTLCaptureError) reason when the capture could not be
+    /// started.
     pub fn start_capture_with_descriptor(
         &self,
         descriptor: &MTLCaptureDescriptor,

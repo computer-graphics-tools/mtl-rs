@@ -2,10 +2,15 @@ use objc2::extern_protocol;
 use objc2_foundation::NSObjectProtocol;
 
 extern_protocol!(
-    /// Base class for Metal allocations.
+    /// Base protocol for Metal allocations.
     ///
-    /// This protocol provides a common interface for adding Metal resources to residency sets.
-    /// Call `MTLResidencySet::addAllocation` to add a Metal resource allocation to a residency set.
+    /// This protocol provides a common interface for adding Metal resources to [`MTLResidencySet`](crate::MTLResidencySet)
+    /// instances. Call [`MTLResidencySet::add_allocation`](crate::MTLResidencySet::add_allocation) to add a Metal
+    /// resource allocation to a residency set.
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlallocation?language=objc)
     ///
     /// # Thread safety
     ///
@@ -17,6 +22,10 @@ extern_protocol!(
     /// has no `Send` or `Sync` bounds; pipeline-state protocols declare their own guarantees.
     pub unsafe trait MTLAllocation: NSObjectProtocol {
         /// The size, in bytes, occupied by this allocation.
+        ///
+        /// [`MTLResource`](crate::MTLResource) has provided it since macOS 10.13, iOS 11.0.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(allocatedSize))]
         #[unsafe(method_family = none)]
         fn allocated_size(&self) -> usize;

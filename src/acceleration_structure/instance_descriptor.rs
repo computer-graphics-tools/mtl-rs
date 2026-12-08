@@ -2,12 +2,13 @@ use objc2::{Encode, Encoding, RefEncode};
 
 use crate::{MTLAccelerationStructureInstanceOptions, MTLPackedFloat4x3};
 
-/// Instance descriptor describing how to transform and reference a bottom-level acceleration structure
-/// (from `MTLAccelerationStructureInstanceDescriptor`).
+/// Instance descriptor describing how to transform and reference a bottom-level acceleration structure.
 ///
-/// Availability: API_AVAILABLE(macos(11.0), ios(14.0))
+/// Availability: macOS 11.0+, iOS 14.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructureinstancedescriptor?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLAccelerationStructureInstanceDescriptor {
     /// Transformation matrix describing how to transform the bottom-level acceleration structure.
     pub transformation_matrix: MTLPackedFloat4x3,

@@ -4,9 +4,20 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 use crate::{MTLDevice, MTLResourceID};
 
 extern_protocol!(
-    /// Device-specific compiled depth/stencil state object.
+    /// A device-specific compiled depth and stencil state object.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtldepthstencilstate?language=objc)
+    ///
+    /// # Safety
+    ///
+    /// Implementors must be valid Objective-C objects that conform to the
+    /// `MTLDepthStencilState` protocol.
+    #[expect(
+        clippy::missing_safety_doc,
+        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
+    )]
     ///
     /// # Thread safety
     ///
@@ -16,26 +27,30 @@ extern_protocol!(
     ///
     /// The `Send` and `Sync` bounds rely on this guarantee.
     pub unsafe trait MTLDepthStencilState: NSObjectProtocol + Send + Sync {
-        /// The device this resource was created against.
+        /// The device this object was created against; it can only be used with this device.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]
         fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>;
 
-        /// Handle of the GPU resource suitable for storing in an Argument Buffer
+        /// The handle of the GPU resource, suitable for storing in an argument buffer.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(gpuResourceID))]
         #[unsafe(method_family = none)]
         fn gpu_resource_id(&self) -> MTLResourceID;
     }
 );
 
-#[allow(unused)]
+/// Rust-native accessors for a depth and stencil state.
 pub trait MTLDepthStencilStateExt: MTLDepthStencilState + Message {
-    fn label(&self) -> Option<String>;
-}
-
-impl MTLDepthStencilStateExt for ProtocolObject<dyn MTLDepthStencilState> {
-    fn label(&self) -> Option<String> {
+    /// A string to help identify this object.
+    fn label(&self) -> Option<String>
+    where
+        Self: Sized,
+    {
         let label: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
-        label.map(|s| s.to_string())
+        label.map(|label| label.to_string())
     }
 }
+
+impl<T: MTLDepthStencilState + Message> MTLDepthStencilStateExt for T {}

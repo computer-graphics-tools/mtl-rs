@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use objc2::{
     extern_class, extern_conformance, extern_methods, msg_send,
     rc::{Allocated, Retained},
@@ -5,10 +7,12 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSDictionary, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::{MTL4BinaryFunction, MTL4FunctionDescriptor, MTLDynamicLibrary};
 
 extern_class!(
     /// Groups together properties to drive a static linking process.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4staticlinkingdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -29,15 +33,14 @@ extern_conformance!(
 );
 
 impl MTL4StaticLinkingDescriptor {
-    extern_methods!();
-
-    /// Provides an array of functions to link at the Metal IR level.
+    /// Functions to link at the Metal IR level.
     pub fn function_descriptors(&self) -> Option<Box<[Retained<MTL4FunctionDescriptor>]>> {
         let function_descriptors: Option<Retained<NSArray<MTL4FunctionDescriptor>>> =
             unsafe { msg_send![self, functionDescriptors] };
         function_descriptors.map(|descriptors| descriptors.to_vec().into_boxed_slice())
     }
 
+    /// Setter for [`function_descriptors`][Self::function_descriptors].
     pub fn set_function_descriptors(
         &self,
         function_descriptors: Option<&[&MTL4FunctionDescriptor]>,
@@ -48,16 +51,19 @@ impl MTL4StaticLinkingDescriptor {
         }
     }
 
-    /// Provides an array of private functions to link at the Metal IR level.
+    /// Private functions to link at the Metal IR level.
     ///
-    /// You specify private functions to link separately from ``functionDescriptors`` because pipelines don't export private functions as ``MTLFunctionHandle`` instances.
-    /// - Note: You can link private functions even when your ``MTLDevice`` doesn't support function pointers.
+    /// You specify private functions to link separately from [`function_descriptors`][Self::function_descriptors]
+    /// because pipelines don't export private functions as [`MTLFunctionHandle`](crate::MTLFunctionHandle) instances.
+    ///
+    /// You can link private functions even when your [`MTLDevice`](crate::MTLDevice) doesn't support function pointers.
     pub fn private_function_descriptors(&self) -> Option<Box<[Retained<MTL4FunctionDescriptor>]>> {
         let private_function_descriptors: Option<Retained<NSArray<MTL4FunctionDescriptor>>> =
             unsafe { msg_send![self, privateFunctionDescriptors] };
         private_function_descriptors.map(|descriptors| descriptors.to_vec().into_boxed_slice())
     }
 
+    /// Setter for [`private_function_descriptors`][Self::private_function_descriptors].
     pub fn set_private_function_descriptors(
         &self,
         private_function_descriptors: Option<&[&MTL4FunctionDescriptor]>,
@@ -71,10 +77,11 @@ impl MTL4StaticLinkingDescriptor {
         }
     }
 
-    /// Assigns groups of functions to match call-site attributes in shader code.
+    /// Groups of functions, keyed by name, that match call-site attributes in shader code.
     ///
-    /// Function groups help the compiler reduce the number of candidate functions it needs to evaluate for shader function calls, potentially increasing runtime performance.
-    pub fn groups(&self) -> Option<Box<[(String, Box<[Retained<MTL4FunctionDescriptor>]>)]>> {
+    /// Function groups help the compiler reduce the number of candidate functions it needs to evaluate for
+    /// shader function calls, potentially increasing runtime performance.
+    pub fn groups(&self) -> Option<HashMap<String, Box<[Retained<MTL4FunctionDescriptor>]>>> {
         let groups: Option<Retained<NSDictionary<NSString, NSArray<MTL4FunctionDescriptor>>>> =
             unsafe { msg_send![self, groups] };
         groups.map(|groups| {
@@ -83,21 +90,20 @@ impl MTL4StaticLinkingDescriptor {
                 .into_iter()
                 .zip(group_functions)
                 .map(|(group_name, functions)| (group_name.to_string(), functions.to_vec().into_boxed_slice()))
-                .collect::<Vec<_>>()
-                .into_boxed_slice()
+                .collect()
         })
     }
 
+    /// Setter for [`groups`][Self::groups].
     pub fn set_groups(
         &self,
-        groups: Option<&[(&str, &[&MTL4FunctionDescriptor])]>,
+        groups: Option<&HashMap<&str, &[&MTL4FunctionDescriptor]>>,
     ) {
         let groups = groups.map(|groups| {
-            let group_names: Vec<Retained<NSString>> =
-                groups.iter().map(|(group_name, _)| NSString::from_str(group_name)).collect();
+            let group_names: Vec<Retained<NSString>> = groups.keys().map(|name| NSString::from_str(name)).collect();
             let group_name_refs: Vec<&NSString> = group_names.iter().map(|name| &**name).collect();
             let group_functions: Vec<Retained<NSArray<MTL4FunctionDescriptor>>> =
-                groups.iter().map(|(_, functions)| NSArray::from_slice(functions)).collect();
+                groups.values().map(|functions| NSArray::from_slice(functions)).collect();
             let group_function_refs: Vec<&NSArray<MTL4FunctionDescriptor>> =
                 group_functions.iter().map(|functions| &**functions).collect();
             NSDictionary::from_slices(&group_name_refs, &group_function_refs)
@@ -111,10 +117,12 @@ impl MTL4StaticLinkingDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4StaticLinkingDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -123,6 +131,8 @@ impl MTL4StaticLinkingDescriptor {
 
 extern_class!(
     /// Groups together properties to drive the dynamic linking process of a pipeline stage.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinestagedynamiclinkingdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -144,12 +154,12 @@ extern_conformance!(
 
 impl MTL4PipelineStageDynamicLinkingDescriptor {
     extern_methods!(
-        /// Limits the maximum depth of the call stack for indirect function calls in the pipeline stage function.
+        /// The maximum depth of the call stack for indirect function calls in the pipeline stage function.
         #[unsafe(method(maxCallStackDepth))]
         #[unsafe(method_family = none)]
         pub fn max_call_stack_depth(&self) -> usize;
 
-        /// Setter for [`maxCallStackDepth`][Self::maxCallStackDepth].
+        /// Setter for [`max_call_stack_depth`][Self::max_call_stack_depth].
         #[unsafe(method(setMaxCallStackDepth:))]
         #[unsafe(method_family = none)]
         pub fn set_max_call_stack_depth(
@@ -158,16 +168,17 @@ impl MTL4PipelineStageDynamicLinkingDescriptor {
         );
     );
 
-    /// Provides the array of binary functions to link.
+    /// Binary functions to link.
     ///
     /// Binary functions are shader functions that you compile from Metal IR to machine code ahead of time
-    /// using instances of ``MTL4Compiler``.
+    /// using [`MTL4Compiler`](crate::MTL4Compiler) instances.
     pub fn binary_linked_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
         let binary_linked_functions: Option<Retained<NSArray<ProtocolObject<dyn MTL4BinaryFunction>>>> =
             unsafe { msg_send![self, binaryLinkedFunctions] };
         binary_linked_functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
+    /// Setter for [`binary_linked_functions`][Self::binary_linked_functions].
     pub fn set_binary_linked_functions(
         &self,
         binary_linked_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -181,13 +192,17 @@ impl MTL4PipelineStageDynamicLinkingDescriptor {
         }
     }
 
-    /// Provides an array of dynamic libraries the compiler loads when it builds the pipeline.
+    /// Dynamic libraries the compiler loads when it builds the pipeline.
+    ///
+    /// Returns an empty slice until set; Metal reports no array before then even though the header
+    /// declares the property nonnull.
     pub fn preloaded_libraries(&self) -> Box<[Retained<ProtocolObject<dyn MTLDynamicLibrary>>]> {
-        let preloaded_libraries: Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>> =
+        let preloaded_libraries: Option<Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>>> =
             unsafe { msg_send![self, preloadedLibraries] };
-        preloaded_libraries.to_vec().into_boxed_slice()
+        preloaded_libraries.map_or_else(Box::default, |libraries| libraries.to_vec().into_boxed_slice())
     }
 
+    /// Setter for [`preloaded_libraries`][Self::preloaded_libraries].
     pub fn set_preloaded_libraries(
         &self,
         preloaded_libraries: &[&ProtocolObject<dyn MTLDynamicLibrary>],
@@ -202,10 +217,12 @@ impl MTL4PipelineStageDynamicLinkingDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4PipelineStageDynamicLinkingDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -214,6 +231,8 @@ impl MTL4PipelineStageDynamicLinkingDescriptor {
 
 extern_class!(
     /// Groups together properties that provide linking properties for render pipelines.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinedynamiclinkingdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -250,7 +269,7 @@ impl MTL4RenderPipelineDynamicLinkingDescriptor {
         #[unsafe(method_family = none)]
         pub fn tile_linking_descriptor(&self) -> Retained<MTL4PipelineStageDynamicLinkingDescriptor>;
 
-        /// Controls properties for link the object stage of the render pipeline.
+        /// Controls properties for linking the object stage of the render pipeline.
         #[unsafe(method(objectLinkingDescriptor))]
         #[unsafe(method_family = none)]
         pub fn object_linking_descriptor(&self) -> Retained<MTL4PipelineStageDynamicLinkingDescriptor>;
@@ -265,10 +284,12 @@ impl MTL4RenderPipelineDynamicLinkingDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPipelineDynamicLinkingDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

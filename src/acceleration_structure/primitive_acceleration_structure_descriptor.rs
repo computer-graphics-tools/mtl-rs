@@ -10,7 +10,9 @@ use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol};
 use crate::{MTLAccelerationStructureDescriptor, MTLAccelerationStructureGeometryDescriptor, MTLMotionBorderMode};
 
 extern_class!(
-    /// Descriptor for a primitive acceleration structure
+    /// Descriptor for a primitive acceleration structure.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlprimitiveaccelerationstructuredescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureDescriptor, NSObject))]
@@ -32,13 +34,19 @@ extern_conformance!(
 
 impl MTLPrimitiveAccelerationStructureDescriptor {
     extern_methods!(
-        /// Motion border mode describing what happens if acceleration structure is sampled before
-        /// motionStartTime. If not set defaults to MTLMotionBorderModeClamp.
+        /// Motion border mode describing what happens if the acceleration structure is sampled before
+        /// [`motion_start_time`][Self::motion_start_time].
+        ///
+        /// Defaults to [`MTLMotionBorderMode::CLAMP`].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionStartBorderMode))]
         #[unsafe(method_family = none)]
         pub fn motion_start_border_mode(&self) -> MTLMotionBorderMode;
 
-        /// Setter for [`motionStartBorderMode`][Self::motionStartBorderMode].
+        /// Sets [`motion_start_border_mode`][Self::motion_start_border_mode].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionStartBorderMode:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_start_border_mode(
@@ -46,13 +54,19 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
             motion_start_border_mode: MTLMotionBorderMode,
         );
 
-        /// Motion border mode describing what happens if acceleration structure is sampled after
-        /// motionEndTime. If not set defaults to MTLMotionBorderModeClamp.
+        /// Motion border mode describing what happens if the acceleration structure is sampled after
+        /// [`motion_end_time`][Self::motion_end_time].
+        ///
+        /// Defaults to [`MTLMotionBorderMode::CLAMP`].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionEndBorderMode))]
         #[unsafe(method_family = none)]
         pub fn motion_end_border_mode(&self) -> MTLMotionBorderMode;
 
-        /// Setter for [`motionEndBorderMode`][Self::motionEndBorderMode].
+        /// Sets [`motion_end_border_mode`][Self::motion_end_border_mode].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionEndBorderMode:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_end_border_mode(
@@ -60,12 +74,18 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
             motion_end_border_mode: MTLMotionBorderMode,
         );
 
-        /// Motion start time of this geometry. If not set defaults to 0.0f.
+        /// Motion start time of this geometry.
+        ///
+        /// Defaults to `0.0`.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionStartTime))]
         #[unsafe(method_family = none)]
         pub fn motion_start_time(&self) -> c_float;
 
-        /// Setter for [`motionStartTime`][Self::motionStartTime].
+        /// Sets [`motion_start_time`][Self::motion_start_time].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionStartTime:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_start_time(
@@ -73,12 +93,18 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
             motion_start_time: c_float,
         );
 
-        /// Motion end time of this geometry. If not set defaults to 1.0f.
+        /// Motion end time of this geometry.
+        ///
+        /// Defaults to `1.0`.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionEndTime))]
         #[unsafe(method_family = none)]
         pub fn motion_end_time(&self) -> c_float;
 
-        /// Setter for [`motionEndTime`][Self::motionEndTime].
+        /// Sets [`motion_end_time`][Self::motion_end_time].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionEndTime:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_end_time(
@@ -86,12 +112,18 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
             motion_end_time: c_float,
         );
 
-        /// Motion keyframe count. Is 1 by default which means no motion.
+        /// Motion keyframe count.
+        ///
+        /// Defaults to 1, which means no motion.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionKeyframeCount))]
         #[unsafe(method_family = none)]
         pub fn motion_keyframe_count(&self) -> usize;
 
-        /// Setter for [`motionKeyframeCount`][Self::motionKeyframeCount].
+        /// Sets [`motion_keyframe_count`][Self::motion_keyframe_count].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionKeyframeCount:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_keyframe_count(
@@ -99,22 +131,23 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
             motion_keyframe_count: usize,
         );
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(descriptor))]
         #[unsafe(method_family = none)]
         pub fn descriptor() -> Retained<Self>;
     );
 
-    /// Geometry descriptors used to build this acceleration structure.
+    /// Array of geometry descriptors.
     ///
-    /// When `motion_keyframe_count` is greater than one, every descriptor must
-    /// describe motion geometry with the same number of primitive-buffer keyframes.
+    /// If [`motion_keyframe_count`][Self::motion_keyframe_count] is greater than one, all geometry
+    /// descriptors must be motion versions and have `motion_keyframe_count` primitive buffers.
     pub fn geometry_descriptors(&self) -> Option<Box<[Retained<MTLAccelerationStructureGeometryDescriptor>]>> {
         let descriptors: Option<Retained<NSArray<MTLAccelerationStructureGeometryDescriptor>>> =
             unsafe { msg_send![self, geometryDescriptors] };
         descriptors.map(|descriptors| descriptors.to_vec().into_boxed_slice())
     }
 
-    /// Sets the geometry descriptors used to build this acceleration structure.
+    /// Sets [`geometry_descriptors`][Self::geometry_descriptors].
     pub fn set_geometry_descriptors(
         &self,
         geometry_descriptors: Option<&[&MTLAccelerationStructureGeometryDescriptor]>,
@@ -129,10 +162,12 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLPrimitiveAccelerationStructureDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

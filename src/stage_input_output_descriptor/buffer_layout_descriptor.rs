@@ -5,10 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::MTLStepFunction;
+use crate::MTLStepFunction;
 
 extern_class!(
-    /// Buffer layout descriptor
+    /// The layout of the data in one stage input buffer.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbufferlayoutdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLBufferLayoutDescriptor;
@@ -28,6 +32,7 @@ extern_conformance!(
 
 impl MTLBufferLayoutDescriptor {
     extern_methods!(
+        /// The distance, in bytes, between the data of two elements in the buffer.
         #[unsafe(method(stride))]
         #[unsafe(method_family = none)]
         pub fn stride(&self) -> usize;
@@ -40,6 +45,7 @@ impl MTLBufferLayoutDescriptor {
             stride: usize,
         );
 
+        /// How often the function fetches new data from the buffer.
         #[unsafe(method(stepFunction))]
         #[unsafe(method_family = none)]
         pub fn step_function(&self) -> MTLStepFunction;
@@ -52,6 +58,7 @@ impl MTLBufferLayoutDescriptor {
             step_function: MTLStepFunction,
         );
 
+        /// The interval between fetches for the step function.
         #[unsafe(method(stepRate))]
         #[unsafe(method_family = none)]
         pub fn step_rate(&self) -> usize;
@@ -69,10 +76,12 @@ impl MTLBufferLayoutDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLBufferLayoutDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated buffer layout descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a buffer layout descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -4,7 +4,7 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 use crate::{MTLDevice, MTLStages};
 
 extern_protocol!(
-    /// MTLCommandEncoder is the common interface for objects that write commands into MTLCommandBuffers.
+    /// The common interface for objects that write commands into [`MTLCommandBuffer`](crate::MTLCommandBuffer)s.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
@@ -22,27 +22,36 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>;
 
-        /// Declare that all command generation from this encoder is complete, and detach from the MTLCommandBuffer.
+        /// Declares that all command generation from this encoder is complete, and detaches from the
+        /// command buffer.
         #[unsafe(method(endEncoding))]
         #[unsafe(method_family = none)]
         fn end_encoding(&self);
 
         /// Encodes a consumer barrier on work you commit to the same command queue.
         ///
-        /// Encode a barrier that guarantees that any subsequent work you encode in the current command encoder that corresponds
-        /// to the `beforeStages` stages doesn't proceed until Metal completes all work prior to the current command encoder
-        /// corresponding to the `afterQueueStages` stages, completes.
+        /// The barrier guarantees that any subsequent work you encode in the current command encoder
+        /// that corresponds to the `before_stages` stages doesn't proceed until Metal completes all work
+        /// prior to the current command encoder that corresponds to the `after_queue_stages` stages.
         ///
-        /// Metal can reorder the exact point where it applies the barrier, so use this method for synchronizing between different passes.
-        /// If you need to synchronize work within a pass that you encode with an instance of a subclass of `MTLCommandEncoder`,
-        /// use memory barriers instead. For subclasses of `MTL4CommandEncoder`, use encoder barriers.
+        /// Metal can reorder the exact point where it applies the barrier, so use this method for
+        /// synchronizing between different passes. To synchronize work within a pass that you encode
+        /// with a subtrait of [`MTLCommandEncoder`], use memory barriers instead. For
+        /// [`MTL4CommandEncoder`](crate::MTL4CommandEncoder), use encoder barriers.
         ///
-        /// You can specify `afterQueueStages` and `beforeStages` that contain `MTLStages` unrelated to the current command encoder.
+        /// You can specify stages unrelated to the current command encoder.
         ///
         /// Availability: macOS 26.0+, iOS 26.0+
+        ///
+        /// # Arguments
+        ///
+        /// * `after_queue_stages` - The stages of work to wait for. Applies to work you encode in prior
+        ///   command encoders, not the current one.
+        /// * `before_stages` - The stages of work that wait. Applies to work you encode in the current
+        ///   command encoder.
         #[unsafe(method(barrierAfterQueueStages:beforeStages:))]
         #[unsafe(method_family = none)]
-        fn barrier_after_queue_stages_before_stages(
+        fn barrier(
             &self,
             after_queue_stages: MTLStages,
             before_stages: MTLStages,
@@ -50,16 +59,8 @@ extern_protocol!(
     }
 );
 
-/// Convenience wrappers for the Objective-C string properties and debug methods.
+/// Rust-native wrappers for [`MTLCommandEncoder`] string properties and debug methods.
 pub trait MTLCommandEncoderExt: MTLCommandEncoder + Message {
-    /// The device this resource was created against.
-    fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>
-    where
-        Self: Sized,
-    {
-        unsafe { msg_send![self, device] }
-    }
-
     /// A string to help identify this object.
     fn label(&self) -> Option<String>
     where
@@ -69,7 +70,7 @@ pub trait MTLCommandEncoderExt: MTLCommandEncoder + Message {
         label.map(|label| label.to_string())
     }
 
-    /// Sets a string to help identify this object.
+    /// Sets the string that helps identify this object.
     fn set_label(
         &self,
         label: Option<&str>,
@@ -81,7 +82,9 @@ pub trait MTLCommandEncoderExt: MTLCommandEncoder + Message {
         }
     }
 
-    /// Inserts a debug string into the command buffer. This does not change any API behavior, but can be useful when debugging.
+    /// Inserts a debug string into the command buffer.
+    ///
+    /// This does not change any API behavior, but can be useful when debugging.
     fn insert_debug_signpost(
         &self,
         string: &str,
@@ -93,7 +96,7 @@ pub trait MTLCommandEncoderExt: MTLCommandEncoder + Message {
         }
     }
 
-    /// Push a new named string onto a stack of string labels.
+    /// Pushes a new named string onto a stack of string labels.
     fn push_debug_group(
         &self,
         string: &str,
@@ -105,7 +108,7 @@ pub trait MTLCommandEncoderExt: MTLCommandEncoder + Message {
         }
     }
 
-    /// Pop the latest named string off of the stack.
+    /// Pops the latest named string off of the stack.
     fn pop_debug_group(&self)
     where
         Self: Sized,

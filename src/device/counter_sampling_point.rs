@@ -1,13 +1,23 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Counter sampling points supported by a device (from `MTLCounterSamplingPoint`).
+/// The kinds of counter sampling points a device supports.
+///
+/// Availability: macOS 11.0+, iOS 14.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcountersamplingpoint?language=objc)
 #[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLCounterSamplingPoint {
+    /// Counter sampling at render, compute, and blit command encoder stage boundaries.
     AtStageBoundary = 0,
+    /// Counter sampling at draw boundaries, using the render encoder's counter sampling method.
     AtDrawBoundary = 1,
+    /// Counter sampling at compute dispatch boundaries, using the compute encoder's counter
+    /// sampling method.
     AtDispatchBoundary = 2,
+    /// Counter sampling at tile shader dispatch boundaries.
     AtTileDispatchBoundary = 3,
+    /// Counter sampling at blit boundaries, using the blit encoder's counter sampling method.
     AtBlitBoundary = 4,
 }
 

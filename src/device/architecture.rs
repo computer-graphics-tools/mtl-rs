@@ -6,9 +6,11 @@ use objc2::{
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol, NSString};
 
 extern_class!(
-    /// Contains information about the device's architecture
+    /// Information about a device's architecture.
     ///
-    /// Apple's docs: `https://developer.apple.com/documentation/metal/mtlarchitecture?language=objc`
+    /// Availability: macOS 14.0+, iOS 17.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlarchitecture?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLArchitecture;
@@ -29,10 +31,16 @@ extern_conformance!(
 /// Methods declared on superclass `NSObject`.
 impl MTLArchitecture {
     extern_methods!(
+        /// Initializes an allocated architecture object.
+        ///
+        /// Availability: macOS 14.0+, iOS 17.0+
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an architecture object.
+        ///
+        /// Availability: macOS 14.0+, iOS 17.0+
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -41,6 +49,8 @@ impl MTLArchitecture {
 
 impl MTLArchitecture {
     /// The device's architecture name.
+    ///
+    /// Availability: macOS 14.0+, iOS 17.0+
     pub fn name(&self) -> String {
         let ns: Retained<NSString> = unsafe { msg_send![self, name] };
         ns.to_string()

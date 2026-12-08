@@ -2,21 +2,26 @@ use core::ffi::c_float;
 
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Quaternion of 4 f32 values matching `MTLPackedFloatQuaternion` from Metal.
+/// Quaternion of 4 f32 values.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpackedfloatquaternion?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLPackedFloatQuaternion {
+    /// The x component of the vector part.
     pub x: c_float,
+    /// The y component of the vector part.
     pub y: c_float,
+    /// The z component of the vector part.
     pub z: c_float,
+    /// The scalar part.
     pub w: c_float,
 }
 
 impl MTLPackedFloatQuaternion {
     /// Creates a packed quaternion.
     ///
-    /// This is the Rust equivalent of Metal's `MTLPackedFloatQuaternionMake`
-    /// inline helper.
+    /// This is the Rust equivalent of Metal's `MTLPackedFloatQuaternionMake` inline helper.
     pub const fn new(
         x: c_float,
         y: c_float,

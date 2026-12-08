@@ -1,3 +1,5 @@
+//! Multiplies two matrices on the GPU, animating progress and checking every result against a CPU reference.
+
 use std::{error::Error, fmt, io::IsTerminal, thread, time::Duration};
 
 use metal::{
@@ -108,7 +110,7 @@ fn main() -> Result<(), DemoError> {
     let device = <dyn MTLDevice>::system_default().ok_or(DemoError::Unavailable("Metal device"))?;
     let queue = device.new_command_queue().ok_or(DemoError::Unavailable("command queue"))?;
     let library = device.new_library_with_source(SHADER, None)?;
-    let function = library.new_function_with_name("matmul").expect("SHADER defines matmul");
+    let function = library.new_function("matmul").expect("SHADER defines matmul");
     let pipeline = device.new_compute_pipeline_state_with_function(&function)?;
     let mut matrices = [
         (0..COUNT).map(|index| ((index + index / SIZE) % 9) as f32 - 4.0).collect::<Vec<_>>(),
@@ -150,7 +152,7 @@ fn main() -> Result<(), DemoError> {
         for (buffer, values) in buffers.iter().zip(&matrices) {
             // The preceding dispatch has completed before shared buffers are rewritten.
             unsafe {
-                std::slice::from_raw_parts_mut(buffer.contents().as_ptr().cast::<f32>(), COUNT).copy_from_slice(values);
+                std::slice::from_raw_parts_mut(buffer.contents().cast::<f32>(), COUNT).copy_from_slice(values);
             }
         }
         let commands = queue.command_buffer().ok_or(DemoError::Unavailable("command buffer"))?;
@@ -178,8 +180,8 @@ fn main() -> Result<(), DemoError> {
         if let Some(error) = commands.error() {
             return Err(error.into());
         }
-        assert_eq!(commands.status(), MTLCommandBufferStatus::Completed);
-        let result = unsafe { std::slice::from_raw_parts(buffers[2].contents().as_ptr().cast::<f32>(), COUNT) };
+        assert_eq!(commands.status(), MTLCommandBufferStatus::COMPLETED);
+        let result = unsafe { std::slice::from_raw_parts(buffers[2].contents().cast::<f32>(), COUNT) };
         matrices[2].copy_from_slice(result);
         for row in 0..SIZE {
             for column in 0..SIZE {

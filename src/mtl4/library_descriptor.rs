@@ -4,10 +4,12 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::MTLCompileOptions;
 
 extern_class!(
     /// Serves as the base descriptor for creating a Metal library.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4librarydescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -29,7 +31,7 @@ extern_conformance!(
 
 impl MTL4LibraryDescriptor {
     extern_methods!(
-        /// Provides compile-time options for the Metal library.
+        /// Compile-time options for the Metal library.
         #[unsafe(method(options))]
         #[unsafe(method_family = none)]
         pub fn options(&self) -> Option<Retained<MTLCompileOptions>>;
@@ -45,11 +47,13 @@ impl MTL4LibraryDescriptor {
         );
     );
 
+    /// Optional source code of the shader language program to compile into a Metal library.
     pub fn source(&self) -> Option<String> {
         let source: Option<Retained<NSString>> = unsafe { msg_send![self, source] };
         source.map(|value| value.to_string())
     }
 
+    /// Setter for [`source`][Self::source].
     pub fn set_source(
         &self,
         source: Option<&str>,
@@ -59,11 +63,13 @@ impl MTL4LibraryDescriptor {
         }
     }
 
+    /// An optional name for the Metal library.
     pub fn name(&self) -> Option<String> {
         let name: Option<Retained<NSString>> = unsafe { msg_send![self, name] };
         name.map(|value| value.to_string())
     }
 
+    /// Setter for [`name`][Self::name].
     pub fn set_name(
         &self,
         name: Option<&str>,
@@ -77,10 +83,12 @@ impl MTL4LibraryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4LibraryDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -8,32 +8,25 @@ use crate::*;
 extern_protocol!(
     /// Encodes a compute pass and other memory operations into a command buffer.
     ///
-    /// Use instances of this abstraction to encode a compute pass into ``MTL4CommandBuffer`` instances, as well as commands
-    /// that copy and modify the underlying memory of various Metal resources, and commands that build or refit acceleration
-    /// structures.
+    /// Use this encoder to encode a compute pass into [`MTL4CommandBuffer`] instances, as well as commands
+    /// that copy and modify the underlying memory of various Metal resources, and commands that build or refit
+    /// acceleration structures.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4computecommandencoder?language=objc)
     pub unsafe trait MTL4ComputeCommandEncoder: MTL4CommandEncoder {
-        /// Queries a bitmask representing the shader stages on which commands currently present in this command encoder
-        /// operate.
+        /// Returns a bitmask of the shader stages on which the commands currently in this encoder operate.
         ///
-        /// Metal dynamically updates this property based on the commands you encode into the command encoder, for example,
-        /// it sets the bit ``MTLStages/MTLStageDispatch`` if this encoder contains any commands that dispatch a compute kernel.
-        ///
-        /// Similarly, it sets the bit ``MTLStages/MTLStageBlit`` if this encoder contains any commands to copy or modify buffers,
-        /// textures, or indirect command buffers.
-        ///
-        /// Finally, Metal sets the bit ``MTLStages/MTLStageAccelerationStructure`` if this encoder contains any commands that
-        /// build, copy, or refit acceleration structures.
-        ///
-        /// - Returns: a bitmask representing shader stages that commands currently present in this command encoder operate on.
+        /// Metal updates this value as you encode commands: it sets [`MTLStages::Dispatch`] if the encoder contains
+        /// any commands that dispatch a compute kernel, [`MTLStages::Blit`] if it contains any commands that copy or
+        /// modify buffers, textures, or indirect command buffers, and [`MTLStages::AccelerationStructure`] if it
+        /// contains any commands that build, copy, or refit acceleration structures.
         #[unsafe(method(stages))]
         #[unsafe(method_family = none)]
         fn stages(&self) -> MTLStages;
 
         /// Configures this encoder with a compute pipeline state that applies to your subsequent dispatch commands.
-        ///
-        /// - Parameter state: a non-`nil` ``MTLComputePipelineState``.
         #[unsafe(method(setComputePipelineState:))]
         #[unsafe(method_family = none)]
         fn set_compute_pipeline_state(
@@ -41,28 +34,23 @@ extern_protocol!(
             state: &ProtocolObject<dyn MTLComputePipelineState>,
         );
 
-        /// Configures the size of a threadgroup memory buffer for a threadgroup argument in the compute shader function.
+        /// Configures the size of a threadgroup memory buffer for a threadgroup argument in the compute shader
+        /// function.
         ///
-        /// - Parameters:
-        /// - length: The size of the threadgroup memory, in bytes. Use a multiple of `16` bytes.
-        /// - index: An integer that corresponds to the index of the argument you annotate with attribute `[[threadgroup(index)]]`
-        /// in the shader function.
+        /// `length` is the size of the threadgroup memory in bytes; use a multiple of 16 bytes. `index` corresponds
+        /// to the index of the argument you annotate with attribute `[[threadgroup(index)]]` in the shader function.
         #[unsafe(method(setThreadgroupMemoryLength:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_threadgroup_memory_length_at_index(
+        fn set_threadgroup_memory_length(
             &self,
             length: usize,
             index: usize,
         );
 
         /// Specifies the size, in pixels, of imageblock data in tile memory.
-        ///
-        /// - Parameters:
-        /// - width:  The width of the imageblock, in pixels.
-        /// - height: The height of the imageblock, in pixels.
         #[unsafe(method(setImageblockWidth:height:))]
         #[unsafe(method_family = none)]
-        fn set_imageblock_width_height(
+        fn set_imageblock_size(
             &self,
             width: usize,
             height: usize,
@@ -70,14 +58,11 @@ extern_protocol!(
 
         /// Encodes a compute dispatch command using an arbitrarily-sized grid.
         ///
-        /// - Parameters:
-        /// - threadsPerGrid:        An ``MTLSize`` instance that represents the number of threads in the grid,
-        /// in each dimension.
-        /// - threadsPerThreadgroup: An ``MTLSize`` instance that represents the number of threads in one
-        /// threadgroup, in each dimension.
+        /// `threads_per_grid` is the number of threads in the grid, and `threads_per_threadgroup` the number of
+        /// threads in one threadgroup, in each dimension.
         #[unsafe(method(dispatchThreads:threadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn dispatch_threads_threads_per_threadgroup(
+        fn dispatch_threads(
             &self,
             threads_per_grid: MTLSize,
             threads_per_threadgroup: MTLSize,
@@ -85,87 +70,68 @@ extern_protocol!(
 
         /// Encodes a compute dispatch command with a grid that aligns to threadgroup boundaries.
         ///
-        /// - Parameters:
-        /// - threadgroupsPerGrid:   An ``MTLSize`` instance that represents the number of threadgroups in the grid,
-        /// in each dimension.
-        /// - threadsPerThreadgroup: An ``MTLSize`` instance that represents the number of threads in one
-        /// threadgroup, in each dimension.
+        /// `threadgroups_per_grid` is the number of threadgroups in the grid, and `threads_per_threadgroup` the
+        /// number of threads in one threadgroup, in each dimension.
         #[unsafe(method(dispatchThreadgroups:threadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn dispatch_threadgroups_threads_per_threadgroup(
+        fn dispatch_threadgroups(
             &self,
             threadgroups_per_grid: MTLSize,
             threads_per_threadgroup: MTLSize,
         );
 
-        /// Encodes a compute dispatch command with a grid that aligns to threadgroup boundaries, using an indirect buffer
-        /// for arguments.
+        /// Encodes a compute dispatch command with a grid that aligns to threadgroup boundaries, reading the
+        /// threadgroups-per-grid counts from a buffer.
         ///
-        /// This method allows you to supply the threadgroups-per-grid counts indirectly via an ``MTLBuffer`` index. This
-        /// enables you to calculate this value in the GPU timeline from a shader function, enabling GPU-driven workflows.
+        /// This lets you calculate the grid size in the GPU timeline from a shader function, enabling GPU-driven
+        /// workflows. `indirect_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout of
+        /// [`MTLDispatchThreadgroupsIndirectArguments`]; the address requires 4-byte alignment.
         ///
-        /// Metal assumes that the buffer contents correspond to the layout of struct ``MTLDispatchThreadgroupsIndirectArguments``.
-        /// You are responsible for ensuring this address aligns to 4-bytes.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectBuffer`
-        /// parameter references.
-        ///
-        /// - Parameters:
-        /// - indirectBuffer:        GPUAddress of a ``MTLBuffer`` instance providing compute parameters.
-        /// Lay out the data in this buffer as described in the
-        /// ``MTLDispatchThreadgroupsIndirectArguments`` structure. This address
-        /// requires 4-byte alignment.
-        /// - threadsPerThreadgroup: A ``MTLSize`` instance that represents the number of threads in one
-        /// threadgroup, in each dimension.
+        /// Use an [`MTLResidencySet`] to mark residency of the buffer that `indirect_buffer` references.
         #[unsafe(method(dispatchThreadgroupsWithIndirectBuffer:threadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn dispatch_threadgroups_with_indirect_buffer_threads_per_threadgroup(
+        fn dispatch_threadgroups_indirect(
             &self,
             indirect_buffer: MTLGPUAddress,
             threads_per_threadgroup: MTLSize,
         );
 
-        /// Encodes a compute dispatch command with an arbitrarily sized grid, using an indirect buffer for arguments.
+        /// Encodes a compute dispatch command with an arbitrarily sized grid, reading its arguments from a buffer.
         ///
-        /// - Parameters:
-        /// - indirectBuffer: GPUAddress of a ``MTLBuffer`` instance providing arguments. Lay out the data
-        /// in this buffer as described in the ``MTLDispatchThreadsIndirectArguments``
-        /// structure. This address requires 4-byte alignment.
+        /// `indirect_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout of
+        /// [`MTLDispatchThreadsIndirectArguments`]; the address requires 4-byte alignment.
         #[unsafe(method(dispatchThreadsWithIndirectBuffer:))]
         #[unsafe(method_family = none)]
-        fn dispatch_threads_with_indirect_buffer(
+        fn dispatch_threads_indirect(
             &self,
             indirect_buffer: MTLGPUAddress,
         );
 
-        /// Encodes an instruction to execute commands from an indirect command buffer, using an indirect buffer for
-        /// arguments.
+        /// Encodes a command that executes commands from an indirect command buffer, reading the execution range
+        /// from a buffer.
         ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the indirect buffer that the `indirectRangeBuffer`
-        /// parameter references.
+        /// This lets you calculate the span of commands Metal executes in the GPU timeline, enabling GPU-driven
+        /// workflows. `indirect_range_buffer` is the GPU address of an [`MTLBuffer`] whose contents match the layout
+        /// of [`MTLIndirectCommandBufferExecutionRange`]; the address requires 4-byte alignment.
         ///
-        /// - Parameters:
-        /// - indirectCommandbuffer: ``MTLIndirectCommandBuffer`` instance containing the commands to execute.
-        /// - indirectRangeBuffer:   GPUAddress of a ``MTLBuffer`` containing the execution range. Lay out the data
-        /// in this buffer as described in the ``MTLIndirectCommandBufferExecutionRange``
-        /// structure. This address requires 4-byte alignment.
+        /// Use an [`MTLResidencySet`] to mark residency of the buffer that `indirect_range_buffer` references.
+        /// If `indirect_command_buffer` references any pipeline state objects, add them to a residency set in use
+        /// when you commit the command buffer.
         #[unsafe(method(executeCommandsInBuffer:indirectBuffer:))]
         #[unsafe(method_family = none)]
-        fn execute_commands_in_buffer_indirect_buffer(
+        fn execute_commands_in_buffer_indirect(
             &self,
-            indirect_commandbuffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
+            indirect_command_buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
             indirect_range_buffer: MTLGPUAddress,
         );
 
         /// Encodes a command that copies data from a texture to another.
         ///
-        /// - Parameters:
-        /// - sourceTexture:      An ``MTLTexture`` instance the command copies data from.
-        /// - destinationTexture: Another ``MTLTexture`` instance the command copies the data into that has the same
-        /// ``MTLTexture/pixelFormat`` and ``MTLTexture/sampleCount`` as `sourceTexture`.
+        /// `destination_texture` needs the same [`MTLTexture::pixel_format`] and [`MTLTexture::sample_count`] as
+        /// `source_texture`.
         #[unsafe(method(copyFromTexture:toTexture:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_to_texture(
+        fn copy_all_surfaces_between_textures(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             destination_texture: &ProtocolObject<dyn MTLTexture>,
@@ -173,38 +139,20 @@ extern_protocol!(
 
         /// Encodes a command that copies slices of a texture to slices of another texture.
         ///
-        /// - Parameters:
-        /// - sourceTexture:      A ``MTLTexture`` texture that the command copies data from. To read the source
-        /// texture contents, you need to set its ``MTLTexture/framebufferOnly`` property
-        /// to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> prior to drawing into it.
-        /// - sourceSlice:        A slice within `sourceTexture` the command uses as a starting point to copy
-        /// data from. Set this to `0` if `sourceTexture` isn’t a texture array or a
-        /// cube texture.
-        /// - sourceLevel:        A mipmap level within `sourceTexture`.
-        /// - destinationTexture: Another ``MTLTexture`` the command copies the data to that has the same
-        /// ``MTLTexture/pixelFormat`` and ``MTLTexture/sampleCount`` as `sourceTexture`.
-        /// To write the contents into this texture, you need to set its ``MTLTexture/framebufferOnly``
-        /// property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false>.
-        /// - destinationSlice:   A slice within `destinationTexture` the command uses as its starting point
-        /// for copying data to. Set this to `0` if `destinationTexture` isn’t a texture
-        /// array or a cube texture.
-        /// - destinationLevel:   A mipmap level within `destinationTexture`. The mipmap level you reference needs to
-        /// have the same size as the `sourceTexture` slice's mipmap at `sourceLevel`.
-        /// - sliceCount:         The number of slices the command copies so that it satisfies the conditions
-        /// that the sum of `sourceSlice` and `sliceCount` doesn’t exceed the number of
-        /// slices in `sourceTexture` and the sum of `destinationSlice` and `sliceCount`
-        /// doesn’t exceed the number of slices in `destinationTexture`.
-        /// - levelCount:         The number of mipmap levels the command copies so that it satisfies the
-        /// conditions that the sum of `sourceLevel` and `levelCount` doesn’t exceed the
-        /// number of mipmap levels in `sourceTexture` and the sum of `destinationLevel`
-        /// and `levelCount` doesn’t exceed the number of mipmap levels in `destinationTexture`.
+        /// Both textures need the same [`MTLTexture::pixel_format`] and [`MTLTexture::sample_count`], and neither
+        /// may be [framebuffer-only](MTLTexture::is_framebuffer_only).
+        ///
+        /// # Arguments
+        ///
+        /// - `source_slice`, `destination_slice`: the first slice to copy from and to; pass `0` for textures that
+        ///   aren't texture arrays or cube textures.
+        /// - `source_level`, `destination_level`: the mipmap levels to copy from and to. The destination level
+        ///   needs the same size as the source slice's mipmap at `source_level`.
+        /// - `slice_count`, `level_count`: the number of slices and mipmap levels to copy. Each start plus its
+        ///   count must not exceed the number of slices or levels in the corresponding texture.
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:toTexture:destinationSlice:destinationLevel:sliceCount:levelCount:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_source_slice_source_level_to_texture_destination_slice_destination_level_slice_count_level_count(
+        fn copy_surfaces_between_textures(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             source_slice: usize,
@@ -216,44 +164,24 @@ extern_protocol!(
             level_count: usize,
         );
 
-        /// Encodes a command that copies image data from a slice of a texture into a slice of another texture.
+        /// Encodes a command that copies image data from a region of a texture slice into a slice of another
+        /// texture.
         ///
-        /// - Parameters:
-        /// - sourceTexture:      An ``MTLTexture`` texture that the command copies data from. To read the source
-        /// texture contents, you need to set its ``MTLTexture/framebufferOnly`` property
-        /// to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> prior to drawing into it.
-        /// - sourceSlice:        A slice within `sourceTexture` the command uses as a starting point to copy
-        /// data from. Set this to `0` if `sourceTexture` isn’t a texture array or a
-        /// cube texture.
-        /// - sourceLevel:        A mipmap level within `sourceTexture`.
-        /// - sourceOrigin:       An ``MTLOrigin`` instance that represents a location within `sourceTexture`
-        /// that the command begins copying data from. Assign `0` to each dimension
-        /// that’s not relevant to `sourceTexture`.
-        /// - sourceSize:         An ``MTLSize`` instance that represents the size of the region, in pixels,
-        /// that the command copies from `sourceTexture`, starting at `sourceOrigin`.
-        /// Assign `1` to each dimension that’s not relevant to `sourceTexture`. If
-        /// sourceTexture uses a compressed pixel format, set `sourceSize` to a multiple
-        /// of the pixel format’s block size. If the block extends outside the bounds of
-        /// the texture, clamp `sourceSize` to the edge of the texture.
-        /// - destinationTexture: Another ``MTLTexture`` the command copies the data to that has the same
-        /// ``MTLTexture/pixelFormat`` and ``MTLTexture/sampleCount`` as `sourceTexture`.
-        /// To write the contents into this texture, you need to set its ``MTLTexture/framebufferOnly``
-        /// property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false>.
-        /// - destinationSlice:   A slice within `destinationTexture` the command uses as its starting point
-        /// for copying data to. Set this to `0` if `destinationTexture` isn’t a texture
-        /// array or a cube texture.
-        /// - destinationLevel:   A mipmap level within `destinationTexture`. The mipmap level you reference needs to
-        /// have the same size as the `sourceTexture` slice's mipmap at `sourceLevel`.
-        /// - destinationOrigin:  An ``MTLOrigin`` instance that represents a location within `destinationTexture`
-        /// that the command begins copying data to. Assign `0` to each dimension that’s
-        /// not relevant to `destinationTexture`.
+        /// Both textures need the same [`MTLTexture::pixel_format`] and [`MTLTexture::sample_count`], and neither
+        /// may be [framebuffer-only](MTLTexture::is_framebuffer_only).
+        ///
+        /// # Arguments
+        ///
+        /// - `source_slice`, `destination_slice`: the slices to copy from and to; pass `0` for textures that
+        ///   aren't texture arrays or cube textures.
+        /// - `source_level`, `destination_level`: the mipmap levels to copy from and to.
+        /// - `source_origin`, `destination_origin`: where the copy starts in each texture; assign `0` to each
+        ///   dimension that isn't relevant to the texture.
+        /// - `source_size`: the size of the region, in pixels; assign `1` to each dimension that isn't relevant.
+        ///   For compressed pixel formats, use a multiple of the format's block size, clamped to the texture's edge.
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_source_slice_source_level_source_origin_source_size_to_texture_destination_slice_destination_level_destination_origin(
+        fn copy_from_texture_to_texture(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             source_slice: usize,
@@ -266,44 +194,26 @@ extern_protocol!(
             destination_origin: MTLOrigin,
         );
 
-        /// Encodes a command that copies image data from a slice of an ``MTLTexture`` instance to an ``MTLBuffer`` instance.
+        /// Encodes a command that copies image data from a slice of a texture to a buffer.
         ///
-        /// - Parameters:
-        /// - sourceTexture:            An ``MTLTexture`` texture that the command copies data from. To read the source
-        /// texture contents, you need to set its ``MTLTexture/framebufferOnly`` property
-        /// to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> prior to drawing into it.
-        /// - sourceSlice:              A slice within `sourceTexture` the command uses as a starting point to copy
-        /// data from. Set this to `0` if `sourceTexture` isn’t a texture array or a
-        /// cube texture.
-        /// - sourceLevel:              A mipmap level within `sourceTexture`.
-        /// - sourceOrigin:             An ``MTLOrigin`` instance that represents a location within `sourceTexture`
-        /// that the command begins copying data from. Assign `0` to each dimension
-        /// that’s not relevant to `sourceTexture`.
-        /// - sourceSize:               An ``MTLSize`` instance that represents the size of the region, in pixels,
-        /// that the command copies from `sourceTexture`, starting at `sourceOrigin`.
-        /// Assign `1` to each dimension that’s not relevant to `sourceTexture`.
-        /// If `sourceTexture` uses a compressed pixel format, set `sourceSize` to a
-        /// multiple of the `sourceTexture's` ``MTLTexture/pixelFormat`` block size.
-        /// If the block extends outside the bounds of the texture, clamp `sourceSize`
-        /// to the edge of the texture.
-        /// - destinationBuffer:        An ``MTLBuffer`` instance the command copies data to.
-        /// - destinationOffset:        A byte offset within `destinationBuffer` the command copies to. The value
-        /// you provide as this argument needs to be a multiple of `sourceTexture's` pixel size,
-        /// in bytes.
-        /// - destinationBytesPerRow:   The number of bytes between adjacent rows of pixels in `destinationBuffer`.
-        /// This value must be a multiple of `sourceTexture's` pixel size, in bytes,
-        /// and less than or equal to the product of `sourceTexture's` pixel size,
-        /// in bytes, and the largest pixel width `sourceTexture’s` type allows. If
-        /// `sourceTexture` uses a compressed pixel format, set `destinationBytesPerRow`
-        /// to the number of bytes between the starts of two row blocks.
-        /// - destinationBytesPerImage: The number of bytes between each 2D image of a 3D texture. This value must
-        /// be a multiple of `sourceTexture's` pixel size, in bytes. Set this value to
-        /// `0` if `sourceSize's` ``MTLSize/depth`` value is `1`.
+        /// `source_texture` may not be [framebuffer-only](MTLTexture::is_framebuffer_only).
+        ///
+        /// # Arguments
+        ///
+        /// - `source_slice`: the slice to copy from; pass `0` if the texture isn't a texture array or cube texture.
+        /// - `source_level`: the mipmap level to copy from.
+        /// - `source_origin`: where the copy starts; assign `0` to each dimension that isn't relevant.
+        /// - `source_size`: the size of the region, in pixels; assign `1` to each dimension that isn't relevant.
+        ///   For compressed pixel formats, use a multiple of the format's block size, clamped to the texture's edge.
+        /// - `destination_offset`: the byte offset in `destination_buffer`; a multiple of the source pixel size.
+        /// - `destination_bytes_per_row`: the stride between rows, a multiple of the source pixel size and at most
+        ///   the pixel size times the largest width the texture type allows. For compressed formats, the stride
+        ///   between the starts of two block rows.
+        /// - `destination_bytes_per_image`: the stride between 2D images of a 3D texture, a multiple of the source
+        ///   pixel size; `0` if `source_size.depth` is `1`.
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_source_slice_source_level_source_origin_source_size_to_buffer_destination_offset_destination_bytes_per_row_destination_bytes_per_image(
+        fn copy_from_texture_to_buffer(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             source_slice: usize,
@@ -316,52 +226,16 @@ extern_protocol!(
             destination_bytes_per_image: usize,
         );
 
-        /// Encodes a command that copies image data from a slice of a texture instance to a buffer, with
-        /// options for special texture formats.
+        /// Encodes a command that copies image data from a slice of a texture to a buffer, with options for
+        /// special texture formats.
         ///
-        /// - Parameters:
-        /// - sourceTexture:            An ``MTLTexture`` texture that the command copies data from. To read the source
-        /// texture contents, you need to set its ``MTLTexture/framebufferOnly`` property
-        /// to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> prior to drawing into it.
-        /// - sourceSlice:              A slice within `sourceTexture` the command uses as a starting point to copy
-        /// data from. Set this to `0` if `sourceTexture` isn’t a texture array or a
-        /// cube texture.
-        /// - sourceLevel:              A mipmap level within `sourceTexture`.
-        /// - sourceOrigin:             An ``MTLOrigin`` instance that represents a location within `sourceTexture`
-        /// that the command begins copying data from. Assign `0` to each dimension
-        /// that’s not relevant to `sourceTexture`.
-        /// - sourceSize:               An ``MTLSize`` instance that represents the size of the region, in pixels,
-        /// that the command copies from `sourceTexture`, starting at `sourceOrigin`.
-        /// Assign `1` to each dimension that’s not relevant to `sourceTexture`.
-        /// If `sourceTexture` uses a compressed pixel format, set `sourceSize` to a
-        /// multiple of the `sourceTexture's` ``MTLTexture/pixelFormat`` block size.
-        /// If the block extends outside the bounds of the texture, clamp `sourceSize`
-        /// to the edge of the texture.
-        /// - destinationBuffer:        An ``MTLBuffer`` instance the command copies data to.
-        /// - destinationOffset:        A byte offset within `destinationBuffer` the command copies to. The value
-        /// you provide as this argument needs to be a multiple of `sourceTexture's` pixel size,
-        /// in bytes.
-        /// - destinationBytesPerRow:   The number of bytes between adjacent rows of pixels in `destinationBuffer`.
-        /// This value must be a multiple of `sourceTexture's` pixel size, in bytes,
-        /// and less than or equal to the product of `sourceTexture's` pixel size,
-        /// in bytes, and the largest pixel width `sourceTexture’s` type allows. If
-        /// `sourceTexture` uses a compressed pixel format, set `destinationBytesPerRow`
-        /// to the number of bytes between the starts of two row blocks.
-        /// - destinationBytesPerImage: The number of bytes between each 2D image of a 3D texture. This value must
-        /// be a multiple of `sourceTexture's` pixel size, in bytes. Set this value to
-        /// `0` if `sourceSize's` ``MTLSize/depth`` value is `1`.
-        /// - options:                  A ``MTLBlitOption`` value that applies to textures with applicable pixel
-        /// formats, such as combined depth/stencil or PVRTC formats. If `sourceTexture's`
-        /// ``MTLTexture/pixelFormat`` is a combined depth/stencil format, set `options`
-        /// to either ``MTLBlitOption/MTLBlitOptionDepthFromDepthStencil`` or
-        /// ``MTLBlitOption/MTLBlitOptionStencilFromDepthStencil``, but not both.
-        /// If `sourceTexture's` ``MTLTexture/pixelFormat`` is a PVRTC format, set
-        /// `options` to ``MTLBlitOption/MTLBlitOptionRowLinearPVRTC``.
+        /// The arguments match [`copy_from_texture_to_buffer`](Self::copy_from_texture_to_buffer). For a combined
+        /// depth/stencil source, set `options` to either [`MTLBlitOption::DEPTH_FROM_DEPTH_STENCIL`] or
+        /// [`MTLBlitOption::STENCIL_FROM_DEPTH_STENCIL`], but not both. For a PVRTC source, set it to
+        /// [`MTLBlitOption::ROW_LINEAR_PVRTC`].
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:options:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_source_slice_source_level_source_origin_source_size_to_buffer_destination_offset_destination_bytes_per_row_destination_bytes_per_image_options(
+        fn copy_from_texture_to_buffer_with_options(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             source_slice: usize,
@@ -375,17 +249,10 @@ extern_protocol!(
             options: MTLBlitOption,
         );
 
-        /// Encodes a command that copies data from a buffer instance into another.
-        ///
-        /// - Parameters:
-        /// - sourceBuffer:      An ``MTLBuffer`` instance the command copies data from.
-        /// - sourceOffset:      A byte offset within `sourceBuffer` the command copies from.
-        /// - destinationBuffer: An ``MTLBuffer`` instance the command copies data to.
-        /// - destinationOffset: A byte offset within `destinationBuffer` the command copies to.
-        /// - size:              The number of bytes the command copies from `sourceBuffer` to `destinationBuffer`.
+        /// Encodes a command that copies `size` bytes from one buffer into another.
         #[unsafe(method(copyFromBuffer:sourceOffset:toBuffer:destinationOffset:size:))]
         #[unsafe(method_family = none)]
-        fn copy_from_buffer_source_offset_to_buffer_destination_offset_size(
+        fn copy_from_buffer_to_buffer(
             &self,
             source_buffer: &ProtocolObject<dyn MTLBuffer>,
             source_offset: usize,
@@ -394,42 +261,27 @@ extern_protocol!(
             size: usize,
         );
 
-        /// Encodes a command to copy image data from a buffer instance into a texture.
+        /// Encodes a command that copies image data from a buffer into a texture.
         ///
-        /// - Parameters:
-        /// - sourceBuffer:        A ``MTLBuffer`` instance the command copies data from.
-        /// - sourceOffset:        A byte offset within `sourceBuffer` the command copies from. Set this value to
-        /// a multiple of `destinationTexture's` pixel size, in bytes.
-        /// - sourceBytesPerRow:   The number of bytes between adjacent rows of pixels in `sourceBuffer`. Set this value to
-        /// a multiple of `destinationTexture's` pixel size, in bytes, and less than or equal to
-        /// the product of `destinationTexture's` pixel size, in bytes, and the largest pixel width
-        /// `destinationTexture's` type allows. If `destinationTexture` uses a compressed pixel format,
-        /// set `sourceBytesPerRow` to the number of bytes between the starts of two row blocks.
-        /// - sourceBytesPerImage: The number of bytes between each 2D image of a 3D texture. Set this value to a
-        /// multiple of `destinationTexture's` pixel size, in bytes, or `0`
-        /// if `sourceSize's` ``MTLSize/depth`` value is `1`.
-        /// - sourceSize:          A ``MTLSize`` instance that represents the size of the region in
-        /// `destinationTexture`, in pixels, that the command copies data to, starting at
-        /// `destinationOrigin`. Assign `1` to each dimension that’s not relevant to
-        /// `destinationTexture`. If `destinationTexture` uses a compressed pixel format,
-        /// set `sourceSize` to a multiple of `destinationTexture's` ``MTLTexture/pixelFormat``
-        /// block size. If the block extends outside the bounds of the texture, clamp
-        /// `sourceSize` to the edge of the texture.
-        /// - destinationTexture:  An ``MTLTexture`` instance the command copies data to. In order to copy the contents into
-        /// the destination texture, set its ``MTLTexture/framebufferOnly`` property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> and don't
-        /// use a combined depth/stencil ``MTLTexture/pixelFormat``.
-        /// - destinationSlice:    A slice within `destinationTexture` the command uses as its starting point for
-        /// copying data to. Set this to `0` if `destinationTexture` isn’t a texture array
-        /// or a cube texture.
-        /// - destinationLevel:    A mipmap level within `destinationTexture` the command copies data to.
-        /// - destinationOrigin:   An ``MTLOrigin`` instance that represents a location within `destinationTexture`
-        /// that the command begins copying data to. Assign `0` to each dimension that’s not
-        /// relevant to `destinationTexture`.
+        /// `destination_texture` may not be [framebuffer-only](MTLTexture::is_framebuffer_only) or use a combined
+        /// depth/stencil pixel format.
+        ///
+        /// # Arguments
+        ///
+        /// - `source_offset`: the byte offset in `source_buffer`; a multiple of the destination pixel size.
+        /// - `source_bytes_per_row`: the stride between rows, a multiple of the destination pixel size and at most
+        ///   the pixel size times the largest width the texture type allows. For compressed formats, the stride
+        ///   between the starts of two block rows.
+        /// - `source_bytes_per_image`: the stride between 2D images of a 3D texture, a multiple of the destination
+        ///   pixel size; `0` if `source_size.depth` is `1`.
+        /// - `source_size`: the size of the destination region, in pixels; assign `1` to each dimension that isn't
+        ///   relevant. For compressed formats, use a multiple of the block size, clamped to the texture's edge.
+        /// - `destination_slice`: the slice to copy to; pass `0` if the texture isn't a texture array or cube texture.
+        /// - `destination_level`: the mipmap level to copy to.
+        /// - `destination_origin`: where the copy starts; assign `0` to each dimension that isn't relevant.
         #[unsafe(method(copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:))]
         #[unsafe(method_family = none)]
-        fn copy_from_buffer_source_offset_source_bytes_per_row_source_bytes_per_image_source_size_to_texture_destination_slice_destination_level_destination_origin(
+        fn copy_from_buffer_to_texture(
             &self,
             source_buffer: &ProtocolObject<dyn MTLBuffer>,
             source_offset: usize,
@@ -442,49 +294,16 @@ extern_protocol!(
             destination_origin: MTLOrigin,
         );
 
-        /// Encodes a command to copy image data from a buffer into a texture with options for special texture formats.
+        /// Encodes a command that copies image data from a buffer into a texture, with options for special
+        /// texture formats.
         ///
-        /// - Parameters:
-        /// - sourceBuffer:        An ``MTLBuffer`` instance the command copies data from.
-        /// - sourceOffset:        A byte offset within `sourceBuffer` the command copies from. Set this value to
-        /// a multiple of `destinationTexture's` pixel size, in bytes.
-        /// - sourceBytesPerRow:   The number of bytes between adjacent rows of pixels in `sourceBuffer`. Set this value to
-        /// a multiple of `destinationTexture's` pixel size, in bytes, and less than or equal to
-        /// the product of `destinationTexture's` pixel size, in bytes, and the largest pixel width
-        /// `destinationTexture's` type allows. If `destinationTexture` uses a compressed pixel format,
-        /// set `sourceBytesPerRow` to the number of bytes between the starts of two row blocks.
-        /// - sourceBytesPerImage: The number of bytes between each 2D image of a 3D texture. Set this value to a
-        /// multiple of `destinationTexture's` pixel size, in bytes, or `0`
-        /// if `sourceSize's` ``MTLSize/depth`` value is `1`.
-        /// - sourceSize:          An ``MTLSize`` instance that represents the size of the region in
-        /// `destinationTexture`, in pixels, that the command copies data to, starting at
-        /// `destinationOrigin`. Assign `1` to each dimension that’s not relevant to
-        /// `destinationTexture`. If `destinationTexture` uses a compressed pixel format,
-        /// set `sourceSize` to a multiple of `destinationTexture's` ``MTLTexture/pixelFormat``
-        /// block size. If the block extends outside the bounds of the texture, clamp
-        /// `sourceSize` to the edge of the texture.
-        /// - destinationTexture:  An ``MTLTexture`` instance the command copies data to. In order to copy the contents into
-        /// the destination texture, set its ``MTLTexture/framebufferOnly`` property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> and don't
-        /// use a combined depth/stencil ``MTLTexture/pixelFormat``.
-        /// - destinationSlice:    A slice within `destinationTexture` the command uses as its starting point for
-        /// copying data to. Set this to `0` if `destinationTexture` isn’t a texture array
-        /// or a cube texture.
-        /// - destinationLevel:    A mipmap level within `destinationTexture` the command copies data to.
-        /// - destinationOrigin:   An ``MTLOrigin`` instance that represents a location within `destinationTexture`
-        /// that the command begins copying data to. Assign `0` to each dimension that’s not
-        /// relevant to `destinationTexture`.
-        /// - options:             An ``MTLBlitOption`` value that applies to textures with applicable pixel formats,
-        /// such as combined depth/stencil or PVRTC formats. If `destinationTexture's`
-        /// ``MTLTexture/pixelFormat`` is a combined depth/stencil format, set `options` to
-        /// either ``MTLBlitOption/MTLBlitOptionDepthFromDepthStencil`` or
-        /// ``MTLBlitOption/MTLBlitOptionStencilFromDepthStencil``, but not both.
-        /// If `destinationTexture's` ``MTLTexture/pixelFormat`` is a PVRTC format, set
-        /// `options` to ``MTLBlitOption/MTLBlitOptionRowLinearPVRTC``.
+        /// The arguments match [`copy_from_buffer_to_texture`](Self::copy_from_buffer_to_texture). For a combined
+        /// depth/stencil destination, set `options` to either [`MTLBlitOption::DEPTH_FROM_DEPTH_STENCIL`] or
+        /// [`MTLBlitOption::STENCIL_FROM_DEPTH_STENCIL`], but not both. For a PVRTC destination, set it to
+        /// [`MTLBlitOption::ROW_LINEAR_PVRTC`].
         #[unsafe(method(copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:options:))]
         #[unsafe(method_family = none)]
-        fn copy_from_buffer_source_offset_source_bytes_per_row_source_bytes_per_image_source_size_to_texture_destination_slice_destination_level_destination_origin_options(
+        fn copy_from_buffer_to_texture_with_options(
             &self,
             source_buffer: &ProtocolObject<dyn MTLBuffer>,
             source_offset: usize,
@@ -498,19 +317,15 @@ extern_protocol!(
             options: MTLBlitOption,
         );
 
-        /// Encodes a command to copy data from a tensor instance into another.
+        /// Encodes a command that copies a slice of the data plane of a tensor into a slice of the data plane of
+        /// another tensor.
         ///
-        /// If the `sourceTensor` and `destinationTensor` instances are not aliasable, this command applies the correct reshapes
-        /// to enable this operation.
-        ///
-        /// - Parameters:
-        /// - sourceTensor:      An ``MTLTensor`` instance the command copies data from.
-        /// - sourceSlice:       The slice of `sourceTensor` from which Metal copies data.
-        /// - destinationTensor: An ``MTLTensor`` instance the command copies data to.
-        /// - destinationSlice:  The slice of `destinationTensor` to which Metal copies data.
+        /// If the tensors aren't aliasable, this command applies a reshape operation. Each origin holds per-dimension
+        /// element offsets to the first element of a slice, and each dimensions value holds per-dimension element
+        /// counts of the slice. The first dimension of every origin and dimensions value must be byte aligned.
         #[unsafe(method(copyFromTensor:sourceOrigin:sourceDimensions:toTensor:destinationOrigin:destinationDimensions:))]
         #[unsafe(method_family = none)]
-        fn copy_from_tensor_source_origin_source_dimensions_to_tensor_destination_origin_destination_dimensions(
+        fn copy_between_tensors(
             &self,
             source_tensor: &ProtocolObject<dyn MTLTensor>,
             source_origin: &MTLTensorExtents,
@@ -520,13 +335,16 @@ extern_protocol!(
             destination_dimensions: &MTLTensorExtents,
         );
 
-        /// Encodes a command to copy a slice of one tensor plane into a slice of another tensor plane.
+        /// Encodes a command that copies a slice of a plane of a tensor into a slice of a plane of another tensor.
+        ///
+        /// If the tensors aren't aliasable, this command applies a reshape operation. For auxiliary planes, specify
+        /// origins and dimensions in plane coordinates by applying the plane's block factors. The first dimension
+        /// of every origin and dimensions value must be byte aligned.
         ///
         /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(copyFromTensor:sourceOrigin:sourceDimensions:sourcePlane:toTensor:destinationOrigin:destinationDimensions:destinationPlane:))]
         #[unsafe(method_family = none)]
-        #[allow(clippy::too_many_arguments)]
-        fn copy_from_tensor_source_origin_source_dimensions_source_plane_to_tensor_destination_origin_destination_dimensions_destination_plane(
+        fn copy_between_tensor_planes(
             &self,
             source_tensor: &ProtocolObject<dyn MTLTensor>,
             source_origin: &MTLTensorExtents,
@@ -538,14 +356,11 @@ extern_protocol!(
             destination_plane: MTLTensorPlaneType,
         );
 
-        /// Encodes a command that generates mipmaps for a texture instance from the base mipmap level up to the highest
+        /// Encodes a command that generates mipmaps for a texture from the base mipmap level up to the highest
         /// mipmap level.
         ///
-        /// This method generates mipmaps for a mipmapped texture. The texture you provide needs to have a
-        /// ``MTLTexture/mipmapLevelCount`` greater than `1`, and a color-renderable or color-filterable
-        /// ``MTLTexture/pixelFormat``.
-        ///
-        /// - Parameter texture: A mipmapped, color-renderable or color-filterable ``MTLTexture`` instance the command generates mipmaps for.
+        /// The texture needs a [`MTLTexture::mipmap_level_count`] greater than `1` and a color-renderable or
+        /// color-filterable [`MTLTexture::pixel_format`].
         #[unsafe(method(generateMipmapsForTexture:))]
         #[unsafe(method_family = none)]
         fn generate_mipmaps_for_texture(
@@ -554,17 +369,11 @@ extern_protocol!(
         );
 
         /// Encodes a command that modifies the contents of a texture to improve the performance of GPU accesses
-        /// to its contents.
+        /// to it.
         ///
-        /// Optimizing a texture for GPU access may affect the performance of CPU accesses, however, the data the CPU
-        /// retrieves from the texture remains consistent.
-        ///
-        /// You typically run this command for:
-        /// * Textures the GPU accesses for an extended period of time.
-        /// * Textures with a ``MTLTextureDescriptor/storageMode`` property that's ``MTLStorageMode/MTLStorageModeShared`` or
-        /// ``MTLStorageMode/MTLStorageModeManaged``.
-        ///
-        /// - Parameter texture: A ``MTLTexture`` instance the command optimizes for GPU access.
+        /// This may affect the performance of CPU accesses, but the data the CPU retrieves stays consistent.
+        /// Typically use it for textures the GPU accesses for an extended period, and for textures with
+        /// [`MTLStorageMode::SHARED`] or [`MTLStorageMode::MANAGED`] storage.
         #[unsafe(method(optimizeContentsForGPUAccess:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_gpu_access(
@@ -572,21 +381,10 @@ extern_protocol!(
             texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Encodes a command that modifies the contents of a texture instance to improve the performance of GPU accesses
-        /// to its contents in a specific region.
+        /// Encodes a command that improves the performance of GPU accesses to one slice and mipmap level of a
+        /// texture.
         ///
-        /// Optimizing a texture for GPU access may affect the performance of CPU accesses, however, the data the CPU
-        /// retrieves from the texture remains consistent.
-        ///
-        /// You typically run this command for:
-        /// * Textures the GPU accesses for an extended period of time.
-        /// * Textures with a ``MTLTextureDescriptor/storageMode`` property that's ``MTLStorageMode/MTLStorageModeShared`` or
-        /// ``MTLStorageMode/MTLStorageModeManaged``.
-        ///
-        /// - Parameters:
-        /// - texture: A ``MTLTexture`` the command optimizes for GPU access.
-        /// - slice:   A slice within `texture`.
-        /// - level:   A mipmap level within `texture`.
+        /// See [`optimize_contents_for_gpu_access`](Self::optimize_contents_for_gpu_access).
         #[unsafe(method(optimizeContentsForGPUAccess:slice:level:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_gpu_access_slice_level(
@@ -596,18 +394,12 @@ extern_protocol!(
             level: usize,
         );
 
-        /// Encodes a command that modifies the contents of a texture to improve the performance of CPU accesses to
-        /// its contents.
+        /// Encodes a command that modifies the contents of a texture to improve the performance of CPU accesses
+        /// to it.
         ///
-        /// Optimizing a texture for CPU access may affect the performance of GPU accesses, however, the data the GPU
-        /// retrieves from the texture remains consistent.
-        ///
-        /// You typically use this command for:
-        /// * Textures the CPU accesses for an extended period of time.
-        /// * Textures with a ``MTLTextureDescriptor/storageMode`` property that's ``MTLStorageMode/MTLStorageModeShared`` or
-        /// ``MTLStorageMode/MTLStorageModeManaged``.
-        ///
-        /// - Parameter texture: A ``MTLTexture`` instance the command optimizes for CPU access.
+        /// This may affect the performance of GPU accesses, but the data the GPU retrieves stays consistent.
+        /// Typically use it for textures the CPU accesses for an extended period, and for textures with
+        /// [`MTLStorageMode::SHARED`] or [`MTLStorageMode::MANAGED`] storage.
         #[unsafe(method(optimizeContentsForCPUAccess:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_cpu_access(
@@ -615,21 +407,10 @@ extern_protocol!(
             texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Encodes a command that modifies the contents of a texture to improve the performance of CPU accesses
-        /// to its contents in a specific region.
+        /// Encodes a command that improves the performance of CPU accesses to one slice and mipmap level of a
+        /// texture.
         ///
-        /// Optimizing a texture for CPU access may affect the performance of GPU accesses, however, the data the GPU
-        /// retrieves from the texture remains consistent.
-        ///
-        /// You typically use this command for:
-        /// * Textures the CPU accesses for an extended period of time.
-        /// * Textures with a ``MTLTextureDescriptor/storageMode`` property that's ``MTLStorageMode/MTLStorageModeShared`` or
-        /// ``MTLStorageMode/MTLStorageModeManaged``.
-        ///
-        /// - Parameters:
-        /// - texture: A ``MTLTexture`` the command optimizes for CPU access.
-        /// - slice:   A slice within `texture`.
-        /// - level:   A mipmap level within `texture`.
+        /// See [`optimize_contents_for_cpu_access`](Self::optimize_contents_for_cpu_access).
         #[unsafe(method(optimizeContentsForCPUAccess:slice:level:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_cpu_access_slice_level(
@@ -639,14 +420,10 @@ extern_protocol!(
             level: usize,
         );
 
-        /// Sets an argument table for the compute shader stage of this pipeline.
+        /// Sets the argument table for the compute shader stage, or clears it with `None`.
         ///
-        /// Metal takes a snapshot of the resources in the argument table when you make dispatch or execute calls on
-        /// this encoder instance. Metal makes the snapshot contents available to the compute shader function of the
-        /// current pipeline state.
-        ///
-        /// - Parameters:
-        /// - argumentTable: A ``MTL4ArgumentTable`` to set on the command encoder.
+        /// Metal snapshots the resources in the table when you encode dispatch or execute commands, and makes the
+        /// snapshot available to the compute function of the current pipeline state.
         #[unsafe(method(setArgumentTable:))]
         #[unsafe(method_family = none)]
         fn set_argument_table(
@@ -656,30 +433,21 @@ extern_protocol!(
 
         /// Encodes an acceleration structure build into the command buffer.
         ///
-        /// Before you build an instance acceleration structure, you are responsible for ensuring the build operations for all
-        /// primitive acceleration structures is complete. The built acceleration structure doesn't retain any references to
-        /// the input buffers of the descriptor, such as the vertex buffer or instance buffer, among others.
+        /// Before you build an instance acceleration structure, make sure the builds of all its primitive
+        /// acceleration structures are complete. The built structure doesn't retain references to the descriptor's
+        /// input buffers, such as vertex or instance buffers.
         ///
-        /// The acceleration structure build process may continue as long as the command buffer is not completed. However,
-        /// you can safely encode ray tracing work against the acceleration structure if you schedule and synchronize the
-        /// command buffers that contain this ray tracing work such that the command buffer with the build command is complete
-        /// by the time ray tracing starts.
+        /// The build may continue until the command buffer completes; you can safely encode ray tracing work
+        /// against the structure if the command buffer containing the build completes before that work starts.
         ///
-        /// You are responsible for ensuring that the acceleration structure and scratch buffer are at least the size
-        /// that the query ``MTLDevice/accelerationStructureSizesWithDescriptor:`` returns.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the scratch buffer the `scratchBuffer` parameter references,
-        /// as well as for all the primitive acceleration structures you directly and indirectly reference.
-        ///
-        /// - Parameters:
-        /// - accelerationStructure: Acceleration structure storage to build into.
-        /// - descriptor:            A descriptor for the acceleration structure Metal builds.
-        /// - scratchBuffer:         Scratch buffer Metal can use while building the acceleration structure.
-        /// Metal may overwrite the contents of this buffer, and you should consider
-        /// them "undefined" after the refit operation starts and completes.
+        /// `acceleration_structure` and `scratch_buffer` need to be at least the sizes
+        /// [`MTLDevice::acceleration_structure_sizes_with_descriptor`] reports for `descriptor`. Metal may
+        /// overwrite the scratch buffer; treat its contents as undefined afterwards. Use an [`MTLResidencySet`] to
+        /// mark residency of the scratch buffer and of every primitive acceleration structure you reference
+        /// directly or indirectly.
         #[unsafe(method(buildAccelerationStructure:descriptor:scratchBuffer:))]
         #[unsafe(method_family = none)]
-        fn build_acceleration_structure_descriptor_scratch_buffer(
+        fn build_acceleration_structure(
             &self,
             acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             descriptor: &MTL4AccelerationStructureDescriptor,
@@ -688,41 +456,23 @@ extern_protocol!(
 
         /// Encodes an acceleration structure refit into the command buffer.
         ///
-        /// You refit an acceleration structure to update it when the geometry it references changes. This operation is typically
-        /// much faster than rebuilding the acceleration structure from scratch. The trade off is that after you refit the
-        /// acceleration structure, its quality, as well as the performance of any subsequent ray tracing operation degrades,
-        /// depending on how much the geometry changes.
+        /// Refitting updates an acceleration structure when the geometry it references changes. It's typically much
+        /// faster than a rebuild, but the structure's quality, and the performance of subsequent ray tracing,
+        /// degrades depending on how much the geometry changes. Refitting may not be possible after some
+        /// operations, such as adding or removing geometry.
         ///
-        /// After certain operations, refitting an acceleration structure may not be possible, for example, after adding or
-        /// removing geometry.
+        /// Pass `None` (or the source itself) as `destination_acceleration_structure` to refit in place; otherwise
+        /// the source and destination must not overlap in memory. The destination needs to be at least as large as
+        /// the source, or its compacted size if you compacted the source.
         ///
-        /// When you refit an acceleration structure, you can do so in place, by specifying the same source and destination
-        /// acceleration structures, or by providing a `nil` destination acceleration structure. If the source and destination
-        /// acceleration structures aren't the same, then you are responsible for ensuring they don't overlap in memory.
-        ///
-        /// Typically, the destination acceleration structure is at least as large as the source acceleration structure,
-        /// except in cases where you compact the source acceleration structure. In this case, you need to allocate the
-        /// destination acceleration to be at least as large as the compacted size of the source acceleration structure.
-        ///
-        /// The scratch buffer you provide for the refit operation needs to be at least as large as the size that the query
-        /// ``MTLDevice/accelerationStructureSizesWithDescriptor:`` returns. If the size this query returns is zero, you
-        /// can omit providing a scratch buffer by passing `0` as the address to the `scratchBuffer` parameter.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the scratch buffer the `scratchBuffer` parameter references,
-        /// as well as for all the instance and primitive acceleration structures you directly and indirectly reference.
-        ///
-        /// - Parameters:
-        /// - sourceAccelerationStructure:      Acceleration structure to refit.
-        /// - descriptor:                       A descriptor for the acceleration structure to refit.
-        /// - destinationAccelerationStructure: Acceleration structure to store the refit result into.
-        /// If `destinationAccelerationStructure` is `nil`, Metal performs an in-place
-        /// refit operation of the `sourceAccelerationStructure`.
-        /// - scratchBuffer:                    Scratch buffer Metal can use while refitting the acceleration structure.
-        /// Metal may overwrite the contents of this buffer, and you should consider
-        /// them "undefined" after the refit operation starts and completes.
+        /// The scratch buffer needs to be at least the refit scratch size
+        /// [`MTLDevice::acceleration_structure_sizes_with_descriptor`] reports; if that size is
+        /// zero, pass a range with address `0`. Metal may overwrite the scratch buffer; treat its contents as
+        /// undefined afterwards. Use an [`MTLResidencySet`] to mark residency of the scratch buffer and of every
+        /// acceleration structure you reference directly or indirectly.
         #[unsafe(method(refitAccelerationStructure:descriptor:destination:scratchBuffer:))]
         #[unsafe(method_family = none)]
-        fn refit_acceleration_structure_descriptor_destination_scratch_buffer(
+        fn refit_acceleration_structure(
             &self,
             source_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             descriptor: &MTL4AccelerationStructureDescriptor,
@@ -730,44 +480,13 @@ extern_protocol!(
             scratch_buffer: MTL4BufferRange,
         );
 
-        /// Encodes an acceleration structure refit operation into the command buffer, providing additional options.
+        /// Encodes an acceleration structure refit into the command buffer, with `options` selecting the elements
+        /// to refit.
         ///
-        /// You refit an acceleration structure to update it when the geometry it references changes. This operation is typically
-        /// much faster than rebuilding the acceleration structure from scratch. The trade off is that after you refit the
-        /// acceleration structure, its quality, as well as the performance of any subsequent ray tracing operation degrades,
-        /// depending on how much the geometry changes.
-        ///
-        /// After certain operations, refitting an acceleration structure may not be possible, for example, after adding or
-        /// removing geometry.
-        ///
-        /// When you refit an acceleration structure, you can do so in place, by specifying the same source and destination
-        /// acceleration structures, or by providing a `nil` destination acceleration structure. If the source and destination
-        /// acceleration structures aren't the same, then you are responsible for ensuring they don't overlap in memory.
-        ///
-        /// Typically, the destination acceleration structure is at least as large as the source acceleration structure,
-        /// except in cases where you compact the source acceleration structure. In this case, you need to allocate the
-        /// destination acceleration to be at least as large as the compacted size of the source acceleration structure.
-        ///
-        /// The scratch buffer you provide for the refit operation needs to be at least as large as the size that the query
-        /// ``MTLDevice/accelerationStructureSizesWithDescriptor:`` returns. If the size this query returns is zero, you
-        /// can omit providing a scratch buffer by passing `0` as the address to the `scratchBuffer` parameter.
-        ///
-        /// Use an instance of ``MTLResidencySet`` to mark residency of the scratch buffer the `scratchBuffer` parameter references,
-        /// as well as for all the instance and primitive acceleration structures you directly and indirectly reference.
-        ///
-        /// - Parameters:
-        /// - sourceAccelerationStructure:      Acceleration structure to refit.
-        /// - descriptor:                       A descriptor for the acceleration structure to refit.
-        /// - destinationAccelerationStructure: Acceleration structure to store the refit result into.
-        /// If `destinationAccelerationStructure` is `nil`, Metal performs an in-place
-        /// refit operation of the `sourceAccelerationStructure`.
-        /// - scratchBuffer:                    Scratch buffer Metal can use while refitting the acceleration structure.
-        /// Metal may overwrite the contents of this buffer, and you should consider
-        /// them "undefined" after the refit operation starts and completes.
-        /// - options:                          Options specifying the elements of the acceleration structure to refit.
+        /// See [`refit_acceleration_structure`](Self::refit_acceleration_structure).
         #[unsafe(method(refitAccelerationStructure:descriptor:destination:scratchBuffer:options:))]
         #[unsafe(method_family = none)]
-        fn refit_acceleration_structure_descriptor_destination_scratch_buffer_options(
+        fn refit_acceleration_structure_with_options(
             &self,
             source_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             descriptor: &MTL4AccelerationStructureDescriptor,
@@ -776,86 +495,56 @@ extern_protocol!(
             options: MTLAccelerationStructureRefitOptions,
         );
 
-        /// Encodes an acceleration structure copy operation into the command buffer.
+        /// Encodes an acceleration structure copy into the command buffer.
         ///
-        /// You are responsible for ensuring the source and destination acceleration structures don't overlap in memory.
-        /// If this is an instance acceleration structure, Metal preserves references to the primitive acceleration structures
-        /// it references.
-        ///
-        /// Typically, the destination acceleration structure is at least as large as the source acceleration structure,
-        /// except in cases where you compact the source acceleration structure. In this case, you need to allocate the
-        /// destination acceleration to be at least as large as the compacted size of the source acceleration structure.
-        ///
-        /// - Parameters:
-        /// - sourceAccelerationStructure:      Acceleration structure to copy from.
-        /// - destinationAccelerationStructure: Acceleration structure to copy to.
+        /// The source and destination must not overlap in memory. Copying an instance acceleration structure
+        /// preserves its references to primitive acceleration structures. The destination needs to be at least as
+        /// large as the source, or its compacted size if you compacted the source.
         #[unsafe(method(copyAccelerationStructure:toAccelerationStructure:))]
         #[unsafe(method_family = none)]
-        fn copy_acceleration_structure_to_acceleration_structure(
+        fn copy_acceleration_structure(
             &self,
             source_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             destination_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
         );
 
-        /// Encodes a command to compute the size an acceleration structure can compact into, writing the result
-        /// into a buffer.
+        /// Encodes a command that writes the size an acceleration structure can compact into to a buffer.
         ///
-        /// This size is potentially smaller than the acceleration structure. To perform compaction, you typically read
-        /// this size from the buffer once the command buffer completes. You then use it to allocate a new, potentially
-        /// smaller acceleration structure. Finally, you call the ``copyAndCompactAccelerationStructure:toAccelerationStructure:``
-        /// method to perform the copy.
-        ///
-        /// - Parameters:
-        /// - accelerationStructure: Source acceleration structure.
-        /// - buffer:                Destination size buffer. Metal writes the compacted size as a 64-bit unsigned integer
-        /// value, representing the compacted size in bytes.
+        /// Metal writes the compacted size in bytes as a 64-bit unsigned integer. Typically you read it once the
+        /// command buffer completes, allocate a new, potentially smaller acceleration structure, and copy into it
+        /// with [`copy_and_compact_acceleration_structure`](Self::copy_and_compact_acceleration_structure).
         #[unsafe(method(writeCompactedAccelerationStructureSize:toBuffer:))]
         #[unsafe(method_family = none)]
-        fn write_compacted_acceleration_structure_size_to_buffer(
+        fn write_compacted_acceleration_structure_size(
             &self,
             acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             buffer: MTL4BufferRange,
         );
 
-        /// Encodes a command to copy and compact an acceleration structure.
+        /// Encodes a command that copies and compacts an acceleration structure.
         ///
-        /// You are responsible for ensuring that the source and destination acceleration structures don't overlap in memory.
-        /// If this is an instance acceleration structure, Metal preserves references to primitive acceleration structures it
-        /// references.
-        ///
-        /// This operation requires that the destination acceleration structure is at least as large as the compacted size of
-        /// the source acceleration structure. You can compute this size by calling the
-        /// ``writeCompactedAccelerationStructureSize:toBuffer:`` method.
-        ///
-        /// - Parameters:
-        /// - sourceAccelerationStructure:      Acceleration structure to copy and compact.
-        /// - destinationAccelerationStructure: Acceleration structure to copy to.
+        /// The source and destination must not overlap in memory, and the destination needs to be at least the
+        /// compacted size that
+        /// [`write_compacted_acceleration_structure_size`](Self::write_compacted_acceleration_structure_size)
+        /// reports. Copying an instance acceleration structure preserves its references to primitive acceleration
+        /// structures.
         #[unsafe(method(copyAndCompactAccelerationStructure:toAccelerationStructure:))]
         #[unsafe(method_family = none)]
-        fn copy_and_compact_acceleration_structure_to_acceleration_structure(
+        fn copy_and_compact_acceleration_structure(
             &self,
             source_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
             destination_acceleration_structure: &ProtocolObject<dyn MTLAccelerationStructure>,
         );
 
-        /// Writes a GPU timestamp into a heap.
+        /// Writes a GPU timestamp into `counter_heap` at `index`.
         ///
-        /// The method ensures that any prior work finishes, but doesn't delay any subsequent work.
-        ///
-        /// You can alter this command's behavior through the `granularity` parameter.
-        /// - Pass ``MTL4TimestampGranularity/MTL4TimestampGranularityRelaxed`` to allow Metal to provide timestamps with
-        /// minimal impact to runtime performance, but with less detail. For example, the command may group all timestamps for
-        /// a pass together.
-        /// - Pass ``MTL4TimestampGranularity/MTL4TimestampGranularityPrecise`` to request that Metal provides timestamps
-        /// with the most detail. This can affect runtime performance.
-        ///
-        /// - Parameters:
-        /// - granularity: ``MTL4TimestampGranularity`` hint to Metal about acceptable the level of precision.
-        /// - counterHeap: ``MTL4CounterHeap`` to write timestamps into.
-        /// - index:       The index value into which Metal writes the timestamp.
+        /// The command ensures that prior work finishes, but doesn't delay subsequent work.
+        /// [`MTL4TimestampGranularity::RELAXED`] lets Metal provide less detailed timestamps with minimal runtime
+        /// impact, for example grouping all timestamps for a pass; [`MTL4TimestampGranularity::PRECISE`] requests
+        /// the most detail, which can affect runtime performance.
         #[unsafe(method(writeTimestampWithGranularity:intoHeap:atIndex:))]
         #[unsafe(method_family = none)]
-        fn write_timestamp_with_granularity_into_heap_at_index(
+        fn write_timestamp(
             &self,
             granularity: MTL4TimestampGranularity,
             counter_heap: &ProtocolObject<dyn MTL4CounterHeap>,
@@ -864,14 +553,17 @@ extern_protocol!(
     }
 );
 
+/// Range-taking [`MTL4ComputeCommandEncoder`] methods.
 pub trait MTL4ComputeCommandEncoderExt: MTL4ComputeCommandEncoder + Message {
-    /// Encodes a command to execute a series of commands from an indirect command buffer.
+    /// Encodes a command that executes a range of commands from an indirect command buffer.
     ///
-    /// Parameters:
+    /// If `indirect_command_buffer` references any pipeline state objects, add them to an [`MTLResidencySet`] in
+    /// use when you commit the command buffer.
     ///
-    /// - `indirectCommandBuffer`: The indirect command buffer containing the commands to execute.
-    /// - `executionRange`: The range of commands to execute.
-    fn execute_commands_in_buffer_with_range(
+    /// # Panics
+    ///
+    /// Panics if `execution_range.start` exceeds `execution_range.end`.
+    fn execute_commands_in_buffer(
         &self,
         indirect_command_buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
         execution_range: Range<usize>,
@@ -886,19 +578,18 @@ pub trait MTL4ComputeCommandEncoderExt: MTL4ComputeCommandEncoder + Message {
         }
     }
 
-    /// Encodes a command that fills a buffer with a constant value for each byte.
+    /// Encodes a command that fills a byte range of a buffer with `value`.
     ///
-    /// Parameters:
+    /// # Panics
     ///
-    /// - `buffer`: The buffer whose bytes this command fills.
-    /// - `range`: A nonempty byte range within `buffer`.
-    /// - `value`: The value to write to each byte.
-    fn fill_buffer_range_value(
+    /// Panics if `range` is empty.
+    fn fill_buffer(
         &self,
         buffer: &ProtocolObject<dyn MTLBuffer>,
         range: Range<usize>,
         value: u8,
     ) {
+        assert!(!range.is_empty(), "fill range must not be empty");
         let range = NSRange::from(range);
         unsafe {
             let _: () = msg_send![self, fillBuffer: buffer, range: range, value: value];
@@ -907,11 +598,10 @@ pub trait MTL4ComputeCommandEncoderExt: MTL4ComputeCommandEncoder + Message {
 
     /// Encodes a command that resets a range of commands in an indirect command buffer.
     ///
-    /// Parameters:
+    /// # Panics
     ///
-    /// - `buffer`: The indirect command buffer whose commands this command resets.
-    /// - `range`: A range of commands within `buffer`.
-    fn reset_commands_in_buffer_with_range(
+    /// Panics if `range.start` exceeds `range.end`.
+    fn reset_commands_in_buffer(
         &self,
         buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
         range: Range<usize>,
@@ -924,14 +614,13 @@ pub trait MTL4ComputeCommandEncoderExt: MTL4ComputeCommandEncoder + Message {
 
     /// Encodes a command that copies commands from an indirect command buffer into another.
     ///
-    /// Parameters:
+    /// `source_range` needs to start at a valid execution point in `source`, and `destination_index` needs to be
+    /// a valid execution point in `destination` with room for every command in `source_range`.
     ///
-    /// - `source`: The indirect command buffer from which the command copies.
-    /// - `sourceRange`: A range beginning at a valid execution point in `source`.
-    /// - `destination`: The indirect command buffer into which the command copies.
-    /// - `destinationIndex`: A valid execution point with enough remaining space
-    ///   for every command in `sourceRange`.
-    fn copy_indirect_command_buffer_source_range_destination_destination_index(
+    /// # Panics
+    ///
+    /// Panics if `source_range.start` exceeds `source_range.end`.
+    fn copy_indirect_command_buffer(
         &self,
         source: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
         source_range: Range<usize>,
@@ -950,12 +639,13 @@ pub trait MTL4ComputeCommandEncoderExt: MTL4ComputeCommandEncoder + Message {
         }
     }
 
-    /// Encode a command to attempt to improve the performance of a range of commands within an indirect command buffer.
+    /// Encodes a command that attempts to improve the performance of a range of commands in an indirect command
+    /// buffer.
     ///
-    /// - Parameters:
-    /// - indirectCommandBuffer: An ``MTLIndirectCommandBuffer`` instance that this command optimizes.
-    /// - range:                 A range of commands within `indirectCommandBuffer`.
-    fn optimize_indirect_command_buffer_with_range(
+    /// # Panics
+    ///
+    /// Panics if `range.start` exceeds `range.end`.
+    fn optimize_indirect_command_buffer(
         &self,
         indirect_command_buffer: &ProtocolObject<dyn MTLIndirectCommandBuffer>,
         range: Range<usize>,

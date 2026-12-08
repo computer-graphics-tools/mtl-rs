@@ -5,10 +5,14 @@ use objc2::{
 };
 use objc2_foundation::NSObjectProtocol;
 
-use super::sample_buffer_attachment_descriptor::MTLResourceStatePassSampleBufferAttachmentDescriptor;
+use crate::MTLResourceStatePassSampleBufferAttachmentDescriptor;
 
 extern_class!(
-    /// Array of sample buffer attachment descriptors
+    /// An array of sample buffer attachment descriptors for a resource state pass.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresourcestatepasssamplebufferattachmentdescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLResourceStatePassSampleBufferAttachmentDescriptorArray;
@@ -19,17 +23,17 @@ extern_conformance!(
 );
 
 impl MTLResourceStatePassSampleBufferAttachmentDescriptorArray {
-    /// Returns the attachment descriptor at `attachment_index` for individual attachment state access.
+    /// Returns the attachment descriptor at `attachment_index`.
     pub fn get(
         &self,
         attachment_index: usize,
     ) -> Retained<MTLResourceStatePassSampleBufferAttachmentDescriptor> {
         unsafe { msg_send![self, objectAtIndexedSubscript: attachment_index] }
     }
-    /// Sets the attachment descriptor at `attachment_index`.
+
+    /// Sets the attachment descriptor at `attachment_index`, copying `attachment`.
     ///
-    /// This always uses copy semantics. It is safe to pass `None` at any legal index, which resets that
-    /// attachment descriptor's state to default values.
+    /// Passing `None` at any legal index resets that attachment descriptor to default values.
     pub fn set(
         &self,
         attachment_index: usize,
@@ -41,13 +45,14 @@ impl MTLResourceStatePassSampleBufferAttachmentDescriptorArray {
     }
 }
 
-/// Methods declared on superclass `NSObject`.
 impl MTLResourceStatePassSampleBufferAttachmentDescriptorArray {
     extern_methods!(
+        /// Initializes a newly allocated array with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an array with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

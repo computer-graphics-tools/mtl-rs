@@ -6,9 +6,11 @@ use objc2::{
 };
 use objc2_foundation::NSObjectProtocol;
 
-use crate::*;
+use crate::MTL4Compiler;
 
 /// Represents the status of a compiler task.
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4compilertaskstatus?language=objc)
 // NS_ENUM
@@ -41,16 +43,18 @@ unsafe impl RefEncode for MTL4CompilerTaskStatus {
 extern_protocol!(
     /// A reference to an asynchronous compilation task that you initiate from a compiler instance.
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4compilertask?language=objc)
     pub unsafe trait MTL4CompilerTask: NSObjectProtocol {
-        /// Returns the compiler instance that this asynchronous compiler task belongs to.
+        /// The compiler instance that this asynchronous compiler task belongs to.
         #[unsafe(method(compiler))]
         #[unsafe(method_family = none)]
         fn compiler(&self) -> Retained<ProtocolObject<dyn MTL4Compiler>>;
 
-        /// Returns the compiler task status.
+        /// The compiler task status.
         ///
-        /// The default is `MTL4CompilerStatusNone`.
+        /// The default is [`MTL4CompilerTaskStatus::NONE`].
         #[unsafe(method(status))]
         #[unsafe(method_family = none)]
         fn status(&self) -> MTL4CompilerTaskStatus;

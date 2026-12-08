@@ -1,12 +1,12 @@
-use objc2::{
-    extern_class, extern_conformance, extern_methods, msg_send,
-    rc::{Allocated, Retained},
-    runtime::NSObject,
-};
+use objc2::{extern_class, extern_conformance, msg_send, rc::Retained, runtime::NSObject};
 use objc2_foundation::{NSNumber, NSObjectProtocol};
 
 extern_class!(
-    /// Helper object for convenient access to samples stored in an array.
+    /// A helper object for bounds-checked access to the quality samples of a rasterization rate layer.
+    ///
+    /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrasterizationratesamplearray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRasterizationRateSampleArray;
@@ -27,8 +27,6 @@ impl MTLRasterizationRateSampleArray {
     }
 
     /// Stores `value` as the sample at `index`.
-    ///
-    /// Metal keeps the sample as a single-precision floating point value.
     pub fn set(
         &self,
         index: usize,
@@ -39,17 +37,4 @@ impl MTLRasterizationRateSampleArray {
             let _: () = msg_send![self, setObject: &*value, atIndexedSubscript: index];
         }
     }
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLRasterizationRateSampleArray {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

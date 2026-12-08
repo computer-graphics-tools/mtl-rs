@@ -3,7 +3,9 @@ use objc2::{extern_class, extern_methods, runtime::NSObject};
 use crate::MTLDataType;
 
 extern_class!(
-    /// Base class for reflection types used by argument/pipeline reflection.
+    /// The base class for reflected types in function signatures, structs, and arrays.
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltype?language=objc)
     ///
     /// Availability: macOS 10.13+, iOS 11.0+
     #[unsafe(super(NSObject))]
@@ -13,7 +15,7 @@ extern_class!(
 
 impl MTLType {
     extern_methods!(
-        /// The data type for this reflection type.
+        /// The data type of the reflected type.
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]
         pub fn data_type(&self) -> MTLDataType;

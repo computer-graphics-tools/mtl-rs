@@ -1,6 +1,6 @@
 [package]
 name = "mtl-rs"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 authors = ["Eugene Bokhan <eugenebokhan@icloud.com>"]
@@ -14,20 +14,20 @@ categories = [
     "rendering::graphics-api",
 ]
 repository = "https://github.com/computer-graphics-tools/mtl-rs"
+exclude = [".vscode", ".zed", "assets"]
 
 [dependencies]
 objc2 = { version = "0.6" }
 objc2-foundation = { version = "0.3" }
-objc2-core-foundation = { version = "0.3" }
 objc2-io-surface = { version = "0.3" }
 dispatch2 = { version = "0.3" }
 block2 = { version = "0.6" }
-bitflags = "2.11"
+bitflags = "2.13"
 
 [dev-dependencies]
 bytemuck = { version = "1.25", features = ["derive"] }
 winit = "0.30"
-objc2-foundation = { version = "0.3", features = ["NSError", "NSString"] }
+objc2-core-foundation = { version = "0.3" }
 objc2-app-kit = { version = "0.3", features = [
     "NSView",
     "NSWindow",
@@ -38,7 +38,6 @@ objc2-app-kit = { version = "0.3", features = [
 objc2-quartz-core = { version = "0.3", features = [
     "CAMetalLayer",
     "CALayer",
-    "objc2-metal",
 ] }
 raw-window-handle = "0.6"
 
@@ -53,3 +52,9 @@ module_inception = "allow"
 missing_safety_doc = "allow"
 too_many_arguments = "allow"
 type_complexity = "allow"
+
+[lints.rust]
+missing_docs = "deny"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"

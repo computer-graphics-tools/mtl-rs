@@ -3,11 +3,15 @@ use objc2::{Encode, Encoding, RefEncode};
 /// Enumerates the different support levels for sparse buffers (from `MTLBufferSparseTier`).
 ///
 /// Availability: macOS 26.0+, iOS 26.0+
-#[repr(isize)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLBufferSparseTier {
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbuffersparsetier?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLBufferSparseTier(pub isize);
+
+impl MTLBufferSparseTier {
     /// Indicates that the buffer is not sparse.
-    None = 0,
+    pub const NONE: Self = Self(0);
     /// Indicates support for sparse buffers tier 1.
     ///
     /// Tier 1 sparse buffers allow the following:
@@ -19,7 +23,7 @@ pub enum MTLBufferSparseTier {
     /// range of a sparse buffer produces the following results:
     /// - Reading return zero.
     /// - Writing produces no result.
-    Tier1 = 1,
+    pub const TIER1: Self = Self(1);
 }
 
 unsafe impl Encode for MTLBufferSparseTier {

@@ -2,9 +2,12 @@ use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolO
 use objc2_foundation::{NSObjectProtocol, NSString};
 
 extern_protocol!(
-    /// Represents a file handle usable as a source for IO commands.
+    /// A file (raw or compressed) that can be used as a source for load commands
+    /// encoded in an [`MTLIOCommandBuffer`](crate::MTLIOCommandBuffer).
     ///
     /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliofilehandle?language=objc)
     ///
     /// # Thread safety
     ///
@@ -16,9 +19,12 @@ extern_protocol!(
     pub unsafe trait MTLIOFileHandle: NSObjectProtocol + Send + Sync {}
 );
 
-#[allow(unused)]
+/// Rust-native wrappers for [`MTLIOFileHandle`] string properties.
 pub trait MTLIOFileHandleExt: MTLIOFileHandle + Message {
+    /// An optional label for this handle.
     fn label(&self) -> Option<String>;
+
+    /// Sets the [`label`][Self::label]; `None` clears it.
     fn set_label(
         &self,
         label: Option<&str>,

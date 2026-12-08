@@ -1,19 +1,23 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// The type used for mesh/vertex indices.
+/// The integer type of the values in an index buffer.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindextype?language=objc)
 ///
 /// Availability: macOS 10.11+, iOS 8.0+
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLIndexType {
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLIndexType(pub usize);
+
+impl MTLIndexType {
     /// 16-bit unsigned integer indices.
-    UInt16 = 0,
+    pub const UINT16: Self = Self(0);
     /// 32-bit unsigned integer indices.
-    UInt32 = 1,
+    pub const UINT32: Self = Self(1);
 }
 
 unsafe impl Encode for MTLIndexType {
-    const ENCODING: Encoding = u64::ENCODING;
+    const ENCODING: Encoding = usize::ENCODING;
 }
 
 unsafe impl RefEncode for MTLIndexType {

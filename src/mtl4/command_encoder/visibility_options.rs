@@ -3,7 +3,9 @@ use objc2::encode::{Encode, Encoding, RefEncode};
 /// Memory consistency options for synchronization commands.
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4visibilityoptions?language=objc)
-/// NS_OPTIONS
+///
+/// Availability: macOS 26.0+, iOS 26.0+
+// NS_OPTIONS
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MTL4VisibilityOptions(pub usize);

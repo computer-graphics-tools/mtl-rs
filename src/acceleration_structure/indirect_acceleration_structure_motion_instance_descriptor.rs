@@ -1,14 +1,14 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-use super::{MTLAccelerationStructureInstanceOptions, MTLMotionBorderMode};
-use crate::MTLResourceID;
+use crate::{MTLAccelerationStructureInstanceOptions, MTLMotionBorderMode, MTLResourceID};
 
-/// Motion instance descriptor with a resource handle for the instanced acceleration structure
-/// (from `MTLIndirectAccelerationStructureMotionInstanceDescriptor`).
+/// Motion instance descriptor with a resource handle for the instanced acceleration structure.
 ///
-/// Availability: API_AVAILABLE(macos(14.0), ios(17.0))
+/// Availability: macOS 14.0+, iOS 17.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindirectaccelerationstructuremotioninstancedescriptor?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLIndirectAccelerationStructureMotionInstanceDescriptor {
     /// Instance options.
     pub options: MTLAccelerationStructureInstanceOptions,
@@ -16,17 +16,23 @@ pub struct MTLIndirectAccelerationStructureMotionInstanceDescriptor {
     pub mask: u32,
     /// Used to index into intersection function tables.
     pub intersection_function_table_offset: u32,
-    /// User-assigned instance ID to help identify this instance.
+    /// User-assigned instance ID to help identify this instance in an application-defined way.
     pub user_id: u32,
     /// Acceleration structure resource handle to use for this instance.
     pub acceleration_structure_id: MTLResourceID,
     /// The index of the first set of transforms describing one keyframe of the animation.
+    ///
+    /// These transforms are stored in a separate buffer and they are uniformly distributed over the time span
+    /// of the motion.
     pub motion_transforms_start_index: u32,
-    /// The count of motion transforms belonging to this motion.
+    /// The count of motion transforms belonging to this motion, which are stored in consecutive memory
+    /// addresses in the separate motion transforms buffer.
     pub motion_transforms_count: u32,
-    /// Motion border mode describing what happens if sampled before `motionStartTime`.
+    /// Motion border mode describing what happens if the acceleration structure is sampled before
+    /// [`motion_start_time`][Self::motion_start_time].
     pub motion_start_border_mode: MTLMotionBorderMode,
-    /// Motion border mode describing what happens if sampled after `motionEndTime`.
+    /// Motion border mode describing what happens if the acceleration structure is sampled after
+    /// [`motion_end_time`][Self::motion_end_time].
     pub motion_end_border_mode: MTLMotionBorderMode,
     /// Motion start time of this instance.
     pub motion_start_time: f32,

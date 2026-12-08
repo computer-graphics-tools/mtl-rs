@@ -1,9 +1,11 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Matrix layout (from `MTLMatrixLayout`).
+/// Matrix layout.
 ///
-/// Availability: API_AVAILABLE(macos(15.0), ios(18.0), tvos(18.1), visionos(2.1))
-#[repr(u64)]
+/// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlmatrixlayout?language=objc)
+#[repr(i64)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLMatrixLayout {
     /// Column-major order.
@@ -13,7 +15,7 @@ pub enum MTLMatrixLayout {
 }
 
 unsafe impl Encode for MTLMatrixLayout {
-    const ENCODING: Encoding = u64::ENCODING;
+    const ENCODING: Encoding = i64::ENCODING;
 }
 
 unsafe impl RefEncode for MTLMatrixLayout {

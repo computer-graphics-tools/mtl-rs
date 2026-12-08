@@ -1,14 +1,22 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Specifies whether a buffer will be modified between binding and pipeline execution (from `MTLMutability`).
+/// Whether a buffer is modified between the time it is bound and the time a compute or render pipeline
+/// executes in a draw or dispatch.
 ///
 /// Availability: macOS 10.13+, iOS 11.0+
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLMutability {
-    Default = 0,
-    Mutable = 1,
-    Immutable = 2,
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlmutability?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLMutability(pub u64);
+
+impl MTLMutability {
+    /// Mutable for standard buffers, immutable for argument buffers.
+    pub const DEFAULT: Self = Self(0);
+    /// The buffer may be modified.
+    pub const MUTABLE: Self = Self(1);
+    /// The buffer is not modified.
+    pub const IMMUTABLE: Self = Self(2);
 }
 
 unsafe impl Encode for MTLMutability {

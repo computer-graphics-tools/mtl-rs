@@ -1,21 +1,30 @@
 use core::ops::Range;
 
 use objc2::{Message, extern_protocol, msg_send, runtime::ProtocolObject};
-use objc2_foundation::NSRange;
 
-use crate::{MTLFunctionHandle, MTLResource, MTLResourceID, util::opt_ref_slice_as_ptr};
+use crate::{
+    MTLFunctionHandle, MTLResource, MTLResourceID,
+    util::{checked_range, opt_ref_slice_as_ptr},
+};
 
 extern_protocol!(
-    /// Apple's documentation: `https://developer.apple.com/documentation/metal/mtlvisiblefunctiontable?language=objc`
+    /// A table of visible functions that shaders can call through function pointers.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvisiblefunctiontable?language=objc)
     pub unsafe trait MTLVisibleFunctionTable: MTLResource {
-        /// Handle of the GPU resource suitable for storing in an Argument Buffer
+        /// Handle of the GPU resource suitable for storing in an argument buffer.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(gpuResourceID))]
         #[unsafe(method_family = none)]
         fn gpu_resource_id(&self) -> MTLResourceID;
 
+        /// Sets the function at the given table index.
         #[unsafe(method(setFunction:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_function_at_index(
+        fn set_function(
             &self,
             function: Option<&ProtocolObject<dyn MTLFunctionHandle>>,
             index: usize,
@@ -23,8 +32,13 @@ extern_protocol!(
     }
 );
 
+/// Slice-taking methods of [`MTLVisibleFunctionTable`].
 pub trait MTLVisibleFunctionTableExt: MTLVisibleFunctionTable + Message {
-    /// Set an array of functions at the given index range.
+    /// Sets `functions` at the table indices in `range`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `range.end < range.start` or if `range` does not have the same length as `functions`.
     fn set_functions(
         &self,
         functions: &[Option<&ProtocolObject<dyn MTLFunctionHandle>>],
@@ -32,8 +46,9 @@ pub trait MTLVisibleFunctionTableExt: MTLVisibleFunctionTable + Message {
     ) where
         Self: Sized,
     {
+        let range = checked_range(range, functions.len());
         let ptr = opt_ref_slice_as_ptr(functions);
-        unsafe { msg_send![self, setFunctions: ptr, withRange: NSRange::from(range)] }
+        unsafe { msg_send![self, setFunctions: ptr, withRange: range] }
     }
 }
 

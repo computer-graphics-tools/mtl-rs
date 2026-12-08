@@ -4,7 +4,9 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 use crate::*;
 
 extern_protocol!(
-    /// Provides a mechanism to manage and provide resource bindings for buffers, textures, sampler states and other Metal resources.
+    /// Manages and provides resource bindings for buffers, textures, sampler states, and other Metal resources.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4argumenttable?language=objc)
     ///
@@ -16,19 +18,26 @@ extern_protocol!(
     ///
     /// These bindings do not promise `Send` or `Sync` for this mutable table.
     pub unsafe trait MTL4ArgumentTable: NSObjectProtocol {
-        /// Binds a GPU address to a buffer binding slot.
+        /// Binds the GPU address of an [`MTLBuffer`] to a buffer binding slot.
+        ///
+        /// `binding_index` must be less than the [`MTL4ArgumentTableDescriptor::max_buffer_bind_count`] of the
+        /// descriptor you created this table from.
         #[unsafe(method(setAddress:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_address_at_index(
+        fn set_address(
             &self,
             gpu_address: MTLGPUAddress,
             binding_index: usize,
         );
 
-        /// Binds a GPU address to a buffer binding slot, providing a dynamic vertex stride.
+        /// Binds the GPU address of an [`MTLBuffer`] to a buffer binding slot, with a dynamic attribute stride.
+        ///
+        /// Requires [`MTL4ArgumentTableDescriptor::support_attribute_strides`] to be `true` on the descriptor you
+        /// created this table from. `binding_index` must be less than its
+        /// [`max_buffer_bind_count`](MTL4ArgumentTableDescriptor::max_buffer_bind_count).
         #[unsafe(method(setAddress:attributeStride:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_address_attribute_stride_at_index(
+        fn set_address_with_attribute_stride(
             &self,
             gpu_address: MTLGPUAddress,
             stride: usize,
@@ -36,27 +45,36 @@ extern_protocol!(
         );
 
         /// Binds a resource to a buffer binding slot.
+        ///
+        /// `binding_index` must be less than the [`MTL4ArgumentTableDescriptor::max_buffer_bind_count`] of the
+        /// descriptor you created this table from.
         #[unsafe(method(setResource:atBufferIndex:))]
         #[unsafe(method_family = none)]
-        fn set_resource_at_buffer_index(
+        fn set_resource(
             &self,
             resource_id: MTLResourceID,
             binding_index: usize,
         );
 
-        /// Binds a texture to a texture binding slot.
+        /// Binds an [`MTLTexture`] to a texture binding slot.
+        ///
+        /// `binding_index` must be less than the [`MTL4ArgumentTableDescriptor::max_texture_bind_count`] of the
+        /// descriptor you created this table from.
         #[unsafe(method(setTexture:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_texture_at_index(
+        fn set_texture(
             &self,
             resource_id: MTLResourceID,
             binding_index: usize,
         );
 
-        /// Binds a sampler state to a sampler state binding slot.
+        /// Binds an [`MTLSamplerState`] to a sampler state binding slot.
+        ///
+        /// `binding_index` must be less than the [`MTL4ArgumentTableDescriptor::max_sampler_state_bind_count`] of
+        /// the descriptor you created this table from.
         #[unsafe(method(setSamplerState:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_sampler_state_at_index(
+        fn set_sampler_state(
             &self,
             resource_id: MTLResourceID,
             binding_index: usize,
@@ -69,31 +87,17 @@ extern_protocol!(
     }
 );
 
-#[allow(unused)]
+/// String-returning [`MTL4ArgumentTable`] methods.
 pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
-    /// Assigns an optional label with this argument table for debugging purposes.
+    /// The optional label of this argument table, for debugging purposes.
+    ///
+    /// Set it with [`MTL4ArgumentTableDescriptor::set_label`] before creating the table.
     fn label(&self) -> Option<String>;
-
-    /// Setter for [`label`][Self::label].
-    fn set_label(
-        &self,
-        label: Option<&str>,
-    );
 }
 
 impl<T: MTL4ArgumentTable + Message> MTL4ArgumentTableExt for T {
     fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|v| v.to_string())
-    }
-
-    /// Sets the optional debugging label.
-    fn set_label(
-        &self,
-        label: Option<&str>,
-    ) {
-        unsafe {
-            let _: () = msg_send![self, setLabel: label.map(NSString::from_str).as_deref()];
-        }
     }
 }

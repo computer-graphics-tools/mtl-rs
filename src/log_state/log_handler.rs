@@ -3,16 +3,22 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2_foundation::NSString;
 
-use crate::MTLLogLevel;
+use crate::{CallbackBlock, MTLLogLevel};
 
-/// A handler invoked for GPU log messages.
+/// A callback that handles shader log messages.
+///
+/// Register it with [`MTLLogStateExt::add_log_handler`](crate::MTLLogStateExt::add_log_handler).
 pub struct MTLLogHandler(RcBlock<dyn Fn(*mut NSString, *mut NSString, MTLLogLevel, NonNull<NSString>)>);
 
-/// A GPU log message with Rust-owned strings.
-pub struct LogMessage {
-    pub category: Option<String>,
+/// A shader log message with Rust-owned strings.
+pub struct MTLLogMessage {
+    /// The log subsystem, if the shader specified one.
     pub subsystem: Option<String>,
+    /// The log category, if the shader specified one.
+    pub category: Option<String>,
+    /// The level of the log entry.
     pub log_level: MTLLogLevel,
+    /// The message text.
     pub message: String,
 }
 
@@ -25,27 +31,31 @@ impl MTLLogHandler {
     /// > `func addLogHandler(_ block: @escaping @Sendable (String?, String?, MTLLogLevel, String) -> Void)`
     pub fn new<F>(handler: F) -> Self
     where
-        F: Fn(LogMessage) + Send + Sync + 'static,
+        F: Fn(MTLLogMessage) + Send + Sync + 'static,
     {
         Self(RcBlock::new(
             move |subsystem_ptr: *mut NSString,
                   category_ptr: *mut NSString,
                   level: MTLLogLevel,
                   message_nn: NonNull<NSString>| {
-                let category = unsafe { category_ptr.as_ref().map(|s| s.to_string()) };
                 let subsystem = unsafe { subsystem_ptr.as_ref().map(|s| s.to_string()) };
+                let category = unsafe { category_ptr.as_ref().map(|s| s.to_string()) };
                 let message = unsafe { message_nn.as_ref().to_string() };
-                handler(LogMessage {
-                    category,
+                handler(MTLLogMessage {
                     subsystem,
+                    category,
                     log_level: level,
                     message,
                 });
             },
         ))
     }
+}
 
-    pub(super) fn as_block(&self) -> &Block<dyn Fn(*mut NSString, *mut NSString, MTLLogLevel, NonNull<NSString>)> {
+impl CallbackBlock for MTLLogHandler {
+    type Signature = dyn Fn(*mut NSString, *mut NSString, MTLLogLevel, NonNull<NSString>);
+
+    fn as_block(&self) -> &Block<Self::Signature> {
         &self.0
     }
 }
@@ -58,7 +68,7 @@ mod tests {
     use objc2_foundation::NSString;
 
     use super::MTLLogHandler;
-    use crate::MTLLogLevel;
+    use crate::{CallbackBlock, MTLLogLevel};
 
     #[test]
     fn preserves_subsystem_and_category_argument_order() {
@@ -74,14 +84,14 @@ mod tests {
         handler.as_block().call((
             (&*subsystem as *const NSString).cast_mut(),
             (&*category as *const NSString).cast_mut(),
-            MTLLogLevel::Error,
+            MTLLogLevel::ERROR,
             NonNull::from(&*message),
         ));
 
         let received = received.lock().unwrap().take().unwrap();
         assert_eq!(received.subsystem.as_deref(), Some("rendering"));
         assert_eq!(received.category.as_deref(), Some("validation"));
-        assert_eq!(received.log_level, MTLLogLevel::Error);
+        assert_eq!(received.log_level, MTLLogLevel::ERROR);
         assert_eq!(received.message, "failed");
     }
 }

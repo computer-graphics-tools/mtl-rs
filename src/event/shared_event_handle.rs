@@ -1,12 +1,11 @@
-use objc2::{
-    extern_class, extern_conformance, extern_methods, msg_send,
-    rc::{Allocated, Retained},
-    runtime::NSObject,
-};
+use objc2::{extern_class, extern_conformance, msg_send, rc::Retained, runtime::NSObject};
 use objc2_foundation::{NSCoding, NSObjectProtocol, NSSecureCoding, NSString};
 
 extern_class!(
-    /// Handle that can be sent across processes/devices for a shared event.
+    /// A handle that can be passed between processes via XPC and then used to recreate an
+    /// [`MTLSharedEvent`](crate::MTLSharedEvent) through an existing device.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLSharedEventHandle;
@@ -33,23 +32,9 @@ extern_conformance!(
 );
 
 impl MTLSharedEventHandle {
-    extern_methods!();
-
+    /// A string to help identify the shared event.
     pub fn label(&self) -> Option<String> {
         let label: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         label.map(|label| label.to_string())
     }
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLSharedEventHandle {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

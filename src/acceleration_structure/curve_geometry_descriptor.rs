@@ -8,8 +8,9 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::{MTLAccelerationStructureGeometryDescriptor, MTLAttributeFormat, MTLBuffer, MTLIndexType};
 
 extern_class!(
-    /// Acceleration structure geometry descriptor describing geometry
-    /// made of curve primitives
+    /// Acceleration structure geometry descriptor describing geometry made of curve primitives.
+    ///
+    /// Availability: macOS 14.0+, iOS 17.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructurecurvegeometrydescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureGeometryDescriptor, NSObject))]
@@ -31,14 +32,15 @@ extern_conformance!(
 
 impl MTLAccelerationStructureCurveGeometryDescriptor {
     extern_methods!(
-        /// Buffer containing curve control points. Each control point must
-        /// be of the format specified by the control point format. Must not be
-        /// nil when the acceleration structure is built.
+        /// Buffer containing curve control points.
+        ///
+        /// Each control point must be of the format specified by the control point format. Must not be `None`
+        /// when the acceleration structure is built.
         #[unsafe(method(controlPointBuffer))]
         #[unsafe(method_family = none)]
         pub fn control_point_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`controlPointBuffer`][Self::controlPointBuffer].
+        /// Sets [`control_point_buffer`][Self::control_point_buffer].
         #[unsafe(method(setControlPointBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_buffer(
@@ -46,14 +48,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             control_point_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Control point buffer offset. Must be a multiple of the control
-        /// point format's element size and must be aligned to the platform's
-        /// buffer offset alignment.
+        /// Control point buffer offset.
+        ///
+        /// Must be a multiple of the control point format's element size and must be aligned to the
+        /// platform's buffer offset alignment.
         #[unsafe(method(controlPointBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn control_point_buffer_offset(&self) -> usize;
 
-        /// Setter for [`controlPointBufferOffset`][Self::controlPointBufferOffset].
+        /// Sets [`control_point_buffer_offset`][Self::control_point_buffer_offset].
         #[unsafe(method(setControlPointBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_buffer_offset(
@@ -61,12 +64,12 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             control_point_buffer_offset: usize,
         );
 
-        /// Number of control points in the control point buffer
+        /// Number of control points in the control point buffer.
         #[unsafe(method(controlPointCount))]
         #[unsafe(method_family = none)]
         pub fn control_point_count(&self) -> usize;
 
-        /// Setter for [`controlPointCount`][Self::controlPointCount].
+        /// Sets [`control_point_count`][Self::control_point_count].
         #[unsafe(method(setControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_count(
@@ -74,15 +77,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             control_point_count: usize,
         );
 
-        /// Stride, in bytes, between control points in the control point
-        /// buffer. Must be a multiple of the control point format's element size
-        /// and must be at least the control point format's size. Defaults to 0
-        /// bytes, indicating that the control points are tightly packed.
+        /// Stride, in bytes, between control points in the control point buffer.
+        ///
+        /// Must be a multiple of the control point format's element size and must be at least the control
+        /// point format's size. Defaults to 0 bytes, indicating that the control points are tightly packed.
         #[unsafe(method(controlPointStride))]
         #[unsafe(method_family = none)]
         pub fn control_point_stride(&self) -> usize;
 
-        /// Setter for [`controlPointStride`][Self::controlPointStride].
+        /// Sets [`control_point_stride`][Self::control_point_stride].
         #[unsafe(method(setControlPointStride:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_stride(
@@ -91,12 +94,13 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
         );
 
         /// Format of the control points in the control point buffer.
-        /// Defaults to MTLAttributeFormatFloat3 (packed).
+        ///
+        /// Defaults to [`MTLAttributeFormat::FLOAT3`](crate::MTLAttributeFormat::FLOAT3) (packed).
         #[unsafe(method(controlPointFormat))]
         #[unsafe(method_family = none)]
         pub fn control_point_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`controlPointFormat`][Self::controlPointFormat].
+        /// Sets [`control_point_format`][Self::control_point_format].
         #[unsafe(method(setControlPointFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_format(
@@ -104,15 +108,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             control_point_format: MTLAttributeFormat,
         );
 
-        /// Buffer containing the curve radius for each control point. Each
-        /// radius must be of the type specified by the radius format. Each radius
-        /// must be at least zero. Must not be nil when the acceleration structure
-        /// is built.
+        /// Buffer containing the curve radius for each control point.
+        ///
+        /// Each radius must be of the type specified by the radius format. Each radius must be at least zero.
+        /// Must not be `None` when the acceleration structure is built.
         #[unsafe(method(radiusBuffer))]
         #[unsafe(method_family = none)]
         pub fn radius_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`radiusBuffer`][Self::radiusBuffer].
+        /// Sets [`radius_buffer`][Self::radius_buffer].
         #[unsafe(method(setRadiusBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_buffer(
@@ -120,13 +124,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             radius_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Radius buffer offset. Must be a multiple of the radius format
-        /// size and must be aligned to the platform's buffer offset alignment.
+        /// Radius buffer offset.
+        ///
+        /// Must be a multiple of the radius format size and must be aligned to the platform's buffer offset
+        /// alignment.
         #[unsafe(method(radiusBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn radius_buffer_offset(&self) -> usize;
 
-        /// Setter for [`radiusBufferOffset`][Self::radiusBufferOffset].
+        /// Sets [`radius_buffer_offset`][Self::radius_buffer_offset].
         #[unsafe(method(setRadiusBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_buffer_offset(
@@ -134,13 +140,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             radius_buffer_offset: usize,
         );
 
-        /// Format of the radii in the radius buffer. Defaults to
-        /// MTLAttributeFormatFloat.
+        /// Format of the radii in the radius buffer.
+        ///
+        /// Defaults to [`MTLAttributeFormat::FLOAT`](crate::MTLAttributeFormat::FLOAT).
         #[unsafe(method(radiusFormat))]
         #[unsafe(method_family = none)]
         pub fn radius_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`radiusFormat`][Self::radiusFormat].
+        /// Sets [`radius_format`][Self::radius_format].
         #[unsafe(method(setRadiusFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_format(
@@ -148,14 +155,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             radius_format: MTLAttributeFormat,
         );
 
-        /// Stride, in bytes, between radii in the radius buffer. Must be
-        /// a multiple of the radius format size. Defaults to 0 bytes, indicating
-        /// that the radii are tightly packed.
+        /// Stride, in bytes, between radii in the radius buffer.
+        ///
+        /// Must be a multiple of the radius format size. Defaults to 0 bytes, indicating that the radii are
+        /// tightly packed.
         #[unsafe(method(radiusStride))]
         #[unsafe(method_family = none)]
         pub fn radius_stride(&self) -> usize;
 
-        /// Setter for [`radiusStride`][Self::radiusStride].
+        /// Sets [`radius_stride`][Self::radius_stride].
         #[unsafe(method(setRadiusStride:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_stride(
@@ -163,13 +171,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             radius_stride: usize,
         );
 
-        /// Index buffer containing references to control points in the control
-        /// point buffer. Must not be nil when the acceleration structure is built.
+        /// Index buffer containing references to control points in the control point buffer.
+        ///
+        /// Must not be `None` when the acceleration structure is built.
         #[unsafe(method(indexBuffer))]
         #[unsafe(method_family = none)]
         pub fn index_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`indexBuffer`][Self::indexBuffer].
+        /// Sets [`index_buffer`][Self::index_buffer].
         #[unsafe(method(setIndexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer(
@@ -177,14 +186,15 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             index_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Index buffer offset. Must be a multiple of the index data type
-        /// size and must be aligned to both the index data type's alignment and
-        /// the platform's buffer offset alignment.
+        /// Index buffer offset.
+        ///
+        /// Must be a multiple of the index data type size and must be aligned to both the index data type's
+        /// alignment and the platform's buffer offset alignment.
         #[unsafe(method(indexBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn index_buffer_offset(&self) -> usize;
 
-        /// Setter for [`indexBufferOffset`][Self::indexBufferOffset].
+        /// Sets [`index_buffer_offset`][Self::index_buffer_offset].
         #[unsafe(method(setIndexBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer_offset(
@@ -192,12 +202,12 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             index_buffer_offset: usize,
         );
 
-        /// Index type
+        /// Index type.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLIndexType;
 
-        /// Setter for [`indexType`][Self::indexType].
+        /// Sets [`index_type`][Self::index_type].
         #[unsafe(method(setIndexType:))]
         #[unsafe(method_family = none)]
         pub fn set_index_type(
@@ -205,12 +215,12 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             index_type: MTLIndexType,
         );
 
-        /// Number of curve segments
+        /// Number of curve segments.
         #[unsafe(method(segmentCount))]
         #[unsafe(method_family = none)]
         pub fn segment_count(&self) -> usize;
 
-        /// Setter for [`segmentCount`][Self::segmentCount].
+        /// Sets [`segment_count`][Self::segment_count].
         #[unsafe(method(setSegmentCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_count(
@@ -218,12 +228,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             segment_count: usize,
         );
 
-        /// Number of control points per curve segment. Must be 2, 3, or 4.
+        /// Number of control points per curve segment.
+        ///
+        /// Must be 2, 3, or 4.
         #[unsafe(method(segmentControlPointCount))]
         #[unsafe(method_family = none)]
         pub fn segment_control_point_count(&self) -> usize;
 
-        /// Setter for [`segmentControlPointCount`][Self::segmentControlPointCount].
+        /// Sets [`segment_control_point_count`][Self::segment_control_point_count].
         #[unsafe(method(setSegmentControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_control_point_count(
@@ -231,12 +243,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             segment_control_point_count: usize,
         );
 
-        /// Curve type. Defaults to MTLCurveTypeRound.
+        /// Curve type.
+        ///
+        /// Defaults to [`MTLCurveType::Round`](crate::MTLCurveType::Round).
         #[unsafe(method(curveType))]
         #[unsafe(method_family = none)]
         pub fn curve_type(&self) -> crate::MTLCurveType;
 
-        /// Setter for [`curveType`][Self::curveType].
+        /// Sets [`curve_type`][Self::curve_type].
         #[unsafe(method(setCurveType:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_type(
@@ -244,12 +258,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             curve_type: crate::MTLCurveType,
         );
 
-        /// Curve basis. Defaults to MTLCurveBasisBSpline.
+        /// Curve basis.
+        ///
+        /// Defaults to [`MTLCurveBasis::BSpline`](crate::MTLCurveBasis::BSpline).
         #[unsafe(method(curveBasis))]
         #[unsafe(method_family = none)]
         pub fn curve_basis(&self) -> crate::MTLCurveBasis;
 
-        /// Setter for [`curveBasis`][Self::curveBasis].
+        /// Sets [`curve_basis`][Self::curve_basis].
         #[unsafe(method(setCurveBasis:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_basis(
@@ -257,12 +273,14 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             curve_basis: crate::MTLCurveBasis,
         );
 
-        /// Type of curve end caps. Defaults to MTLCurveEndCapsNone.
+        /// Type of curve end caps.
+        ///
+        /// Defaults to [`MTLCurveEndCaps::None`](crate::MTLCurveEndCaps::None).
         #[unsafe(method(curveEndCaps))]
         #[unsafe(method_family = none)]
         pub fn curve_end_caps(&self) -> crate::MTLCurveEndCaps;
 
-        /// Setter for [`curveEndCaps`][Self::curveEndCaps].
+        /// Sets [`curve_end_caps`][Self::curve_end_caps].
         #[unsafe(method(setCurveEndCaps:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_end_caps(
@@ -270,6 +288,7 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
             curve_end_caps: crate::MTLCurveEndCaps,
         );
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(descriptor))]
         #[unsafe(method_family = none)]
         pub fn descriptor() -> Retained<Self>;
@@ -279,10 +298,12 @@ impl MTLAccelerationStructureCurveGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLAccelerationStructureCurveGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

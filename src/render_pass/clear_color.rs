@@ -1,12 +1,20 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Clear color used for render pass color attachments.
+/// An RGBA color that a color attachment is cleared to when its load action is [`MTLLoadAction::CLEAR`].
+///
+/// [`MTLLoadAction::CLEAR`]: crate::MTLLoadAction::CLEAR
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlclearcolor?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLClearColor {
+    /// The red component.
     pub red: f64,
+    /// The green component.
     pub green: f64,
+    /// The blue component.
     pub blue: f64,
+    /// The alpha component.
     pub alpha: f64,
 }
 

@@ -1,5 +1,3 @@
-use core::ffi::c_float;
-
 use objc2::{extern_protocol, runtime::ProtocolObject};
 use objc2_foundation::NSObjectProtocol;
 
@@ -9,11 +7,17 @@ use crate::{
 };
 
 extern_protocol!(
-    /// Bridged protocol for `MTLIndirectRenderCommand`.
+    /// A render command in an indirect command buffer, recorded on the CPU.
+    ///
+    /// Obtain one with [`MTLIndirectCommandBuffer::indirect_render_command`](crate::MTLIndirectCommandBuffer::indirect_render_command).
     ///
     /// Availability: macOS 10.14+, iOS 12.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindirectrendercommand?language=objc)
     pub unsafe trait MTLIndirectRenderCommand: NSObjectProtocol {
-        /// Availability: macOS 10.14+, iOS 13.0+
+        /// Sets the render pipeline state of the command.
+        ///
+        /// Availability: macOS 10.14+, Mac Catalyst 13.0+, iOS 13.0+
         #[unsafe(method(setRenderPipelineState:))]
         #[unsafe(method_family = none)]
         fn set_render_pipeline_state(
@@ -21,30 +25,35 @@ extern_protocol!(
             pipeline_state: &ProtocolObject<dyn MTLRenderPipelineState>,
         );
 
+        /// Sets a vertex buffer at the bind point `index`.
         #[unsafe(method(setVertexBuffer:offset:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_vertex_buffer_offset_at_index(
+        fn set_vertex_buffer(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
             index: usize,
         );
 
+        /// Sets a fragment buffer at the bind point `index`.
         #[unsafe(method(setFragmentBuffer:offset:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_fragment_buffer_offset_at_index(
+        fn set_fragment_buffer(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
             index: usize,
         );
 
-        /// Only call this when the buffer-index is part of the vertex descriptor and stride is dynamic.
+        /// Sets a vertex buffer at the bind point `index` with an offset and attribute stride.
+        ///
+        /// Only call this when the buffer index is part of the vertex descriptor and its stride is
+        /// [`MTL_BUFFER_LAYOUT_STRIDE_DYNAMIC`](crate::MTL_BUFFER_LAYOUT_STRIDE_DYNAMIC).
         ///
         /// Availability: macOS 14.0+, iOS 17.0+
         #[unsafe(method(setVertexBuffer:offset:attributeStride:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_vertex_buffer_offset_attribute_stride_at_index(
+        fn set_vertex_buffer_with_attribute_stride(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
@@ -52,10 +61,12 @@ extern_protocol!(
             index: usize,
         );
 
-        /// Availability: tvOS 14.5+
+        /// Encodes a draw of tessellated patches.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+, tvOS 14.5+
         #[unsafe(method(drawPatches:patchStart:patchCount:patchIndexBuffer:patchIndexBufferOffset:instanceCount:baseInstance:tessellationFactorBuffer:tessellationFactorBufferOffset:tessellationFactorBufferInstanceStride:))]
         #[unsafe(method_family = none)]
-        fn draw_patches_patch_start_patch_count_patch_index_buffer_patch_index_buffer_offset_instance_count_base_instance_tessellation_factor_buffer_tessellation_factor_buffer_offset_tessellation_factor_buffer_instance_stride(
+        fn draw_patches(
             &self,
             number_of_patch_control_points: usize,
             patch_start: usize,
@@ -64,15 +75,17 @@ extern_protocol!(
             patch_index_buffer_offset: usize,
             instance_count: usize,
             base_instance: usize,
-            buffer: &ProtocolObject<dyn MTLBuffer>,
-            offset: usize,
-            instance_stride: usize,
+            tessellation_factor_buffer: &ProtocolObject<dyn MTLBuffer>,
+            tessellation_factor_buffer_offset: usize,
+            tessellation_factor_buffer_instance_stride: usize,
         );
 
-        /// Availability: tvOS 14.5+
+        /// Encodes a draw of tessellated patches using a control point index buffer.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+, tvOS 14.5+
         #[unsafe(method(drawIndexedPatches:patchStart:patchCount:patchIndexBuffer:patchIndexBufferOffset:controlPointIndexBuffer:controlPointIndexBufferOffset:instanceCount:baseInstance:tessellationFactorBuffer:tessellationFactorBufferOffset:tessellationFactorBufferInstanceStride:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_patches_patch_start_patch_count_patch_index_buffer_patch_index_buffer_offset_control_point_index_buffer_control_point_index_buffer_offset_instance_count_base_instance_tessellation_factor_buffer_tessellation_factor_buffer_offset_tessellation_factor_buffer_instance_stride(
+        fn draw_indexed_patches(
             &self,
             number_of_patch_control_points: usize,
             patch_start: usize,
@@ -83,14 +96,15 @@ extern_protocol!(
             control_point_index_buffer_offset: usize,
             instance_count: usize,
             base_instance: usize,
-            buffer: &ProtocolObject<dyn MTLBuffer>,
-            offset: usize,
-            instance_stride: usize,
+            tessellation_factor_buffer: &ProtocolObject<dyn MTLBuffer>,
+            tessellation_factor_buffer_offset: usize,
+            tessellation_factor_buffer_instance_stride: usize,
         );
 
+        /// Encodes a draw of instanced primitives.
         #[unsafe(method(drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:))]
         #[unsafe(method_family = none)]
-        fn draw_primitives_vertex_start_vertex_count_instance_count_base_instance(
+        fn draw_primitives(
             &self,
             primitive_type: MTLPrimitiveType,
             vertex_start: usize,
@@ -99,9 +113,10 @@ extern_protocol!(
             base_instance: usize,
         );
 
+        /// Encodes a draw of instanced primitives using an index buffer.
         #[unsafe(method(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:))]
         #[unsafe(method_family = none)]
-        fn draw_indexed_primitives_index_count_index_type_index_buffer_index_buffer_offset_instance_count_base_vertex_base_instance(
+        fn draw_indexed_primitives(
             &self,
             primitive_type: MTLPrimitiveType,
             index_count: usize,
@@ -113,65 +128,85 @@ extern_protocol!(
             base_instance: usize,
         );
 
+        /// Sets the object threadgroup memory byte length at the bind point `index`.
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setObjectThreadgroupMemoryLength:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_object_threadgroup_memory_length_at_index(
+        fn set_object_threadgroup_memory_length(
             &self,
             length: usize,
             index: usize,
         );
 
+        /// Sets an object stage buffer at the bind point `index`.
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setObjectBuffer:offset:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_object_buffer_offset_at_index(
+        fn set_object_buffer(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
             index: usize,
         );
 
+        /// Sets a mesh stage buffer at the bind point `index`.
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setMeshBuffer:offset:atIndex:))]
         #[unsafe(method_family = none)]
-        fn set_mesh_buffer_offset_at_index(
+        fn set_mesh_buffer(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
             index: usize,
         );
 
+        /// Encodes a mesh draw with a grid of `threadgroups_per_grid` threadgroups.
+        ///
+        /// Requires [`MTLIndirectCommandType::DRAW_MESH_THREADGROUPS`](crate::MTLIndirectCommandType::DRAW_MESH_THREADGROUPS).
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn draw_mesh_threadgroups_threads_per_object_threadgroup_threads_per_mesh_threadgroup(
+        fn draw_mesh_threadgroups(
             &self,
             threadgroups_per_grid: MTLSize,
             threads_per_object_threadgroup: MTLSize,
             threads_per_mesh_threadgroup: MTLSize,
         );
 
+        /// Encodes a mesh draw with a grid of `threads_per_grid` threads.
+        ///
+        /// Requires [`MTLIndirectCommandType::DRAW_MESH_THREADS`](crate::MTLIndirectCommandType::DRAW_MESH_THREADS).
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(drawMeshThreads:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
-        fn draw_mesh_threads_threads_per_object_threadgroup_threads_per_mesh_threadgroup(
+        fn draw_mesh_threads(
             &self,
             threads_per_grid: MTLSize,
             threads_per_object_threadgroup: MTLSize,
             threads_per_mesh_threadgroup: MTLSize,
         );
 
+        /// Adds a barrier so the command waits for the previous commands to complete.
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setBarrier))]
         #[unsafe(method_family = none)]
         fn set_barrier(&self);
 
+        /// Removes the barrier set by [`set_barrier`](Self::set_barrier).
+        ///
         /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(clearBarrier))]
         #[unsafe(method_family = none)]
         fn clear_barrier(&self);
 
+        /// Sets the depth stencil state of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setDepthStencilState:))]
         #[unsafe(method_family = none)]
@@ -180,16 +215,20 @@ extern_protocol!(
             depth_stencil_state: Option<&ProtocolObject<dyn MTLDepthStencilState>>,
         );
 
+        /// Sets the depth bias, slope scale and clamp of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setDepthBias:slopeScale:clamp:))]
         #[unsafe(method_family = none)]
-        fn set_depth_bias_slope_scale_clamp(
+        fn set_depth_bias(
             &self,
-            depth_bias: c_float,
-            slope_scale: c_float,
-            clamp: c_float,
+            depth_bias: f32,
+            slope_scale: f32,
+            clamp: f32,
         );
 
+        /// Sets the depth clip mode of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setDepthClipMode:))]
         #[unsafe(method_family = none)]
@@ -198,6 +237,8 @@ extern_protocol!(
             depth_clip_mode: MTLDepthClipMode,
         );
 
+        /// Sets the cull mode of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setCullMode:))]
         #[unsafe(method_family = none)]
@@ -206,6 +247,8 @@ extern_protocol!(
             cull_mode: MTLCullMode,
         );
 
+        /// Sets the front-facing winding of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setFrontFacingWinding:))]
         #[unsafe(method_family = none)]
@@ -214,6 +257,8 @@ extern_protocol!(
             front_facing_winding: MTLWinding,
         );
 
+        /// Sets the triangle fill mode of the command.
+        ///
         /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setTriangleFillMode:))]
         #[unsafe(method_family = none)]
@@ -222,6 +267,7 @@ extern_protocol!(
             fill_mode: MTLTriangleFillMode,
         );
 
+        /// Resets the command to its default state.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         fn reset(&self);

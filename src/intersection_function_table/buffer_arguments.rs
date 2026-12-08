@@ -1,15 +1,23 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Arguments for intersection function buffers (from `MTLIntersectionFunctionBufferArguments`).
+/// Arguments for intersection function buffers.
 ///
-/// - `intersection_function_buffer` must be 8-byte aligned GPU resource ID.
-/// - `intersection_function_buffer_size` is the maximum byte range usable for ray tracing.
-/// - `intersection_function_stride` must be 0 or 8-byte aligned; only the lower 12 bits are used.
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlintersectionfunctionbufferarguments?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLIntersectionFunctionBufferArguments {
+    /// The GPU resource ID of the buffer containing intersection-function handles.
+    ///
+    /// Required to be aligned to 8 bytes.
     pub intersection_function_buffer: u64,
+    /// The maximum range in bytes of [`intersection_function_buffer`][Self::intersection_function_buffer]
+    /// that can be used for ray tracing.
     pub intersection_function_buffer_size: u64,
+    /// The stride between intersection function entries in
+    /// [`intersection_function_buffer`][Self::intersection_function_buffer].
+    ///
+    /// The stride needs to be either 0 or aligned to 8 bytes. Only the first 12 bits of this value are used by
+    /// Metal.
     pub intersection_function_stride: u64,
 }
 

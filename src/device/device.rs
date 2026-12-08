@@ -2,15 +2,15 @@ use std::{ffi::c_void, path::Path, ptr::NonNull};
 
 use block2::{Block, RcBlock};
 use dispatch2::DispatchData;
-use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
+use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_foundation::{NSArray, NSBundle, NSError, NSObjectProtocol, NSString};
 use objc2_io_surface::IOSurfaceRef;
 
 use super::{MTLArchitecture, MTLSizeAndAlign};
 #[cfg(target_os = "macos")]
-#[allow(deprecated)]
+#[expect(deprecated, reason = "imports the deprecated MTLDeviceLocation")]
 use crate::MTLDeviceLocation;
-#[allow(deprecated)]
+#[expect(deprecated, reason = "imports the deprecated MTLFeatureSet")]
 use crate::MTLFeatureSet;
 use crate::{
     CallbackBlock, MTL4Archive, MTL4ArgumentTable, MTL4ArgumentTableDescriptor, MTL4BinaryFunction,
@@ -23,34 +23,33 @@ use crate::{
     MTLDepthStencilDescriptor, MTLDepthStencilState, MTLDynamicLibrary, MTLEvent, MTLFence, MTLFunction,
     MTLFunctionHandle, MTLGPUFamily, MTLHeap, MTLHeapDescriptor, MTLIOCommandQueue, MTLIOCommandQueueDescriptor,
     MTLIOCompressionMethod, MTLIOFileHandle, MTLIndirectCommandBuffer, MTLIndirectCommandBufferDescriptor, MTLLibrary,
-    MTLLogState, MTLLogStateDescriptor, MTLMeshRenderPipelineDescriptor, MTLNewRenderPipelineStateCompletionHandler,
-    MTLNewRenderPipelineStateWithReflectionCompletionHandler, MTLPipelineOption, MTLPixelFormat,
-    MTLRasterizationRateMap, MTLRasterizationRateMapDescriptor, MTLReadWriteTextureTier, MTLRegion,
-    MTLRenderPipelineDescriptor, MTLRenderPipelineReflection, MTLRenderPipelineState, MTLResidencySet,
-    MTLResidencySetDescriptor, MTLResourceOptions, MTLResourceViewPoolDescriptor, MTLSamplePosition,
-    MTLSamplerDescriptor, MTLSamplerState, MTLSharedEvent, MTLSharedEventHandle, MTLSharedTextureHandle, MTLSize,
-    MTLSparsePageSize, MTLSparseTextureRegionAlignmentMode, MTLTensor, MTLTensorBufferAttachments, MTLTensorDescriptor,
-    MTLTexture, MTLTextureDescriptor, MTLTextureType, MTLTextureViewPool, MetalError,
+    MTLLogState, MTLLogStateDescriptor, MTLMeshRenderPipelineDescriptor, MTLNewComputePipelineStateCompletionHandler,
+    MTLNewComputePipelineStateWithReflectionCompletionHandler, MTLNewLibraryCompletionHandler,
+    MTLNewRenderPipelineStateCompletionHandler, MTLNewRenderPipelineStateWithReflectionCompletionHandler,
+    MTLPipelineOption, MTLPixelFormat, MTLRasterizationRateMap, MTLRasterizationRateMapDescriptor,
+    MTLReadWriteTextureTier, MTLRegion, MTLRenderPipelineDescriptor, MTLRenderPipelineReflection,
+    MTLRenderPipelineState, MTLResidencySet, MTLResidencySetDescriptor, MTLResourceOptions,
+    MTLResourceViewPoolDescriptor, MTLSamplePosition, MTLSamplerDescriptor, MTLSamplerState, MTLSharedEvent,
+    MTLSharedEventHandle, MTLSharedTextureHandle, MTLSize, MTLSparsePageSize, MTLSparseTextureRegionAlignmentMode,
+    MTLTensor, MTLTensorBufferAttachments, MTLTensorDescriptor, MTLTexture, MTLTextureDescriptor, MTLTextureType,
+    MTLTextureViewPool, MetalError, MetalErrorBridge,
     acceleration_structure::{MTLAccelerationStructureDescriptor, MTLAccelerationStructureSizes},
     argument::MTLArgumentDescriptor,
-    compute_pipeline::{
-        MTLComputePipelineReflection, NewComputePipelineStateCompletionHandler,
-        NewComputePipelineStateWithReflectionCompletionHandler,
-    },
+    compute_pipeline::MTLComputePipelineReflection,
     function_stitching::MTLStitchedLibraryDescriptor,
-    library::NewLibraryCompletionHandler,
     render_pipeline::MTLTileRenderPipelineDescriptor,
-    util::file_url,
+    util::{file_url, weak_symbol},
 };
 
-/// Timestamp value returned by Metal's device sampling APIs.
+/// A CPU or GPU timestamp sampled by [`MTLDeviceExt::sample_timestamps`].
 pub type MTLTimestamp = u64;
 
 extern_protocol!(
-    /// A Metal device that represents a GPU.
+    /// A processor capable of data-parallel computations.
     ///
-    /// Metal declares device objects sendable and permits their use from
-    /// multiple threads.
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtldevice?language=objc)
     ///
     /// # Safety
     ///
@@ -65,117 +64,242 @@ extern_protocol!(
     ///
     /// The `Send` and `Sync` bounds rely on this guarantee.
     pub unsafe trait MTLDevice: NSObjectProtocol + Send + Sync {
-        /// Returns the IORegistry ID for the Metal device.
+        /// The IORegistry ID for the Metal device.
+        ///
+        /// The value is global to all tasks and may be used to identify the GPU across task boundaries.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(registryID))]
         #[unsafe(method_family = none)]
         fn registry_id(&self) -> u64;
 
         /// The device's architecture information.
+        ///
+        /// Availability: macOS 14.0+, iOS 17.0+
         #[unsafe(method(architecture))]
         #[unsafe(method_family = none)]
         fn architecture(&self) -> Retained<MTLArchitecture>;
 
         /// The maximum number of threads along each dimension.
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
         #[unsafe(method(maxThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         fn max_threads_per_threadgroup(&self) -> MTLSize;
 
-        /// Whether this GPU is a low-power device.
+        /// Whether this is the low-power device on systems that support automatic graphics switching.
+        ///
+        /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
         #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(isLowPower))]
         #[unsafe(method_family = none)]
         fn is_low_power(&self) -> bool;
 
-        /// Whether this GPU has no displays attached.
+        /// Whether this GPU supports no displays, on systems that include more than one GPU.
+        ///
+        /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
         #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(isHeadless))]
         #[unsafe(method_family = none)]
         fn is_headless(&self) -> bool;
 
-        /// Whether this GPU shares its memory with the CPU.
+        /// Whether this GPU is removable.
+        ///
+        /// If a GPU is removed without warning, APIs may fail even with good input, even before a
+        /// notification can inform the application that the device has been removed.
+        ///
+        /// Availability: macOS 10.13+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
+        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
+        #[deprecated(note = "not applicable on Apple Silicon")]
+        #[unsafe(method(isRemovable))]
+        #[unsafe(method_family = none)]
+        fn is_removable(&self) -> bool;
+
+        /// Whether this GPU shares its memory with the rest of the machine (CPU, etc.).
+        ///
+        /// Some GPU architectures have no dedicated local memory and only use memory shared with the
+        /// rest of the machine; this is `true` for those GPUs.
+        ///
+        /// Availability: macOS 10.15+, iOS 13.0+
         #[unsafe(method(hasUnifiedMemory))]
         #[unsafe(method_family = none)]
         fn has_unified_memory(&self) -> bool;
 
-        /// Approximation of how much memory this device can use with good performance.
+        /// An approximation of how much memory, in bytes, this device can use with good performance.
+        ///
+        /// Keeping the total size of all resources (textures and buffers) and heaps below this
+        /// threshold may improve performance; beyond it the device is likely to be overcommitted and
+        /// incur a performance penalty.
+        ///
+        /// Availability: macOS 10.12+, Mac Catalyst 13.0+, iOS 16.0+
         #[unsafe(method(recommendedMaxWorkingSetSize))]
         #[unsafe(method_family = none)]
         fn recommended_max_working_set_size(&self) -> u64;
 
-        /// Preferred location of the GPU relative to the host.
+        /// Where the GPU is located relative to the host computer.
+        ///
+        /// Indicates whether the GPU is built into the computer, inserted into a slot internal to the
+        /// computer, or external to the computer; otherwise [`MTLDeviceLocation::Unspecified`].
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
         #[cfg(target_os = "macos")]
-        #[allow(deprecated)]
+        #[expect(deprecated, reason = "returns the deprecated MTLDeviceLocation")]
         #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(location))]
         #[unsafe(method_family = none)]
         fn location(&self) -> MTLDeviceLocation;
 
-        /// Further specifies the GPU's location (slot or port number).
+        /// Further specifies the GPU's location: the slot or Thunderbolt port it is attached to.
+        ///
+        /// For built-in GPUs this is 0 for the low-power device and 1 otherwise. Several GPUs can
+        /// share the same location and location number, such as a PCI card with multiple GPUs or an
+        /// eGPU daisy-chained off another eGPU.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
         #[cfg(target_os = "macos")]
         #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(locationNumber))]
         #[unsafe(method_family = none)]
         fn location_number(&self) -> usize;
 
-        /// Upper bound of System RAM <=> VRAM transfer rate in bytes/sec.
+        /// Upper bound of the system RAM to VRAM transfer rate, in bytes per second.
+        ///
+        /// This is the theoretical maximum derived from the raw data clock rate and may not be
+        /// reachable in practice. For built-in GPUs it is 0.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
         #[cfg(target_os = "macos")]
         #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(maxTransferRate))]
         #[unsafe(method_family = none)]
         fn max_transfer_rate(&self) -> u64;
 
-        /// Query support tier for read-write texture formats.
-        #[unsafe(method(readWriteTextureSupport))]
-        #[unsafe(method_family = none)]
-        fn read_write_texture_support(&self) -> MTLReadWriteTextureTier;
-
-        /// Query support tier for argument buffers.
-        #[unsafe(method(argumentBuffersSupport))]
-        #[unsafe(method_family = none)]
-        fn argument_buffers_support(&self) -> MTLArgumentBuffersTier;
-
-        /// Whether the device supports MTLPixelFormatDepth24Unorm_Stencil8.
+        /// Whether the device supports [`MTLPixelFormat::DEPTH24_UNORM_STENCIL8`].
+        ///
+        /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
         #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "never supported on Apple Silicon")]
         #[unsafe(method(isDepth24Stencil8PixelFormatSupported))]
         #[unsafe(method_family = none)]
         fn is_depth24_stencil8_pixel_format_supported(&self) -> bool;
 
-        /// Whether the device supports the specified GPU family.
-        #[unsafe(method(supportsFamily:))]
+        /// The support tier for read-write texture formats.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        #[unsafe(method(readWriteTextureSupport))]
         #[unsafe(method_family = none)]
-        fn supports_family(
-            &self,
-            family: MTLGPUFamily,
-        ) -> bool;
+        fn read_write_texture_support(&self) -> MTLReadWriteTextureTier;
 
-        /// Whether the device supports textures with a given sample count.
-        #[unsafe(method(supportsTextureSampleCount:))]
+        /// The support tier for argument buffers.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        #[unsafe(method(argumentBuffersSupport))]
         #[unsafe(method_family = none)]
-        fn supports_texture_sample_count(
-            &self,
-            sample_count: usize,
-        ) -> bool;
+        fn argument_buffers_support(&self) -> MTLArgumentBuffersTier;
 
-        /// Minimum alignment for linear textures for a pixel format (offset and rowBytes).
-        #[unsafe(method(minimumLinearTextureAlignmentForPixelFormat:))]
+        /// Whether the device supports raster order groups.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        #[unsafe(method(areRasterOrderGroupsSupported))]
         #[unsafe(method_family = none)]
-        fn minimum_linear_texture_alignment_for_pixel_format(
-            &self,
-            format: MTLPixelFormat,
-        ) -> usize;
+        fn are_raster_order_groups_supported(&self) -> bool;
 
-        /// Minimum alignment for texture buffers for a pixel format.
-        #[unsafe(method(minimumTextureBufferAlignmentForPixelFormat:))]
+        /// Whether the device supports filtering 32-bit float textures (R32Float, RG32Float, and
+        /// RGBA32Float).
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supports32BitFloatFiltering))]
         #[unsafe(method_family = none)]
-        fn minimum_texture_buffer_alignment_for_pixel_format(
-            &self,
-            format: MTLPixelFormat,
-        ) -> usize;
+        fn supports_32bit_float_filtering(&self) -> bool;
 
-        /// Returns a new depth/stencil state object.
+        /// Whether the device supports the additional 32-bit MSAA texture capabilities.
+        ///
+        /// These are allocating 32-bit integer format textures (R32Uint, R32Sint, RG32Uint, RG32Sint,
+        /// RGBA32Uint, and RGBA32Sint) and resolving 32-bit float format textures (R32Float,
+        /// RG32Float, and RGBA32Float).
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supports32BitMSAA))]
+        #[unsafe(method_family = none)]
+        fn supports_32bit_msaa(&self) -> bool;
+
+        /// Whether the device supports the `calculate_clamped_lod` and `calculate_unclamped_lod`
+        /// Metal shading language functions.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supportsQueryTextureLOD))]
+        #[unsafe(method_family = none)]
+        fn supports_query_texture_lod(&self) -> bool;
+
+        /// Whether the device supports compressed BC texture formats.
+        ///
+        /// Availability: macOS 11.0+, iOS 16.4+
+        #[unsafe(method(supportsBCTextureCompression))]
+        #[unsafe(method_family = none)]
+        fn supports_bc_texture_compression(&self) -> bool;
+
+        /// Whether the device supports pull-model interpolation.
+        ///
+        /// Pull-model interpolation lets a fragment shader compute multiple interpolations (at
+        /// center, at centroid, at offset, at sample) of a fragment input.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
+        #[unsafe(method(supportsPullModelInterpolation))]
+        #[unsafe(method_family = none)]
+        fn supports_pull_model_interpolation(&self) -> bool;
+
+        /// Whether the device supports barycentric coordinates.
+        ///
+        /// Availability: macOS 10.15+, iOS 14.0+; deprecated in macOS 13.0, iOS 16.0; unavailable on tvOS
+        #[deprecated(note = "use supports_shader_barycentric_coordinates")]
+        #[unsafe(method(areBarycentricCoordsSupported))]
+        #[unsafe(method_family = none)]
+        fn are_barycentric_coords_supported(&self) -> bool;
+
+        /// Whether the device supports shader barycentric coordinates.
+        ///
+        /// Availability: macOS 10.15+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supportsShaderBarycentricCoordinates))]
+        #[unsafe(method_family = none)]
+        fn supports_shader_barycentric_coordinates(&self) -> bool;
+
+        /// The current size, in bytes, of all resources allocated by this device.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        #[unsafe(method(currentAllocatedSize))]
+        #[unsafe(method_family = none)]
+        fn current_allocated_size(&self) -> usize;
+
+        /// The byte size and alignment of a texture sub-allocated from a heap.
+        ///
+        /// Use it to help determine the required heap size.
+        ///
+        /// Availability: macOS 10.13+, iOS 10.0+
+        #[unsafe(method(heapTextureSizeAndAlignWithDescriptor:))]
+        #[unsafe(method_family = none)]
+        fn heap_texture_size_and_align(
+            &self,
+            descriptor: &MTLTextureDescriptor,
+        ) -> MTLSizeAndAlign;
+
+        /// The byte size and alignment of a buffer sub-allocated from a heap.
+        ///
+        /// Use it to help determine the required heap size.
+        ///
+        /// Availability: macOS 10.13+, iOS 10.0+
+        #[unsafe(method(heapBufferSizeAndAlignWithLength:options:))]
+        #[unsafe(method_family = none)]
+        fn heap_buffer_size_and_align(
+            &self,
+            length: usize,
+            options: MTLResourceOptions,
+        ) -> MTLSizeAndAlign;
+
+        /// Creates a depth/stencil test state object, or returns `None` on failure.
+        ///
+        /// Availability: macOS 10.11+, iOS 8.0+
         #[unsafe(method(newDepthStencilStateWithDescriptor:))]
         #[unsafe(method_family = new)]
         fn new_depth_stencil_state_with_descriptor(
@@ -183,168 +307,111 @@ extern_protocol!(
             descriptor: &MTLDepthStencilDescriptor,
         ) -> Option<Retained<ProtocolObject<dyn MTLDepthStencilState>>>;
 
-        /// Sample the CPU and GPU timestamps as closely as possible.
-        #[unsafe(method(sampleTimestamps:gpuTimestamp:))]
-        #[unsafe(method_family = none)]
-        fn sample_timestamps_gpu_timestamp(
+        /// Creates a texture that can be shared across process boundaries, or returns `None` on
+        /// failure.
+        ///
+        /// The texture can be shared between processes, but not between different GPUs, by passing
+        /// its [`MTLSharedTextureHandle`].
+        ///
+        /// Availability: macOS 10.14+, iOS 13.0+
+        #[unsafe(method(newSharedTextureWithDescriptor:))]
+        #[unsafe(method_family = new)]
+        fn new_shared_texture_with_descriptor(
             &self,
-            cpu_timestamp: &mut MTLTimestamp,
-            gpu_timestamp: &mut MTLTimestamp,
-        );
+            descriptor: &MTLTextureDescriptor,
+        ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
 
-        /// Query device for counter sampling points support.
-        #[unsafe(method(supportsCounterSampling:))]
-        #[unsafe(method_family = none)]
-        fn supports_counter_sampling(
+        /// Recreates a shared texture from a texture handle received from another process, or
+        /// returns `None` on failure.
+        ///
+        /// The current process then shares the texture with the other processes and can interact
+        /// with it, still within the scope of the same GPUs.
+        ///
+        /// Availability: macOS 10.14+, iOS 13.0+
+        #[unsafe(method(newSharedTextureWithHandle:))]
+        #[unsafe(method_family = new)]
+        fn new_shared_texture_with_handle(
             &self,
-            sampling_point: MTLCounterSamplingPoint,
+            shared_handle: &MTLSharedTextureHandle,
+        ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
+
+        /// Whether the device supports the given GPU family.
+        ///
+        /// Availability: macOS 10.15+, iOS 13.0+
+        #[unsafe(method(supportsFamily:))]
+        #[unsafe(method_family = none)]
+        fn supports_family(
+            &self,
+            family: MTLGPUFamily,
         ) -> bool;
 
-        /// Whether the device supports query of texture LOD.
-        #[unsafe(method(supportsQueryTextureLOD))]
+        /// Whether the device supports textures with the given sample count.
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
+        #[unsafe(method(supportsTextureSampleCount:))]
         #[unsafe(method_family = none)]
-        fn supports_query_texture_lod(&self) -> bool;
+        fn supports_texture_sample_count(
+            &self,
+            sample_count: usize,
+        ) -> bool;
 
-        /// Whether the device supports BC texture compression.
-        #[unsafe(method(supportsBCTextureCompression))]
+        /// The minimum alignment required for the offset and bytes per row of a linear texture.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        ///
+        /// # Panics
+        ///
+        /// Metal throws an Objective-C exception for depth, stencil, or compressed pixel formats.
+        #[unsafe(method(minimumLinearTextureAlignmentForPixelFormat:))]
         #[unsafe(method_family = none)]
-        fn supports_bc_texture_compression(&self) -> bool;
+        fn minimum_linear_texture_alignment_for_pixel_format(
+            &self,
+            format: MTLPixelFormat,
+        ) -> usize;
 
-        /// Whether the device supports pull model interpolation.
-        #[unsafe(method(supportsPullModelInterpolation))]
+        /// The minimum alignment required for the offset and bytes per row when creating a texture
+        /// buffer from a buffer.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
+        #[unsafe(method(minimumTextureBufferAlignmentForPixelFormat:))]
         #[unsafe(method_family = none)]
-        fn supports_pull_model_interpolation(&self) -> bool;
+        fn minimum_texture_buffer_alignment_for_pixel_format(
+            &self,
+            format: MTLPixelFormat,
+        ) -> usize;
 
-        /// Deprecated in favor of .
-        #[deprecated(note = "use supports_shader_barycentric_coordinates")]
-        #[unsafe(method(areBarycentricCoordsSupported))]
+        /// The maximum threadgroup memory available, in bytes.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
+        #[unsafe(method(maxThreadgroupMemoryLength))]
         #[unsafe(method_family = none)]
-        fn barycentric_coords_supported(&self) -> bool;
+        fn max_threadgroup_memory_length(&self) -> usize;
 
-        /// Whether the device supports shader barycentric coordinates.
-        #[unsafe(method(supportsShaderBarycentricCoordinates))]
-        #[unsafe(method_family = none)]
-        fn supports_shader_barycentric_coordinates(&self) -> bool;
-
-        /// Current size in bytes of all resources allocated by this device.
-        #[unsafe(method(currentAllocatedSize))]
-        #[unsafe(method_family = none)]
-        fn current_allocated_size(&self) -> usize;
-
-        /// Whether this GPU is removable.
-        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
-        #[deprecated(note = "not applicable on Apple Silicon")]
-        #[unsafe(method(isRemovable))]
-        #[unsafe(method_family = none)]
-        fn is_removable(&self) -> bool;
-
-        /// Whether the device supports filtering 32-bit Float textures (R32Float, RG32Float, RGBA32Float).
-        #[unsafe(method(supports32BitFloatFiltering))]
-        #[unsafe(method_family = none)]
-        fn supports_32bit_float_filtering(&self) -> bool;
-
-        /// Whether the device supports 32-bit MSAA texture allocation and resolve.
-        #[unsafe(method(supports32BitMSAA))]
-        #[unsafe(method_family = none)]
-        fn supports_32bit_msaa(&self) -> bool;
-
-        /// Maximum number of unique argument buffer samplers per app.
+        /// The maximum number of unique argument buffer samplers per app.
+        ///
+        /// The limit only applies to samplers whose descriptor enables
+        /// [`MTLSamplerDescriptor::support_argument_buffers`]. A sampler state is unique if the
+        /// configuration of its originating descriptor is unique; for example, two samplers with
+        /// equal min filters but different mag filters are unique.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(maxArgumentBufferSamplerCount))]
         #[unsafe(method_family = none)]
         fn max_argument_buffer_sampler_count(&self) -> usize;
 
         /// Whether the device supports programmable sample positions.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(areProgrammableSamplePositionsSupported))]
         #[unsafe(method_family = none)]
         fn are_programmable_sample_positions_supported(&self) -> bool;
 
-        /// Unique identifier for the peer group this device belongs to.
-        #[cfg(target_os = "macos")]
-        #[deprecated(note = "not applicable on Apple Silicon")]
-        #[unsafe(method(peerGroupID))]
-        #[unsafe(method_family = none)]
-        fn peer_group_id(&self) -> u64;
-
-        /// Unique index of this device within its peer group.
-        #[cfg(target_os = "macos")]
-        #[deprecated(note = "not applicable on Apple Silicon")]
-        #[unsafe(method(peerIndex))]
-        #[unsafe(method_family = none)]
-        fn peer_index(&self) -> u32;
-
-        /// Total number of devices in the peer group this device belongs to.
-        #[cfg(target_os = "macos")]
-        #[deprecated(note = "not applicable on Apple Silicon")]
-        #[unsafe(method(peerCount))]
-        #[unsafe(method_family = none)]
-        fn peer_count(&self) -> u32;
-
-        /// Number of bytes required to map one sparse texture tile.
-        #[unsafe(method(sparseTileSizeInBytes))]
-        #[unsafe(method_family = none)]
-        fn sparse_tile_size_in_bytes(&self) -> usize;
-
-        /// Whether the device supports creating and using dynamic libraries in a compute pipeline.
-        #[unsafe(method(supportsDynamicLibraries))]
-        #[unsafe(method_family = none)]
-        fn supports_dynamic_libraries(&self) -> bool;
-
-        /// Whether the device supports creating and using dynamic libraries in render pipeline stages.
-        #[unsafe(method(supportsRenderDynamicLibraries))]
-        #[unsafe(method_family = none)]
-        fn supports_render_dynamic_libraries(&self) -> bool;
-
-        /// Whether the device supports placement sparse resources.
-        #[unsafe(method(supportsPlacementSparse))]
-        #[unsafe(method_family = none)]
-        fn supports_placement_sparse(&self) -> bool;
-
-        /// Whether the device supports ray tracing from compute pipelines.
-        #[unsafe(method(supportsRaytracing))]
-        #[unsafe(method_family = none)]
-        fn supports_raytracing(&self) -> bool;
-
-        /// Whether the device supports function pointers from compute pipelines.
-        #[unsafe(method(supportsFunctionPointers))]
-        #[unsafe(method_family = none)]
-        fn supports_function_pointers(&self) -> bool;
-
-        /// Whether the device supports function pointers from render pipeline stages.
-        #[unsafe(method(supportsFunctionPointersFromRender))]
-        #[unsafe(method_family = none)]
-        fn supports_function_pointers_from_render(&self) -> bool;
-
-        /// Whether the device supports ray tracing from render pipeline stages.
-        #[unsafe(method(supportsRaytracingFromRender))]
-        #[unsafe(method_family = none)]
-        fn supports_raytracing_from_render(&self) -> bool;
-
-        /// Whether the device supports ray tracing primitive motion blur.
-        #[unsafe(method(supportsPrimitiveMotionBlur))]
-        #[unsafe(method_family = none)]
-        fn supports_primitive_motion_blur(&self) -> bool;
-
-        /// Whether this device should use additional CPU threads for compilation tasks.
-        #[cfg(target_os = "macos")]
-        #[unsafe(method(shouldMaximizeConcurrentCompilation))]
-        #[unsafe(method_family = none)]
-        fn should_maximize_concurrent_compilation(&self) -> bool;
-
-        /// Setter for `shouldMaximizeConcurrentCompilation`.
-        #[cfg(target_os = "macos")]
-        #[unsafe(method(setShouldMaximizeConcurrentCompilation:))]
-        #[unsafe(method_family = none)]
-        fn set_should_maximize_concurrent_compilation(
-            &self,
-            value: bool,
-        );
-
-        /// Maximum count of concurrent executing compilation tasks.
-        #[unsafe(method(maximumConcurrentCompilationTaskCount))]
-        #[unsafe(method_family = none)]
-        fn maximum_concurrent_compilation_task_count(&self) -> usize;
-
-        /// Whether the device supports a variable rasterization rate map with the given layer count.
+        /// Whether the device supports variable rasterization rates with the given number of layers.
+        ///
+        /// Returns `true` if the device supports rendering with an [`MTLRasterizationRateMap`] that
+        /// has `layer_count` layers.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
         #[unsafe(method(supportsRasterizationRateMapWithLayerCount:))]
         #[unsafe(method_family = none)]
         fn supports_rasterization_rate_map_with_layer_count(
@@ -352,15 +419,70 @@ extern_protocol!(
             layer_count: usize,
         ) -> bool;
 
-        /// Whether the device supports vertex amplification with the given count.
-        #[unsafe(method(supportsVertexAmplificationCount:))]
-        #[unsafe(method_family = none)]
-        fn supports_vertex_amplification_count(
+        /// Creates a variable rasterization rate map with the given descriptor.
+        ///
+        /// Returns `None` if the device does not support the combination of parameters in
+        /// `descriptor`; this is always the case when
+        /// [`supports_rasterization_rate_map_with_layer_count`](MTLDevice::supports_rasterization_rate_map_with_layer_count)
+        /// returns `false` for the descriptor's layer count, or when its screen size describes an
+        /// empty region.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
+        #[unsafe(method(newRasterizationRateMapWithDescriptor:))]
+        #[unsafe(method_family = new)]
+        fn new_rasterization_rate_map_with_descriptor(
             &self,
-            count: usize,
-        ) -> bool;
+            descriptor: &MTLRasterizationRateMapDescriptor,
+        ) -> Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>;
 
-        /// Tile size for sparse texture with the given type, pixel format, and sample count.
+        /// Creates an indirect command buffer with the given descriptor and command count, or returns
+        /// `None` on failure.
+        ///
+        /// The descriptor encodes the maximum logical stride of each command, and `max_count` is the
+        /// maximum number of commands the buffer can contain. The returned buffer can be safely
+        /// executed without first encoding into it, though that is wasteful.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
+        #[unsafe(method(newIndirectCommandBufferWithDescriptor:maxCommandCount:options:))]
+        #[unsafe(method_family = new)]
+        fn new_indirect_command_buffer_with_descriptor(
+            &self,
+            descriptor: &MTLIndirectCommandBufferDescriptor,
+            max_count: usize,
+            options: MTLResourceOptions,
+        ) -> Option<Retained<ProtocolObject<dyn MTLIndirectCommandBuffer>>>;
+
+        /// A unique identifier shared by all devices in the same peer group, for devices that
+        /// support peer-to-peer transfers.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
+        #[cfg(target_os = "macos")]
+        #[deprecated(note = "not applicable on Apple Silicon")]
+        #[unsafe(method(peerGroupID))]
+        #[unsafe(method_family = none)]
+        fn peer_group_id(&self) -> u64;
+
+        /// The unique index of this device within its peer group, in the range `0..peer_count`.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
+        #[cfg(target_os = "macos")]
+        #[deprecated(note = "not applicable on Apple Silicon")]
+        #[unsafe(method(peerIndex))]
+        #[unsafe(method_family = none)]
+        fn peer_index(&self) -> u32;
+
+        /// The total number of devices in the peer group this device belongs to.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
+        #[cfg(target_os = "macos")]
+        #[deprecated(note = "not applicable on Apple Silicon")]
+        #[unsafe(method(peerCount))]
+        #[unsafe(method_family = none)]
+        fn peer_count(&self) -> u32;
+
+        /// The tile size of a sparse texture with the given type, pixel format, and sample count.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
         #[unsafe(method(sparseTileSizeWithTextureType:pixelFormat:sampleCount:))]
         #[unsafe(method_family = none)]
         fn sparse_tile_size(
@@ -370,15 +492,27 @@ extern_protocol!(
             sample_count: usize,
         ) -> MTLSize;
 
-        /// Number of bytes required to map one sparse texture tile for the given sparse page size.
+        /// The number of bytes required to map one sparse texture tile.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
+        #[unsafe(method(sparseTileSizeInBytes))]
+        #[unsafe(method_family = none)]
+        fn sparse_tile_size_in_bytes(&self) -> usize;
+
+        /// The number of bytes required to map one sparse texture tile for the given sparse page size.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(sparseTileSizeInBytesForSparsePageSize:))]
         #[unsafe(method_family = none)]
-        fn sparse_tile_size_in_bytes_for_sparse_page_size(
+        fn sparse_tile_size_in_bytes_with_page_size(
             &self,
             sparse_page_size: MTLSparsePageSize,
         ) -> usize;
 
-        /// Tile size for a sparse texture for the given type, pixel format, sample count, and sparse page size.
+        /// The tile size of a sparse texture with the given type, pixel format, sample count, and
+        /// sparse page size.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(sparseTileSizeWithTextureType:pixelFormat:sampleCount:sparsePageSize:))]
         #[unsafe(method_family = none)]
         fn sparse_tile_size_with_page_size(
@@ -389,40 +523,74 @@ extern_protocol!(
             sparse_page_size: MTLSparsePageSize,
         ) -> MTLSize;
 
-        /// Byte size of a texture when sub-allocated from a heap.
-        #[unsafe(method(heapTextureSizeAndAlignWithDescriptor:))]
+        /// The maximum length of a buffer, in bytes.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
+        #[unsafe(method(maxBufferLength))]
         #[unsafe(method_family = none)]
-        fn heap_texture_size_and_align(
-            &self,
-            descriptor: &MTLTextureDescriptor,
-        ) -> MTLSizeAndAlign;
+        fn max_buffer_length(&self) -> usize;
 
-        /// Byte size of a buffer when sub-allocated from a heap.
-        #[unsafe(method(heapBufferSizeAndAlignWithLength:options:))]
+        /// Creates an argument encoder for a buffer binding from shader reflection.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
+        #[unsafe(method(newArgumentEncoderWithBufferBinding:))]
+        #[unsafe(method_family = new)]
+        fn new_argument_encoder_with_buffer_binding(
+            &self,
+            buffer_binding: &ProtocolObject<dyn MTLBufferBinding>,
+        ) -> Retained<ProtocolObject<dyn MTLArgumentEncoder>>;
+
+        /// Whether the device supports counter sampling at the given sampling point.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
+        #[unsafe(method(supportsCounterSampling:))]
         #[unsafe(method_family = none)]
-        fn heap_buffer_size_and_align(
+        fn supports_counter_sampling(
             &self,
-            length: usize,
-            options: MTLResourceOptions,
-        ) -> MTLSizeAndAlign;
+            sampling_point: MTLCounterSamplingPoint,
+        ) -> bool;
 
-        /// Byte size of an acceleration structure when sub-allocated from a heap.
-        #[unsafe(method(heapAccelerationStructureSizeAndAlignWithSize:))]
+        /// Whether the device supports vertex amplification with the given amplification count.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
+        #[unsafe(method(supportsVertexAmplificationCount:))]
         #[unsafe(method_family = none)]
-        fn heap_acceleration_structure_size_and_align_with_size(
+        fn supports_vertex_amplification_count(
             &self,
-            size: usize,
-        ) -> MTLSizeAndAlign;
+            count: usize,
+        ) -> bool;
 
-        /// Byte size of an acceleration structure when sub-allocated from a heap, computed from a descriptor.
-        #[unsafe(method(heapAccelerationStructureSizeAndAlignWithDescriptor:))]
+        /// Whether the device supports creating and using dynamic libraries in a compute pipeline.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
+        #[unsafe(method(supportsDynamicLibraries))]
         #[unsafe(method_family = none)]
-        fn heap_acceleration_structure_size_and_align_with_descriptor(
-            &self,
-            descriptor: &MTLAccelerationStructureDescriptor,
-        ) -> MTLSizeAndAlign;
+        fn supports_dynamic_libraries(&self) -> bool;
 
-        /// Returns the memory sizes required for an acceleration structure built from the given descriptor.
+        /// Whether the device supports creating and using dynamic libraries in render pipeline stages.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+
+        #[unsafe(method(supportsRenderDynamicLibraries))]
+        #[unsafe(method_family = none)]
+        fn supports_render_dynamic_libraries(&self) -> bool;
+
+        /// Whether the device supports placement sparse resources.
+        ///
+        /// Availability: macOS 26.4+, iOS 26.4+
+        #[unsafe(method(supportsPlacementSparse))]
+        #[unsafe(method_family = none)]
+        fn supports_placement_sparse(&self) -> bool;
+
+        /// Whether the device supports ray tracing from compute pipelines.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supportsRaytracing))]
+        #[unsafe(method_family = none)]
+        fn supports_raytracing(&self) -> bool;
+
+        /// The memory sizes required to build an acceleration structure from the given descriptor.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(accelerationStructureSizesWithDescriptor:))]
         #[unsafe(method_family = none)]
         fn acceleration_structure_sizes_with_descriptor(
@@ -430,128 +598,237 @@ extern_protocol!(
             descriptor: &MTLAccelerationStructureDescriptor,
         ) -> MTLAccelerationStructureSizes;
 
-        /// Creates a `MTLCommandQueue` configured by a descriptor.
+        /// Creates an acceleration structure with `size` bytes of storage, or returns `None` on
+        /// failure.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(newAccelerationStructureWithSize:))]
+        #[unsafe(method_family = new)]
+        fn new_acceleration_structure_with_size(
+            &self,
+            size: usize,
+        ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>>;
+
+        /// Creates an acceleration structure sized for the given descriptor, or returns `None` on
+        /// failure.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(newAccelerationStructureWithDescriptor:))]
+        #[unsafe(method_family = new)]
+        fn new_acceleration_structure_with_descriptor(
+            &self,
+            descriptor: &MTLAccelerationStructureDescriptor,
+        ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>>;
+
+        /// The byte size and alignment of an acceleration structure sub-allocated from a heap.
+        ///
+        /// Use it to help determine the required heap size.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
+        #[unsafe(method(heapAccelerationStructureSizeAndAlignWithSize:))]
+        #[unsafe(method_family = none)]
+        fn heap_acceleration_structure_size_and_align(
+            &self,
+            size: usize,
+        ) -> MTLSizeAndAlign;
+
+        /// The byte size and alignment of an acceleration structure sub-allocated from a heap,
+        /// computed from the descriptor.
+        ///
+        /// Use it to help determine the required heap size.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
+        #[unsafe(method(heapAccelerationStructureSizeAndAlignWithDescriptor:))]
+        #[unsafe(method_family = none)]
+        fn heap_acceleration_structure_size_and_align_with_descriptor(
+            &self,
+            descriptor: &MTLAccelerationStructureDescriptor,
+        ) -> MTLSizeAndAlign;
+
+        /// Whether the device supports function pointers from compute pipelines.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supportsFunctionPointers))]
+        #[unsafe(method_family = none)]
+        fn supports_function_pointers(&self) -> bool;
+
+        /// Whether the device supports function pointers from render pipeline stages.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
+        #[unsafe(method(supportsFunctionPointersFromRender))]
+        #[unsafe(method_family = none)]
+        fn supports_function_pointers_from_render(&self) -> bool;
+
+        /// Whether the device supports ray tracing from render pipeline stages.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
+        #[unsafe(method(supportsRaytracingFromRender))]
+        #[unsafe(method_family = none)]
+        fn supports_raytracing_from_render(&self) -> bool;
+
+        /// Whether the device supports ray tracing primitive motion blur.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+        #[unsafe(method(supportsPrimitiveMotionBlur))]
+        #[unsafe(method_family = none)]
+        fn supports_primitive_motion_blur(&self) -> bool;
+
+        /// Whether this device may use additional CPU threads, scaled to the host machine, for
+        /// compilation tasks. Defaults to `false`.
+        ///
+        /// [`maximum_concurrent_compilation_task_count`](MTLDevice::maximum_concurrent_compilation_task_count)
+        /// reports how many concurrent CPU threads the device currently uses.
+        ///
+        /// Availability: macOS 13.3+; unavailable on iOS
+        #[cfg(target_os = "macos")]
+        #[unsafe(method(shouldMaximizeConcurrentCompilation))]
+        #[unsafe(method_family = none)]
+        fn should_maximize_concurrent_compilation(&self) -> bool;
+
+        /// Sets [`should_maximize_concurrent_compilation`](MTLDevice::should_maximize_concurrent_compilation).
+        ///
+        /// Availability: macOS 13.3+; unavailable on iOS
+        #[cfg(target_os = "macos")]
+        #[unsafe(method(setShouldMaximizeConcurrentCompilation:))]
+        #[unsafe(method_family = none)]
+        fn set_should_maximize_concurrent_compilation(
+            &self,
+            value: bool,
+        );
+
+        /// The maximum number of concurrently executing compilation tasks.
+        ///
+        /// The value depends on
+        /// [`should_maximize_concurrent_compilation`](MTLDevice::should_maximize_concurrent_compilation).
+        ///
+        /// Availability: macOS 13.3+, iOS 26.0+
+        #[unsafe(method(maximumConcurrentCompilationTaskCount))]
+        #[unsafe(method_family = none)]
+        fn maximum_concurrent_compilation_task_count(&self) -> usize;
+
+        /// Creates a command queue configured by a descriptor, or returns `None` on failure.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(newCommandQueueWithDescriptor:))]
         #[unsafe(method_family = new)]
         fn new_command_queue_with_descriptor(
             &self,
             descriptor: &MTLCommandQueueDescriptor,
         ) -> Option<Retained<ProtocolObject<dyn MTLCommandQueue>>>;
-
-        /// Creates a new texture that can be shared across process boundaries.
-        #[unsafe(method(newSharedTextureWithDescriptor:))]
-        #[unsafe(method_family = new)]
-        fn new_shared_texture_with_descriptor(
-            &self,
-            descriptor: &MTLTextureDescriptor,
-        ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
-
-        /// Recreates a shared texture from a previously created shared texture handle.
-        #[unsafe(method(newSharedTextureWithHandle:))]
-        #[unsafe(method_family = new)]
-        fn new_shared_texture_with_handle(
-            &self,
-            shared_handle: &MTLSharedTextureHandle,
-        ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
-
-        /// Creates a new variable rasterization rate map with the given descriptor.
-        #[unsafe(method(newRasterizationRateMapWithDescriptor:))]
-        #[unsafe(method_family = new)]
-        fn new_rasterization_rate_map_with_descriptor(
-            &self,
-            descriptor: &MTLRasterizationRateMapDescriptor,
-        ) -> Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>;
-
-        /// Creates a new indirect command buffer.
-        #[unsafe(method(newIndirectCommandBufferWithDescriptor:maxCommandCount:options:))]
-        #[unsafe(method_family = new)]
-        fn new_indirect_command_buffer_with_descriptor(
-            &self,
-            descriptor: &MTLIndirectCommandBufferDescriptor,
-            max_count: usize,
-            options: MTLResourceOptions,
-        ) -> Option<Retained<ProtocolObject<dyn MTLIndirectCommandBuffer>>>;
-
-        /// Creates an argument encoder for a buffer binding from shader reflection.
-        #[unsafe(method(newArgumentEncoderWithBufferBinding:))]
-        #[unsafe(method_family = new)]
-        fn new_argument_encoder_with_buffer_binding(
-            &self,
-            buffer_binding: &ProtocolObject<dyn MTLBufferBinding>,
-        ) -> Retained<ProtocolObject<dyn MTLArgumentEncoder>>;
     }
 );
 
+/// [`MTLDevice`] methods implemented with hand-written message sends.
+///
+/// It holds the methods that convert Foundation types, report errors as [`MetalError`], take
+/// closures, or return out-parameters, plus plain message sends for many creation and query
+/// methods.
 pub trait MTLDeviceExt: MTLDevice + Message {
-    // -- Properties (header order) --
-
+    /// The full name of the vendor device.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn name(&self) -> String;
-    fn raster_order_groups_supported(&self) -> bool;
-    fn max_threadgroup_memory_length(&self) -> usize;
-    fn max_buffer_length(&self) -> usize;
+
+    /// The counter sets the device exposes, or `None` if it exposes none.
+    ///
+    /// Availability: macOS 10.15+, iOS 14.0+
     fn counter_sets(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLCounterSet>>]>>;
 
-    // -- Methods (header order) --
-
-    /// Allocates a counter sample buffer.
-    fn new_counter_sample_buffer_with_descriptor(
-        &self,
-        descriptor: &MTLCounterSampleBufferDescriptor,
-    ) -> Result<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>, MetalError>;
-
+    /// Creates a log state.
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the log state.
     fn new_log_state_with_descriptor(
         &self,
         descriptor: &MTLLogStateDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLLogState>>, MetalError>;
+
+    /// Creates a command queue, or returns `None` on failure.
+    ///
+    /// The queue allows up to 64 non-completed command buffers.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_command_queue(&self) -> Option<Retained<ProtocolObject<dyn MTLCommandQueue>>>;
+
+    /// Creates a command queue with an upper bound on non-completed command buffers, or returns
+    /// `None` on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_command_queue_with_max_command_buffer_count(
         &self,
         max_count: usize,
     ) -> Option<Retained<ProtocolObject<dyn MTLCommandQueue>>>;
+
+    /// Creates a heap with the given descriptor, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.13+, iOS 10.0+
     fn new_heap_with_descriptor(
         &self,
         descriptor: &MTLHeapDescriptor,
     ) -> Option<Retained<ProtocolObject<dyn MTLHeap>>>;
+
+    /// Creates a buffer by allocating new memory, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_buffer(
         &self,
         length: usize,
         options: MTLResourceOptions,
     ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
+
+    /// Creates a buffer by allocating new memory and copying `data` into it, or returns `None` on
+    /// failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_buffer_with_data(
         &self,
         data: &[u8],
         options: MTLResourceOptions,
     ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
-    /// Creates a buffer over caller-managed memory without copying it.
+
+    /// Creates a buffer that wraps an existing part of the address space without copying it, or
+    /// returns `None` on failure.
     ///
-    /// `ptr` must address at least `length` initialized bytes that satisfy
-    /// Metal's alignment and resource-option requirements. The allocation
-    /// must remain valid and at a stable address until the returned buffer is
-    /// destroyed. While Metal may access the buffer, all access to the same
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must be page-aligned and address at least `length` initialized bytes, and `length` must
+    /// be a multiple of the page size. The allocation must remain valid and at a stable address until
+    /// the returned buffer is destroyed. While Metal may access the buffer, all access to the same
     /// memory must obey Rust's aliasing and synchronization rules.
-    fn new_buffer_with_bytes_no_copy(
+    unsafe fn new_buffer_with_bytes_no_copy(
         &self,
         ptr: NonNull<c_void>,
         length: usize,
         options: MTLResourceOptions,
     ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
-    /// Creates a no-copy buffer and runs `deallocator` when Metal releases the
-    /// backing allocation.
+
+    /// Creates a buffer that wraps an existing part of the address space without copying it, and
+    /// runs `deallocator` when Metal releases that memory; returns `None` on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must be page-aligned and address at least `length` initialized bytes, and `length` must
+    /// be a multiple of the page size. The allocation must remain valid at a stable address until
+    /// `deallocator` runs, and all access while Metal may use it must obey Rust's aliasing and
+    /// synchronization rules. `deallocator` must correctly release that exact allocation and must
+    /// not unwind.
+    ///
+    /// # Thread safety
     ///
     /// [Apple's deallocator declaration](https://developer.apple.com/documentation/metal/mtldevice/makebuffer(bytesnocopy:length:options:deallocator:)) includes:
     ///
     /// > `deallocator: (@Sendable (UnsafeMutableRawPointer, Int) -> Void)?`
     ///
-    /// Its captured state must be safe to transfer to and share with Metal's
-    /// callback thread, hence the `Send + Sync` bounds.
-    ///
-    /// `ptr` must address at least `length` initialized bytes that satisfy
-    /// Metal's alignment and resource-option requirements. The allocation
-    /// must remain valid at a stable address until `deallocator` runs, and all
-    /// access while Metal may use it must obey Rust's aliasing and
-    /// synchronization rules. `deallocator` must correctly release that exact
-    /// allocation and must not unwind.
-    fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
+    /// Its captured state must be safe to transfer to and share with Metal's callback thread, hence
+    /// the `Send + Sync` bounds.
+    unsafe fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
         &self,
         ptr: NonNull<c_void>,
         length: usize,
@@ -561,56 +838,152 @@ pub trait MTLDeviceExt: MTLDevice + Message {
     where
         Self: Sized,
         F: Fn(*mut c_void, usize) + Send + Sync + 'static;
+
+    /// Allocates a texture with privately owned storage, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_texture_with_descriptor(
         &self,
         descriptor: &MTLTextureDescriptor,
     ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
+
+    /// Creates a texture that uses `plane` of `iosurface` as its storage, or returns `None` on
+    /// failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 11.0+
     fn new_texture_with_descriptor_iosurface(
         &self,
         descriptor: &MTLTextureDescriptor,
         iosurface: &IOSurfaceRef,
         plane: usize,
     ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
+
+    /// Creates a sampler, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_sampler_state_with_descriptor(
         &self,
         descriptor: &MTLSamplerDescriptor,
     ) -> Option<Retained<ProtocolObject<dyn MTLSamplerState>>>;
+
+    /// Returns the default library for the main bundle, or `None` on failure.
+    ///
+    /// Use [`new_default_library_with_bundle_path`](MTLDeviceExt::new_default_library_with_bundle_path)
+    /// to get the error on failure.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_default_library(&self) -> Option<Retained<ProtocolObject<dyn MTLLibrary>>>;
+
+    /// Returns the default library for the bundle at `path`.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` does not identify a bundle, or the error Metal reports when it
+    /// cannot load the library.
     fn new_default_library_with_bundle_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Loads a library from a metallib file.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+; deprecated in macOS 13.0, iOS 16.0
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` is not valid UTF-8, or the error Metal reports when it cannot
+    /// load the library.
     #[deprecated(note = "use new_library_with_path")]
     fn new_library_with_file(
         &self,
-        path: &str,
+        path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Loads a library from the metallib file at `path`.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when it cannot load the library.
     fn new_library_with_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Loads a library from the contents of a metallib file already loaded into memory.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot open the metallib data.
     fn new_library_with_data(
         &self,
         data: &[u8],
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Compiles a library from source.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_library_with_source(
         &self,
         source: &str,
         options: Option<&MTLCompileOptions>,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Generates a library from the graphs in the descriptor.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot generate the library.
     fn new_library_with_stitched_descriptor(
         &self,
         descriptor: &MTLStitchedLibraryDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError>;
+
+    /// Creates and compiles a render pipeline state synchronously.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_render_pipeline_state_with_descriptor(
         &self,
         descriptor: &MTLRenderPipelineDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLRenderPipelineState>>, MetalError>;
+
+    /// Creates and compiles a compute pipeline state for `function` synchronously.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_compute_pipeline_state_with_function(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
     ) -> Result<Retained<ProtocolObject<dyn MTLComputePipelineState>>, MetalError>;
-    fn new_compute_pipeline_state_with_descriptor(
+
+    /// Creates and compiles a compute pipeline state synchronously and returns reflection
+    /// information, which is `None` when Metal provides none.
+    ///
+    /// Availability: macOS 10.11+, iOS 9.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
+    fn new_compute_pipeline_state_with_descriptor_options(
         &self,
         descriptor: &MTLComputePipelineDescriptor,
         options: MTLPipelineOption,
@@ -618,148 +991,451 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         (Retained<ProtocolObject<dyn MTLComputePipelineState>>, Option<Retained<MTLComputePipelineReflection>>),
         MetalError,
     >;
+
+    /// Creates a fence, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.13+, iOS 10.0+
     fn new_fence(&self) -> Option<Retained<ProtocolObject<dyn MTLFence>>>;
-    #[allow(deprecated)]
+
+    /// Whether the device supports the given feature set.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+, tvOS 9.0+; deprecated in macOS 13.0, iOS 16.0, tvOS 16.0
+    #[expect(deprecated, reason = "takes the deprecated MTLFeatureSet")]
     #[deprecated(note = "use supports_family")]
     fn supports_feature_set(
         &self,
         feature_set: MTLFeatureSet,
     ) -> bool;
+
+    /// Creates an argument encoder for argument descriptors that it encodes sequentially, or returns
+    /// `None` on failure.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
     fn new_argument_encoder_with_arguments(
         &self,
         arguments: &[&MTLArgumentDescriptor],
     ) -> Option<Retained<ProtocolObject<dyn MTLArgumentEncoder>>>;
+
+    /// Creates a single-device, non-shareable event, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     fn new_event(&self) -> Option<Retained<ProtocolObject<dyn MTLEvent>>>;
+
+    /// Creates a shareable multi-device event, or returns `None` on failure.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     fn new_shared_event(&self) -> Option<Retained<ProtocolObject<dyn MTLSharedEvent>>>;
+
+    /// Creates a shareable multi-device event from an existing shared event handle, or returns
+    /// `None` on failure.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     fn new_shared_event_with_handle(
         &self,
         handle: &MTLSharedEventHandle,
     ) -> Option<Retained<ProtocolObject<dyn MTLSharedEvent>>>;
+
+    /// Creates a binary archive configured by the descriptor.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the archive.
     fn new_binary_archive_with_descriptor(
         &self,
         descriptor: &MTLBinaryArchiveDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLBinaryArchive>>, MetalError>;
+
+    /// Creates an I/O command queue.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the queue.
     fn new_io_command_queue_with_descriptor(
         &self,
         descriptor: &MTLIOCommandQueueDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLIOCommandQueue>>, MetalError>;
+
+    /// Creates a dynamic library by compiling the code in `library`.
+    ///
+    /// `library` must have the [`MTLLibraryType::DYNAMIC`](crate::MTLLibraryType::DYNAMIC) type.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_dynamic_library(
         &self,
         library: &ProtocolObject<dyn MTLLibrary>,
     ) -> Result<Retained<ProtocolObject<dyn MTLDynamicLibrary>>, MetalError>;
+
+    /// Creates a dynamic library by loading compiled code from the file at `path`.
+    ///
+    /// If the file contains no compiled code for this device, Metal attempts to compile it as
+    /// [`new_dynamic_library`](MTLDeviceExt::new_dynamic_library) does.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
     fn new_dynamic_library_with_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLDynamicLibrary>>, MetalError>;
-    fn new_acceleration_structure_with_size(
-        &self,
-        size: usize,
-    ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>>;
-    fn new_acceleration_structure_with_descriptor(
-        &self,
-        descriptor: &MTLAccelerationStructureDescriptor,
-    ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>>;
+
+    /// Creates a residency set.
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the residency set.
     fn new_residency_set_with_descriptor(
         &self,
         descriptor: &MTLResidencySetDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLResidencySet>>, MetalError>;
-    fn tensor_size_and_align_with_descriptor(
+
+    /// The size and alignment required to hold the data plane of a tensor created with
+    /// `descriptor` in a buffer.
+    ///
+    /// `descriptor` must not configure any auxiliary planes.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    fn tensor_size_and_align(
         &self,
         descriptor: &MTLTensorDescriptor,
     ) -> MTLSizeAndAlign;
+
+    /// Creates a tensor with the given descriptor.
+    ///
+    /// Metal validates the constraints documented on [`MTLTensorDescriptor`].
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error describing the validation failure.
     fn new_tensor_with_descriptor(
         &self,
         descriptor: &MTLTensorDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLTensor>>, MetalError>;
+
+    /// Creates a tensor with the given descriptor and per-plane buffer backing storage.
+    ///
+    /// Metal validates the constraints documented on [`MTLTensorDescriptor`] and
+    /// [`MTLTensorBufferAttachments`], and additionally requires every plane that `descriptor`
+    /// configures (the data plane and all auxiliary planes) to have an entry in `attachments`.
+    ///
+    /// Availability: macOS 27.0+, iOS 27.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error describing the validation failure.
     fn new_tensor_with_descriptor_attachments(
         &self,
         descriptor: &MTLTensorDescriptor,
         attachments: &MTLTensorBufferAttachments,
     ) -> Result<Retained<ProtocolObject<dyn MTLTensor>>, MetalError>;
+
+    /// Returns the handle for a function that you can add to a function table, or `None` on
+    /// failure.
+    ///
+    /// The Metal compiler must have created `function` with both
+    /// [`MTLFunctionOptions::CompileToBinary`](crate::MTLFunctionOptions::CompileToBinary) and
+    /// [`MTLFunctionOptions::PipelineIndependent`](crate::MTLFunctionOptions::PipelineIndependent).
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn function_handle_with_function(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
     ) -> Option<Retained<ProtocolObject<dyn MTLFunctionHandle>>>;
+
+    /// Creates a command allocator, or returns `None` on failure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn new_command_allocator(&self) -> Option<Retained<ProtocolObject<dyn crate::MTL4CommandAllocator>>>;
+
+    /// Creates a command allocator configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_command_allocator_with_descriptor(
         &self,
         descriptor: &MTL4CommandAllocatorDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn crate::MTL4CommandAllocator>>, MetalError>;
+
+    /// Creates an [`MTL4CommandQueue`](crate::MTL4CommandQueue), or returns `None` on failure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn new_mtl4_command_queue(&self) -> Option<Retained<ProtocolObject<dyn crate::MTL4CommandQueue>>>;
+
+    /// Creates an [`MTL4CommandQueue`](crate::MTL4CommandQueue) configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_mtl4_command_queue_with_descriptor(
         &self,
         descriptor: &MTL4CommandQueueDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn crate::MTL4CommandQueue>>, MetalError>;
+
+    /// Creates an [`MTL4CommandBuffer`](crate::MTL4CommandBuffer), or returns `None` on failure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn new_mtl4_command_buffer(&self) -> Option<Retained<ProtocolObject<dyn crate::MTL4CommandBuffer>>>;
+
+    /// Creates an argument table configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_argument_table_with_descriptor(
         &self,
         descriptor: &MTL4ArgumentTableDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTL4ArgumentTable>>, MetalError>;
+
+    /// Creates a texture view pool configured by the resource view pool descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_texture_view_pool_with_descriptor(
         &self,
         descriptor: &MTLResourceViewPoolDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTLTextureViewPool>>, MetalError>;
+
+    /// Creates a compiler configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_compiler_with_descriptor(
         &self,
         descriptor: &MTL4CompilerDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn crate::MTL4Compiler>>, MetalError>;
+
+    /// Creates an archive from the data at `path`.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
     fn new_archive_with_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTL4Archive>>, MetalError>;
+
+    /// Creates a pipeline data set serializer configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn new_pipeline_data_set_serializer_with_descriptor(
         &self,
         descriptor: &MTL4PipelineDataSetSerializerDescriptor,
     ) -> Retained<ProtocolObject<dyn MTL4PipelineDataSetSerializer>>;
-    fn new_buffer_with_length_options_placement_sparse_page_size(
+
+    /// Creates a placement sparse buffer of `length` bytes, or returns `None` on failure.
+    ///
+    /// You assign memory to placement sparse buffers with a heap of type
+    /// [`MTLHeapType::PLACEMENT`](crate::MTLHeapType::PLACEMENT).
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    fn new_buffer_with_placement_sparse_page_size(
         &self,
         length: usize,
         options: MTLResourceOptions,
         placement_sparse_page_size: MTLSparsePageSize,
     ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
+
+    /// Creates a counter heap configured by the descriptor.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when creation fails.
     fn new_counter_heap_with_descriptor(
         &self,
         descriptor: &MTL4CounterHeapDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTL4CounterHeap>>, MetalError>;
+
+    /// The size, in bytes, of each entry of a counter heap of `counter_heap_type` once resolved
+    /// into a usable format.
+    ///
+    /// To use a counter heap's data, you resolve it on the CPU or GPU timeline. Resolving on the
+    /// GPU timeline writes entries of this size into a buffer.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn size_of_counter_heap_entry(
         &self,
         counter_heap_type: MTL4CounterHeapType,
     ) -> usize;
+
+    /// The frequency of the GPU timestamp, in ticks per second.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn query_timestamp_frequency(&self) -> u64;
+
+    /// Returns the handle for a binary function from a pipeline state, or `None` on failure.
+    ///
+    /// The Metal compiler must have created `function` with
+    /// [`MTL4BinaryFunctionOptions::PipelineIndependent`](crate::MTL4BinaryFunctionOptions::PipelineIndependent).
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn function_handle_with_binary_function(
         &self,
         function: &ProtocolObject<dyn MTL4BinaryFunction>,
     ) -> Option<Retained<ProtocolObject<dyn MTLFunctionHandle>>>;
+
+    /// Allocates a counter sample buffer.
+    ///
+    /// Availability: macOS 10.15+, iOS 14.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports on failure, such as when the counters cannot all be
+    /// collected simultaneously.
+    fn new_counter_sample_buffer_with_descriptor(
+        &self,
+        descriptor: &MTLCounterSampleBufferDescriptor,
+    ) -> Result<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>, MetalError>;
+
+    /// Samples the CPU and GPU timestamps as closely together as possible and returns them as
+    /// `(cpu_timestamp, gpu_timestamp)`.
+    ///
+    /// Availability: macOS 10.15+, iOS 14.0+
+    fn sample_timestamps(&self) -> (MTLTimestamp, MTLTimestamp);
+
+    /// The default sample positions for `sample_count`.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
+    ///
+    /// # Panics
+    ///
+    /// Panics if the device does not support `sample_count`, as reported by
+    /// [`MTLDevice::supports_texture_sample_count`].
     fn default_sample_positions(
         &self,
         sample_count: usize,
     ) -> Box<[MTLSamplePosition]>;
-    fn get_default_sample_positions(
-        &self,
-        positions: &mut [MTLSamplePosition],
-    );
+
+    /// Converts regions in pixels to regions in sparse tiles using the given alignment mode.
+    ///
+    /// Get `tile_size` from [`MTLDevice::sparse_tile_size`]. Returns one tile region per pixel
+    /// region, or `None` if the device does not implement this optional method.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
     fn convert_sparse_pixel_regions_to_tile_regions(
         &self,
         pixel_regions: &[MTLRegion],
-        tile_regions: &mut [MTLRegion],
         tile_size: MTLSize,
         alignment_mode: MTLSparseTextureRegionAlignmentMode,
-    );
+    ) -> Option<Box<[MTLRegion]>>;
+
+    /// Converts regions in sparse tiles to regions in pixels.
+    ///
+    /// Get `tile_size` from [`MTLDevice::sparse_tile_size`]. Returns one pixel region per tile
+    /// region, or `None` if the device does not implement this optional method.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
     fn convert_sparse_tile_regions_to_pixel_regions(
         &self,
         tile_regions: &[MTLRegion],
-        pixel_regions: &mut [MTLRegion],
         tile_size: MTLSize,
-    );
-    fn new_io_file_handle_with_url(
+    ) -> Option<Box<[MTLRegion]>>;
+
+    /// Creates a handle to the raw file at `path`.
+    ///
+    /// I/O command buffer load commands can use the handle to source data for resources.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+; deprecated in macOS 14.0, iOS 17.0
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
+    #[deprecated(note = "use new_io_file_handle_with_path")]
+    fn new_io_handle_with_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError>;
-    fn new_io_file_handle_with_url_compression_method(
+
+    /// Creates a handle to the compressed file at `path`, which was created with an I/O compression
+    /// context.
+    ///
+    /// I/O command buffer load commands can use the handle to source data for resources.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+; deprecated in macOS 14.0, iOS 17.0
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
+    #[deprecated(note = "use new_io_file_handle_with_path_compression_method")]
+    fn new_io_handle_with_path_compression_method(
         &self,
         path: &Path,
         compression_method: MTLIOCompressionMethod,
     ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError>;
+
+    /// Creates a handle to the raw file at `path`.
+    ///
+    /// I/O command buffer load commands can use the handle to source data for resources.
+    ///
+    /// Availability: macOS 14.0+, iOS 17.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
+    fn new_io_file_handle_with_path(
+        &self,
+        path: &Path,
+    ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError>;
+
+    /// Creates a handle to the compressed file at `path`, which was created with an I/O compression
+    /// context.
+    ///
+    /// I/O command buffer load commands can use the handle to source data for resources.
+    ///
+    /// Availability: macOS 14.0+, iOS 17.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL, or the error Metal reports
+    /// when creation fails.
+    fn new_io_file_handle_with_path_compression_method(
+        &self,
+        path: &Path,
+        compression_method: MTLIOCompressionMethod,
+    ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError>;
+
+    /// Creates and compiles a render pipeline state synchronously and returns reflection
+    /// information, which is `None` when Metal provides none.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_render_pipeline_state_with_descriptor_options(
         &self,
         descriptor: &MTLRenderPipelineDescriptor,
@@ -768,6 +1444,15 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         (Retained<ProtocolObject<dyn MTLRenderPipelineState>>, Option<Retained<MTLRenderPipelineReflection>>),
         MetalError,
     >;
+
+    /// Creates and compiles a render pipeline state from a mesh render pipeline descriptor
+    /// synchronously and returns reflection information, which is `None` when Metal provides none.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_render_pipeline_state_with_mesh_descriptor_options(
         &self,
         descriptor: &MTLMeshRenderPipelineDescriptor,
@@ -776,6 +1461,15 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         (Retained<ProtocolObject<dyn MTLRenderPipelineState>>, Option<Retained<MTLRenderPipelineReflection>>),
         MetalError,
     >;
+
+    /// Creates and compiles a compute pipeline state for `function` synchronously and returns
+    /// reflection information, which is `None` when Metal provides none.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
     fn new_compute_pipeline_state_with_function_options(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
@@ -784,7 +1478,16 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         (Retained<ProtocolObject<dyn MTLComputePipelineState>>, Option<Retained<MTLComputePipelineReflection>>),
         MetalError,
     >;
-    fn new_render_pipeline_state_with_tile_descriptor(
+
+    /// Creates and compiles a render pipeline state from a tile render pipeline descriptor
+    /// synchronously and returns reflection information, which is `None` when Metal provides none.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when compilation fails.
+    fn new_render_pipeline_state_with_tile_descriptor_options(
         &self,
         descriptor: &MTLTileRenderPipelineDescriptor,
         options: MTLPipelineOption,
@@ -792,77 +1495,104 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         (Retained<ProtocolObject<dyn MTLRenderPipelineState>>, Option<Retained<MTLRenderPipelineReflection>>),
         MetalError,
     >;
+
+    /// Creates and compiles a render pipeline state asynchronously.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_render_pipeline_state_with_descriptor_completion_handler(
         &self,
         descriptor: &MTLRenderPipelineDescriptor,
         completion_handler: MTLNewRenderPipelineStateCompletionHandler,
     );
+
+    /// Creates and compiles a render pipeline state asynchronously and delivers reflection
+    /// information.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_render_pipeline_state_with_descriptor_options_completion_handler(
         &self,
         descriptor: &MTLRenderPipelineDescriptor,
         options: MTLPipelineOption,
         completion_handler: MTLNewRenderPipelineStateWithReflectionCompletionHandler,
     );
+
+    /// Creates and compiles a render pipeline state from a tile render pipeline descriptor
+    /// asynchronously.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
     fn new_render_pipeline_state_with_tile_descriptor_options_completion_handler(
         &self,
         descriptor: &MTLTileRenderPipelineDescriptor,
         options: MTLPipelineOption,
         completion_handler: MTLNewRenderPipelineStateWithReflectionCompletionHandler,
     );
+
+    /// Creates and compiles a render pipeline state from a mesh render pipeline descriptor
+    /// asynchronously.
+    ///
+    /// Availability: macOS 13.0+, iOS 16.0+
     fn new_render_pipeline_state_with_mesh_descriptor_options_completion_handler(
         &self,
         descriptor: &MTLMeshRenderPipelineDescriptor,
         options: MTLPipelineOption,
         completion_handler: MTLNewRenderPipelineStateWithReflectionCompletionHandler,
     );
+
+    /// Compiles a library from source asynchronously.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_library_with_source_completion_handler(
         &self,
         source: &str,
         options: Option<&MTLCompileOptions>,
-        completion_handler: NewLibraryCompletionHandler,
+        completion_handler: MTLNewLibraryCompletionHandler,
     );
+
+    /// Generates a library from the graphs in the descriptor asynchronously.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     fn new_library_with_stitched_descriptor_completion_handler(
         &self,
         descriptor: &MTLStitchedLibraryDescriptor,
-        completion_handler: NewLibraryCompletionHandler,
+        completion_handler: MTLNewLibraryCompletionHandler,
     );
+
+    /// Creates and compiles a compute pipeline state for `function` asynchronously.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_compute_pipeline_state_with_function_completion_handler(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
-        completion_handler: NewComputePipelineStateCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateCompletionHandler,
     );
+
+    /// Creates and compiles a compute pipeline state for `function` asynchronously and delivers
+    /// reflection information.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     fn new_compute_pipeline_state_with_function_options_completion_handler(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
         options: MTLPipelineOption,
-        completion_handler: NewComputePipelineStateWithReflectionCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateWithReflectionCompletionHandler,
     );
+
+    /// Creates and compiles a compute pipeline state asynchronously and delivers reflection
+    /// information.
+    ///
+    /// Availability: macOS 10.11+, iOS 9.0+
     fn new_compute_pipeline_state_with_descriptor_options_completion_handler(
         &self,
         descriptor: &MTLComputePipelineDescriptor,
         options: MTLPipelineOption,
-        completion_handler: NewComputePipelineStateWithReflectionCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateWithReflectionCompletionHandler,
     );
 }
 
 impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
-    // -- Properties --
-
     fn name(&self) -> String {
         let ns: Retained<NSString> = unsafe { msg_send![self, name] };
         ns.to_string()
-    }
-
-    fn raster_order_groups_supported(&self) -> bool {
-        unsafe { msg_send![self, areRasterOrderGroupsSupported] }
-    }
-
-    fn max_threadgroup_memory_length(&self) -> usize {
-        unsafe { msg_send![self, maxThreadgroupMemoryLength] }
-    }
-
-    fn max_buffer_length(&self) -> usize {
-        unsafe { msg_send![self, maxBufferLength] }
     }
 
     fn counter_sets(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLCounterSet>>]>> {
@@ -870,16 +1600,6 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
             unsafe { msg_send![self, counterSets] };
         array.map(|a| a.to_vec().into_boxed_slice())
     }
-
-    fn new_counter_sample_buffer_with_descriptor(
-        &self,
-        descriptor: &MTLCounterSampleBufferDescriptor,
-    ) -> Result<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>, MetalError> {
-        unsafe { msg_send![self, newCounterSampleBufferWithDescriptor: descriptor, error: _] }
-            .map_err(MetalError::from_nserror)
-    }
-
-    // -- Methods --
 
     fn new_log_state_with_descriptor(
         &self,
@@ -929,7 +1649,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         }
     }
 
-    fn new_buffer_with_bytes_no_copy(
+    unsafe fn new_buffer_with_bytes_no_copy(
         &self,
         ptr: NonNull<c_void>,
         length: usize,
@@ -947,7 +1667,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         }
     }
 
-    fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
+    unsafe fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
         &self,
         ptr: NonNull<c_void>,
         length: usize,
@@ -1012,8 +1732,11 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
 
     fn new_library_with_file(
         &self,
-        path: &str,
+        path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLLibrary>>, MetalError> {
+        let path = path
+            .to_str()
+            .ok_or_else(|| MetalError::invalid_input("newLibraryWithFile:error:", "path is not valid UTF-8"))?;
         let path = NSString::from_str(path);
         unsafe { msg_send![self, newLibraryWithFile: &*path, error: _] }.map_err(MetalError::from_nserror)
     }
@@ -1068,7 +1791,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
             .map_err(MetalError::from_nserror)
     }
 
-    fn new_compute_pipeline_state_with_descriptor(
+    fn new_compute_pipeline_state_with_descriptor_options(
         &self,
         descriptor: &MTLComputePipelineDescriptor,
         options: MTLPipelineOption,
@@ -1097,40 +1820,11 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         Ok((pipeline, unsafe { Retained::retain(reflection) }))
     }
 
-    fn new_render_pipeline_state_with_mesh_descriptor_options(
-        &self,
-        descriptor: &MTLMeshRenderPipelineDescriptor,
-        options: MTLPipelineOption,
-    ) -> Result<
-        (Retained<ProtocolObject<dyn MTLRenderPipelineState>>, Option<Retained<MTLRenderPipelineReflection>>),
-        MetalError,
-    > {
-        let mut reflection: *mut MTLRenderPipelineReflection = std::ptr::null_mut();
-        let mut error: *mut NSError = std::ptr::null_mut();
-        let result: Option<Retained<ProtocolObject<dyn MTLRenderPipelineState>>> = unsafe {
-            msg_send![
-                self,
-                newRenderPipelineStateWithMeshDescriptor: descriptor,
-                options: options,
-                reflection: &mut reflection,
-                error: &mut error
-            ]
-        };
-        let pipeline = unsafe {
-            MetalError::result_from_nullable(
-                result,
-                error,
-                "newRenderPipelineStateWithMeshDescriptor:options:reflection:error:",
-            )?
-        };
-        Ok((pipeline, unsafe { Retained::retain(reflection) }))
-    }
-
     fn new_fence(&self) -> Option<Retained<ProtocolObject<dyn MTLFence>>> {
         unsafe { msg_send![self, newFence] }
     }
 
-    #[allow(deprecated)]
+    #[expect(deprecated, reason = "takes the deprecated MTLFeatureSet")]
     fn supports_feature_set(
         &self,
         feature_set: MTLFeatureSet,
@@ -1192,20 +1886,6 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         unsafe { msg_send![self, newDynamicLibraryWithURL: &*url, error: _] }.map_err(MetalError::from_nserror)
     }
 
-    fn new_acceleration_structure_with_size(
-        &self,
-        size: usize,
-    ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>> {
-        unsafe { msg_send![self, newAccelerationStructureWithSize: size] }
-    }
-
-    fn new_acceleration_structure_with_descriptor(
-        &self,
-        descriptor: &MTLAccelerationStructureDescriptor,
-    ) -> Option<Retained<ProtocolObject<dyn MTLAccelerationStructure>>> {
-        unsafe { msg_send![self, newAccelerationStructureWithDescriptor: descriptor] }
-    }
-
     fn new_residency_set_with_descriptor(
         &self,
         descriptor: &MTLResidencySetDescriptor,
@@ -1214,7 +1894,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
             .map_err(MetalError::from_nserror)
     }
 
-    fn tensor_size_and_align_with_descriptor(
+    fn tensor_size_and_align(
         &self,
         descriptor: &MTLTensorDescriptor,
     ) -> MTLSizeAndAlign {
@@ -1310,7 +1990,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         unsafe { msg_send![self, newPipelineDataSetSerializerWithDescriptor: descriptor] }
     }
 
-    fn new_buffer_with_length_options_placement_sparse_page_size(
+    fn new_buffer_with_placement_sparse_page_size(
         &self,
         length: usize,
         options: MTLResourceOptions,
@@ -1351,18 +2031,33 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         unsafe { msg_send![self, functionHandleWithBinaryFunction: function] }
     }
 
+    fn new_counter_sample_buffer_with_descriptor(
+        &self,
+        descriptor: &MTLCounterSampleBufferDescriptor,
+    ) -> Result<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>, MetalError> {
+        unsafe { msg_send![self, newCounterSampleBufferWithDescriptor: descriptor, error: _] }
+            .map_err(MetalError::from_nserror)
+    }
+
+    fn sample_timestamps(&self) -> (MTLTimestamp, MTLTimestamp) {
+        let mut cpu_timestamp: MTLTimestamp = 0;
+        let mut gpu_timestamp: MTLTimestamp = 0;
+        unsafe {
+            let _: () = msg_send![
+                self,
+                sampleTimestamps: &mut cpu_timestamp,
+                gpuTimestamp: &mut gpu_timestamp
+            ];
+        }
+        (cpu_timestamp, gpu_timestamp)
+    }
+
     fn default_sample_positions(
         &self,
         sample_count: usize,
     ) -> Box<[MTLSamplePosition]> {
-        let mut positions: Box<[MTLSamplePosition]> = vec![
-            MTLSamplePosition {
-                x: 0.0,
-                y: 0.0
-            };
-            sample_count
-        ]
-        .into_boxed_slice();
+        assert!(self.supports_texture_sample_count(sample_count), "unsupported sample count {sample_count}");
+        let mut positions = vec![MTLSamplePosition::new(0.0, 0.0); sample_count].into_boxed_slice();
         unsafe {
             let _: () = msg_send![
                 self,
@@ -1373,28 +2068,18 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         positions
     }
 
-    fn get_default_sample_positions(
-        &self,
-        positions: &mut [MTLSamplePosition],
-    ) {
-        let count = positions.len();
-        unsafe {
-            let _: () = msg_send![
-                self,
-                getDefaultSamplePositions: positions.as_mut_ptr(),
-                count: count
-            ];
-        }
-    }
-
     fn convert_sparse_pixel_regions_to_tile_regions(
         &self,
         pixel_regions: &[MTLRegion],
-        tile_regions: &mut [MTLRegion],
         tile_size: MTLSize,
         alignment_mode: MTLSparseTextureRegionAlignmentMode,
-    ) {
-        assert_eq!(pixel_regions.len(), tile_regions.len());
+    ) -> Option<Box<[MTLRegion]>> {
+        if !self
+            .respondsToSelector(sel!(convertSparsePixelRegions:toTileRegions:withTileSize:alignmentMode:numRegions:))
+        {
+            return None;
+        }
+        let mut tile_regions = vec![MTLRegion::new_1d(0, 0); pixel_regions.len()].into_boxed_slice();
         unsafe {
             let _: () = msg_send![
                 self,
@@ -1405,15 +2090,18 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
                 numRegions: pixel_regions.len()
             ];
         }
+        Some(tile_regions)
     }
 
     fn convert_sparse_tile_regions_to_pixel_regions(
         &self,
         tile_regions: &[MTLRegion],
-        pixel_regions: &mut [MTLRegion],
         tile_size: MTLSize,
-    ) {
-        assert_eq!(tile_regions.len(), pixel_regions.len());
+    ) -> Option<Box<[MTLRegion]>> {
+        if !self.respondsToSelector(sel!(convertSparseTileRegions:toPixelRegions:withTileSize:numRegions:)) {
+            return None;
+        }
+        let mut pixel_regions = vec![MTLRegion::new_1d(0, 0); tile_regions.len()].into_boxed_slice();
         unsafe {
             let _: () = msg_send![
                 self,
@@ -1423,9 +2111,28 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
                 numRegions: tile_regions.len()
             ];
         }
+        Some(pixel_regions)
     }
 
-    fn new_io_file_handle_with_url(
+    fn new_io_handle_with_path(
+        &self,
+        path: &Path,
+    ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError> {
+        let url = file_url(path, "newIOHandleWithURL:error:")?;
+        unsafe { msg_send![self, newIOHandleWithURL: &*url, error: _] }.map_err(MetalError::from_nserror)
+    }
+
+    fn new_io_handle_with_path_compression_method(
+        &self,
+        path: &Path,
+        compression_method: MTLIOCompressionMethod,
+    ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError> {
+        let url = file_url(path, "newIOHandleWithURL:compressionMethod:error:")?;
+        unsafe { msg_send![self, newIOHandleWithURL: &*url, compressionMethod: compression_method, error: _] }
+            .map_err(MetalError::from_nserror)
+    }
+
+    fn new_io_file_handle_with_path(
         &self,
         path: &Path,
     ) -> Result<Retained<ProtocolObject<dyn MTLIOFileHandle>>, MetalError> {
@@ -1433,7 +2140,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         unsafe { msg_send![self, newIOFileHandleWithURL: &*url, error: _] }.map_err(MetalError::from_nserror)
     }
 
-    fn new_io_file_handle_with_url_compression_method(
+    fn new_io_file_handle_with_path_compression_method(
         &self,
         path: &Path,
         compression_method: MTLIOCompressionMethod,
@@ -1479,6 +2186,35 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         Ok((pipeline, unsafe { Retained::retain(reflection) }))
     }
 
+    fn new_render_pipeline_state_with_mesh_descriptor_options(
+        &self,
+        descriptor: &MTLMeshRenderPipelineDescriptor,
+        options: MTLPipelineOption,
+    ) -> Result<
+        (Retained<ProtocolObject<dyn MTLRenderPipelineState>>, Option<Retained<MTLRenderPipelineReflection>>),
+        MetalError,
+    > {
+        let mut reflection: *mut MTLRenderPipelineReflection = std::ptr::null_mut();
+        let mut error: *mut NSError = std::ptr::null_mut();
+        let result: Option<Retained<ProtocolObject<dyn MTLRenderPipelineState>>> = unsafe {
+            msg_send![
+                self,
+                newRenderPipelineStateWithMeshDescriptor: descriptor,
+                options: options,
+                reflection: &mut reflection,
+                error: &mut error
+            ]
+        };
+        let pipeline = unsafe {
+            MetalError::result_from_nullable(
+                result,
+                error,
+                "newRenderPipelineStateWithMeshDescriptor:options:reflection:error:",
+            )?
+        };
+        Ok((pipeline, unsafe { Retained::retain(reflection) }))
+    }
+
     fn new_compute_pipeline_state_with_function_options(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
@@ -1508,7 +2244,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         Ok((pipeline, unsafe { Retained::retain(reflection) }))
     }
 
-    fn new_render_pipeline_state_with_tile_descriptor(
+    fn new_render_pipeline_state_with_tile_descriptor_options(
         &self,
         descriptor: &MTLTileRenderPipelineDescriptor,
         options: MTLPipelineOption,
@@ -1603,7 +2339,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         &self,
         source: &str,
         options: Option<&MTLCompileOptions>,
-        completion_handler: NewLibraryCompletionHandler,
+        completion_handler: MTLNewLibraryCompletionHandler,
     ) {
         let source = NSString::from_str(source);
         unsafe {
@@ -1619,7 +2355,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
     fn new_library_with_stitched_descriptor_completion_handler(
         &self,
         descriptor: &MTLStitchedLibraryDescriptor,
-        completion_handler: NewLibraryCompletionHandler,
+        completion_handler: MTLNewLibraryCompletionHandler,
     ) {
         unsafe {
             let _: () = msg_send![
@@ -1633,7 +2369,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
     fn new_compute_pipeline_state_with_function_completion_handler(
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
-        completion_handler: NewComputePipelineStateCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateCompletionHandler,
     ) {
         unsafe {
             let _: () = msg_send![
@@ -1648,7 +2384,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         &self,
         function: &ProtocolObject<dyn MTLFunction>,
         options: MTLPipelineOption,
-        completion_handler: NewComputePipelineStateWithReflectionCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateWithReflectionCompletionHandler,
     ) {
         unsafe {
             let _: () = msg_send![
@@ -1664,7 +2400,7 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         &self,
         descriptor: &MTLComputePipelineDescriptor,
         options: MTLPipelineOption,
-        completion_handler: NewComputePipelineStateWithReflectionCompletionHandler,
+        completion_handler: MTLNewComputePipelineStateWithReflectionCompletionHandler,
     ) {
         unsafe {
             let _: () = msg_send![
@@ -1678,21 +2414,34 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
 }
 
 impl dyn MTLDevice {
-    /// Returns all Metal devices available to the process.
+    /// Returns all Metal devices in the system, or `None` when the running OS predates
+    /// `MTLCopyAllDevices`.
+    ///
+    /// On macOS and Mac Catalyst this does not make the system switch devices, leaving the choice
+    /// of GPU to the application. On iOS, tvOS, and visionOS the result contains the device that
+    /// `system_default` would return, or is empty if that would fail.
+    ///
+    /// Availability: macOS 10.11+, Mac Catalyst 13.0+, iOS 18.0+
     ///
     /// # Panics
     ///
     /// Panics if Metal violates its documented non-null return contract.
-    pub fn all() -> Box<[Retained<ProtocolObject<dyn MTLDevice>>]> {
-        unsafe extern "C" {
-            fn MTLCopyAllDevices() -> *mut NSArray<ProtocolObject<dyn MTLDevice>>;
-        }
+    pub fn all() -> Option<Box<[Retained<ProtocolObject<dyn MTLDevice>>]>> {
+        let copy_all_devices = unsafe {
+            weak_symbol::<unsafe extern "C" fn() -> *mut NSArray<ProtocolObject<dyn MTLDevice>>>(c"MTLCopyAllDevices")
+        }?;
         let devices =
-            unsafe { Retained::from_raw(MTLCopyAllDevices()).expect("MTLCopyAllDevices returned a null array") };
-        devices.to_vec().into_boxed_slice()
+            unsafe { Retained::from_raw(copy_all_devices()).expect("MTLCopyAllDevices returned a null array") };
+        Some(devices.to_vec().into_boxed_slice())
     }
 
-    /// Returns a reference to the preferred system default Metal device.
+    /// Returns the preferred system default Metal device, or `None` if there is none.
+    ///
+    /// On Macs that support automatic graphics switching, this makes the system switch to the
+    /// high-power GPU. On other systems with more than one GPU, it returns the GPU associated with
+    /// the main display.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
     #[inline]
     pub fn system_default() -> Option<Retained<ProtocolObject<dyn MTLDevice>>> {
         unsafe extern "C" {

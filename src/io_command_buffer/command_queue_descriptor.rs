@@ -8,9 +8,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::{MTLIOCommandQueueType, MTLIOPriority, MTLIOScratchBufferAllocator};
 
 extern_class!(
-    /// Descriptor for creating an IO command queue.
+    /// A descriptor to create an [`MTLIOCommandQueue`](crate::MTLIOCommandQueue).
     ///
     /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliocommandqueuedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLIOCommandQueueDescriptor;
@@ -30,7 +32,7 @@ extern_conformance!(
 
 impl MTLIOCommandQueueDescriptor {
     extern_methods!(
-        /// Maximum number of command buffers in flight.
+        /// The maximum number of command buffers that can be in flight at a given time for the queue.
         #[unsafe(method(maxCommandBufferCount))]
         #[unsafe(method_family = none)]
         pub fn max_command_buffer_count(&self) -> usize;
@@ -43,7 +45,7 @@ impl MTLIOCommandQueueDescriptor {
             count: usize,
         );
 
-        /// Priority of this queue.
+        /// The priority of the commands executed by this queue.
         #[unsafe(method(priority))]
         #[unsafe(method_family = none)]
         pub fn priority(&self) -> MTLIOPriority;
@@ -56,8 +58,8 @@ impl MTLIOCommandQueueDescriptor {
             priority: MTLIOPriority,
         );
 
-        /// Type (serial or concurrent) of queue.
-        #[unsafe(method(r#type))]
+        /// The type (serial or concurrent) of the queue.
+        #[unsafe(method(type))]
         #[unsafe(method_family = none)]
         pub fn queue_type(&self) -> MTLIOCommandQueueType;
 
@@ -66,10 +68,13 @@ impl MTLIOCommandQueueDescriptor {
         #[unsafe(method_family = none)]
         pub fn set_queue_type(
             &self,
-            t: MTLIOCommandQueueType,
+            queue_type: MTLIOCommandQueueType,
         );
 
-        /// Maximum number of IO commands in flight.
+        /// The maximum number of IO commands that can be in flight at a given time for the queue.
+        ///
+        /// Zero uses the system-dependent maximum; a smaller number bounds the
+        /// utilization of the storage device.
         #[unsafe(method(maxCommandsInFlight))]
         #[unsafe(method_family = none)]
         pub fn max_commands_in_flight(&self) -> usize;
@@ -82,7 +87,10 @@ impl MTLIOCommandQueueDescriptor {
             count: usize,
         );
 
-        /// Optional custom allocator for scratch buffers used by the queue.
+        /// An optional custom allocator for the scratch buffers the queue uses.
+        ///
+        /// An application can manage scratch buffers manually by implementing
+        /// [`MTLIOScratchBufferAllocator`] and passing an instance here.
         #[unsafe(method(scratchBufferAllocator))]
         #[unsafe(method_family = none)]
         pub fn scratch_buffer_allocator(&self) -> Option<Retained<ProtocolObject<dyn MTLIOScratchBufferAllocator>>>;
@@ -100,10 +108,12 @@ impl MTLIOCommandQueueDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLIOCommandQueueDescriptor {
     extern_methods!(
+        /// Initializes a descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

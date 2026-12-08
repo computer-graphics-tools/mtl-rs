@@ -1,17 +1,27 @@
 use objc2::{Encode, Encoding, RefEncode};
 use objc2_foundation::NSErrorDomain;
 
-/// Dynamic library error codes (ported from `MTLDynamicLibraryError`).
+use crate::util::weak_symbol;
+
+/// Error codes Metal reports for dynamic library operations.
 ///
-/// See Apple's documentation for `MTLDynamicLibraryError`.
+/// Availability: macOS 11.0+, iOS 14.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtldynamiclibraryerror?language=objc)
 #[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLDynamicLibraryError {
+    /// No error occurred.
     None = 0,
+    /// The file is invalid.
     InvalidFile = 1,
+    /// Compilation failed.
     CompilationFailure = 2,
+    /// An install name could not be resolved.
     UnresolvedInstallName = 3,
+    /// A dependency failed to load.
     DependencyLoadFailure = 4,
+    /// The operation is not supported.
     Unsupported = 5,
 }
 
@@ -23,12 +33,10 @@ unsafe impl RefEncode for MTLDynamicLibraryError {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-unsafe extern "C" {
-    static MTLDynamicLibraryDomain: &'static NSErrorDomain;
-}
-
-/// Returns the error domain for dynamic-library errors emitted by Metal.
-#[inline]
-pub fn dynamic_library_error_domain() -> String {
-    unsafe { MTLDynamicLibraryDomain }.to_string()
+/// The error domain of dynamic library errors (`MTLDynamicLibraryDomain`), or `None` when the running OS
+/// predates it.
+///
+/// Availability: macOS 11.0+, iOS 14.0+
+pub fn dynamic_library_error_domain() -> Option<String> {
+    unsafe { weak_symbol::<&&NSErrorDomain>(c"MTLDynamicLibraryDomain") }.map(|domain| domain.to_string())
 }

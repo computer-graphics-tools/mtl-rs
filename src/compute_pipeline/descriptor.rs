@@ -6,12 +6,17 @@ use objc2::{
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSString};
 
 use crate::{
-    MTLBinaryArchive, MTLDynamicLibrary, MTLLinkedFunctions, MTLPipelineBufferDescriptorArray,
-    MTLStageInputOutputDescriptor, library::MTLFunction,
+    MTLBinaryArchive, MTLContentionRelief, MTLDynamicLibrary, MTLForwardProgressUsage, MTLLinkedFunctions,
+    MTLPipelineBufferDescriptorArray, MTLShaderValidation, MTLSize, MTLStageInputOutputDescriptor,
+    library::MTLFunction,
 };
 
 extern_class!(
-    /// Descriptor for creating a `ComputePipelineState`.
+    /// Configures a compute pipeline state.
+    ///
+    /// Availability: macOS 10.11+, iOS 9.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcomputepipelinedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLComputePipelineDescriptor;
@@ -31,11 +36,12 @@ extern_conformance!(
 
 impl MTLComputePipelineDescriptor {
     extern_methods!(
-        /// The function to use with the `ComputePipelineState`.
+        /// The function to use with the compute pipeline state.
         #[unsafe(method(computeFunction))]
         #[unsafe(method_family = none)]
         pub fn compute_function(&self) -> Option<Retained<ProtocolObject<dyn MTLFunction>>>;
 
+        /// Sets [`compute_function`][Self::compute_function].
         #[unsafe(method(setComputeFunction:))]
         #[unsafe(method_family = none)]
         pub fn set_compute_function(
@@ -43,12 +49,12 @@ impl MTLComputePipelineDescriptor {
             compute_function: Option<&ProtocolObject<dyn MTLFunction>>,
         );
 
-        /// Whether every threadgroup size is a multiple of the thread execution width.
+        /// An optimization flag, set if the threadgroup size is always a multiple of the thread execution width.
         #[unsafe(method(threadGroupSizeIsMultipleOfThreadExecutionWidth))]
         #[unsafe(method_family = none)]
         pub fn thread_group_size_is_multiple_of_thread_execution_width(&self) -> bool;
 
-        /// Setter for [`thread_group_size_is_multiple_of_thread_execution_width`][Self::thread_group_size_is_multiple_of_thread_execution_width].
+        /// Sets [`thread_group_size_is_multiple_of_thread_execution_width`][Self::thread_group_size_is_multiple_of_thread_execution_width].
         #[unsafe(method(setThreadGroupSizeIsMultipleOfThreadExecutionWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_thread_group_size_is_multiple_of_thread_execution_width(
@@ -56,11 +62,16 @@ impl MTLComputePipelineDescriptor {
             value: bool,
         );
 
-        /// Optional property. If not set, returns zero.
+        /// The maximum total number of threads per threadgroup, or zero if it is not set.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(maxTotalThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_threadgroup(&self) -> usize;
 
+        /// Sets [`max_total_threads_per_threadgroup`][Self::max_total_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(setMaxTotalThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_threadgroup(
@@ -68,12 +79,16 @@ impl MTLComputePipelineDescriptor {
             value: usize,
         );
 
-        /// An `StageInputOutputDescriptor` to fetch data from buffers.
+        /// A stage-input descriptor that fetches data from buffers.
+        ///
+        /// Availability: macOS 10.12+, iOS 10.0+
         #[unsafe(method(stageInputDescriptor))]
         #[unsafe(method_family = none)]
         pub fn stage_input_descriptor(&self) -> Option<Retained<MTLStageInputOutputDescriptor>>;
 
-        /// This is copied when set.
+        /// Sets [`stage_input_descriptor`][Self::stage_input_descriptor]; the descriptor is copied.
+        ///
+        /// Availability: macOS 10.12+, iOS 10.0+
         #[unsafe(method(setStageInputDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_stage_input_descriptor(
@@ -82,15 +97,22 @@ impl MTLComputePipelineDescriptor {
         );
 
         /// Optional properties for each buffer binding used by the compute function.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(buffers))]
         #[unsafe(method_family = none)]
         pub fn buffers(&self) -> Retained<MTLPipelineBufferDescriptorArray>;
 
-        /// This flag makes this pipeline usable with indirect command buffers.
+        /// Whether the pipeline is usable with indirect command buffers.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
         #[unsafe(method(supportIndirectCommandBuffers))]
         #[unsafe(method_family = none)]
         pub fn support_indirect_command_buffers(&self) -> bool;
 
+        /// Sets [`support_indirect_command_buffers`][Self::support_indirect_command_buffers].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
         #[unsafe(method(setSupportIndirectCommandBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_support_indirect_command_buffers(
@@ -98,11 +120,16 @@ impl MTLComputePipelineDescriptor {
             enabled: bool,
         );
 
-        /// Functions to be linked with the pipeline state and accessed from the compute function.
+        /// The functions linked with the pipeline state and accessed from the compute function.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
         #[unsafe(method(linkedFunctions))]
         #[unsafe(method_family = none)]
         pub fn linked_functions(&self) -> Option<Retained<MTLLinkedFunctions>>;
 
+        /// Sets [`linked_functions`][Self::linked_functions]; the value is copied.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
         #[unsafe(method(setLinkedFunctions:))]
         #[unsafe(method_family = none)]
         pub fn set_linked_functions(
@@ -110,12 +137,16 @@ impl MTLComputePipelineDescriptor {
             linked: Option<&MTLLinkedFunctions>,
         );
 
-        /// Whether this pipeline supports adding binary functions later.
+        /// Whether the pipeline supports creating a new pipeline by adding binary functions.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(supportAddingBinaryFunctions))]
         #[unsafe(method_family = none)]
         pub fn support_adding_binary_functions(&self) -> bool;
 
-        /// Setter for [`support_adding_binary_functions`][Self::support_adding_binary_functions].
+        /// Sets [`support_adding_binary_functions`][Self::support_adding_binary_functions].
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(setSupportAddingBinaryFunctions:))]
         #[unsafe(method_family = none)]
         pub fn set_support_adding_binary_functions(
@@ -123,12 +154,17 @@ impl MTLComputePipelineDescriptor {
             supported: bool,
         );
 
-        /// The maximum call-stack depth in stack frames from the kernel.
+        /// The maximum depth of the call stack in stack frames from the kernel. Defaults to 1 additional stack
+        /// frame.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(maxCallStackDepth))]
         #[unsafe(method_family = none)]
         pub fn max_call_stack_depth(&self) -> usize;
 
-        /// Setter for [`max_call_stack_depth`][Self::max_call_stack_depth].
+        /// Sets [`max_call_stack_depth`][Self::max_call_stack_depth].
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(setMaxCallStackDepth:))]
         #[unsafe(method_family = none)]
         pub fn set_max_call_stack_depth(
@@ -136,45 +172,112 @@ impl MTLComputePipelineDescriptor {
             depth: usize,
         );
 
-        /// Restore all compute pipeline descriptor properties to their default values.
+        /// Restores all compute pipeline descriptor properties to their default values.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         pub fn reset(&self);
 
-        /// Toggle whether Metal Shader Validation is enabled for the pipeline.
+        /// Whether Metal Shader Validation is enabled or disabled for the pipeline.
+        ///
+        /// The `MTL_SHADER_VALIDATION_ENABLE_PIPELINES` and `MTL_SHADER_VALIDATION_DISABLE_PIPELINES`
+        /// environment variables can override the value.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(shaderValidation))]
         #[unsafe(method_family = none)]
-        pub fn shader_validation(&self) -> crate::pipeline::MTLShaderValidation;
+        pub fn shader_validation(&self) -> MTLShaderValidation;
 
+        /// Sets [`shader_validation`][Self::shader_validation].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setShaderValidation:))]
         #[unsafe(method_family = none)]
         pub fn set_shader_validation(
             &self,
-            value: crate::pipeline::MTLShaderValidation,
+            value: MTLShaderValidation,
         );
 
-        /// Sets the required threads-per-threadgroup during dispatches.
-        /// The `threadsPerThreadgroup` argument of any dispatch must match this value if it is set.
-        /// Setting this to a size of 0 in every dimension disables this property.
+        /// The required threads per threadgroup during dispatches.
+        ///
+        /// The `threads_per_threadgroup` argument of any dispatch must match this value if it is set. A size of
+        /// 0 in every dimension disables this property.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(requiredThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
-        pub fn required_threads_per_threadgroup(&self) -> crate::types::MTLSize;
+        pub fn required_threads_per_threadgroup(&self) -> MTLSize;
 
+        /// Sets [`required_threads_per_threadgroup`][Self::required_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setRequiredThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_threadgroup(
             &self,
-            size: crate::types::MTLSize,
+            size: MTLSize,
+        );
+
+        /// The forward progress guarantee the pipeline requires.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(forwardProgressUsage))]
+        #[unsafe(method_family = none)]
+        pub fn forward_progress_usage(&self) -> MTLForwardProgressUsage;
+
+        /// Sets [`forward_progress_usage`][Self::forward_progress_usage].
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(setForwardProgressUsage:))]
+        #[unsafe(method_family = none)]
+        pub fn set_forward_progress_usage(
+            &self,
+            forward_progress_usage: MTLForwardProgressUsage,
+        );
+
+        /// The contention relief mode for the pipeline.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(contentionRelief))]
+        #[unsafe(method_family = none)]
+        pub fn contention_relief(&self) -> MTLContentionRelief;
+
+        /// Sets [`contention_relief`][Self::contention_relief].
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(setContentionRelief:))]
+        #[unsafe(method_family = none)]
+        pub fn set_contention_relief(
+            &self,
+            contention_relief: MTLContentionRelief,
+        );
+
+        /// Whether to optimize the pipeline for persistent kernels.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(optimizeForPersistentKernel))]
+        #[unsafe(method_family = none)]
+        pub fn optimize_for_persistent_kernel(&self) -> bool;
+
+        /// Sets [`optimize_for_persistent_kernel`][Self::optimize_for_persistent_kernel].
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(setOptimizeForPersistentKernel:))]
+        #[unsafe(method_family = none)]
+        pub fn set_optimize_for_persistent_kernel(
+            &self,
+            optimize_for_persistent_kernel: bool,
         );
     );
 }
 
 impl MTLComputePipelineDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -182,7 +285,10 @@ impl MTLComputePipelineDescriptor {
 }
 
 impl MTLComputePipelineDescriptor {
-    /// Deprecated dynamic libraries inserted before dependent libraries.
+    /// The dynamic libraries used to resolve external symbols before considering symbols from dependent
+    /// dynamic libraries.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+; deprecated in macOS 12.0, iOS 15.0
     #[deprecated(note = "use preloaded_libraries")]
     pub fn insert_libraries(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLDynamicLibrary>>]>> {
         let libraries: Option<Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>>> =
@@ -190,7 +296,9 @@ impl MTLComputePipelineDescriptor {
         libraries.map(|libraries| libraries.to_vec().into_boxed_slice())
     }
 
-    /// Setter for [`insert_libraries`][Self::insert_libraries].
+    /// Sets [`insert_libraries`][Self::insert_libraries].
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+; deprecated in macOS 12.0, iOS 15.0
     #[deprecated(note = "use set_preloaded_libraries")]
     pub fn set_insert_libraries(
         &self,
@@ -202,14 +310,25 @@ impl MTLComputePipelineDescriptor {
         }
     }
 
-    /// Dynamic libraries preloaded to resolve external symbols.
+    /// The dynamic libraries used to resolve external symbols before considering symbols from dependent
+    /// dynamic libraries.
+    ///
+    /// Typical workflows record dependent libraries at compile time with
+    /// [`MTLCompileOptions::libraries`](crate::MTLCompileOptions::libraries) instead. This property can
+    /// override symbols from dependent libraries, for experimentation or to evaluate alternative
+    /// implementations. It can also provide dynamic libraries created at runtime (for example, from source)
+    /// that have no stable install name to load them from the file system.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn preloaded_libraries(&self) -> Box<[Retained<ProtocolObject<dyn MTLDynamicLibrary>>]> {
         let libraries: Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>> =
             unsafe { msg_send![self, preloadedLibraries] };
         libraries.to_vec().into_boxed_slice()
     }
 
-    /// Setter for [`preloaded_libraries`][Self::preloaded_libraries].
+    /// Sets [`preloaded_libraries`][Self::preloaded_libraries].
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn set_preloaded_libraries(
         &self,
         libraries: &[&ProtocolObject<dyn MTLDynamicLibrary>],
@@ -220,14 +339,21 @@ impl MTLComputePipelineDescriptor {
         }
     }
 
-    /// Binary archives searched for compiled pipeline code.
+    /// The binary archives to search for compiled code when creating the pipeline state.
+    ///
+    /// Archives of compiled code accelerate pipeline state creation, so that no compilation needs to happen
+    /// on the fast path.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn binary_archives(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLBinaryArchive>>]>> {
         let archives: Option<Retained<NSArray<ProtocolObject<dyn MTLBinaryArchive>>>> =
             unsafe { msg_send![self, binaryArchives] };
         archives.map(|archives| archives.to_vec().into_boxed_slice())
     }
 
-    /// Setter for [`binary_archives`][Self::binary_archives].
+    /// Sets [`binary_archives`][Self::binary_archives].
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn set_binary_archives(
         &self,
         archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
@@ -238,13 +364,13 @@ impl MTLComputePipelineDescriptor {
         }
     }
 
-    /// The optional descriptor label.
+    /// A string to help identify this object.
     pub fn label(&self) -> Option<String> {
         let label: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         label.map(|s| s.to_string())
     }
 
-    /// Sets the descriptor label.
+    /// Sets [`label`][Self::label].
     pub fn set_label(
         &self,
         label: Option<&str>,

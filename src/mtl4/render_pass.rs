@@ -10,13 +10,12 @@ use crate::*;
 extern_class!(
     /// Describes a render pass.
     ///
-    /// You use render pass descriptors to create instances of ``MTL4RenderCommandEncoder`` and encode draw
-    /// commands into instances of ``MTL4CommandBuffer``.
+    /// You use render pass descriptors to create [`MTL4RenderCommandEncoder`] instances from an
+    /// [`MTL4CommandBuffer`] and encode draw commands into it. Creating the encoder with
+    /// [`MTL4RenderEncoderOptions`] lets you encode a render pass in parallel from multiple CPU cores by creating
+    /// *suspending* and *resuming* render passes.
     ///
-    /// To create render command encoders, you typically call ``MTL4CommandBuffer/renderCommandEncoderWithDescriptor:``.
-    /// The ``MTL4CommandBuffer/renderCommandEncoderWithDescriptor:options:`` variant of this method allows you to specify
-    /// additional options to encode a render pass in parallel from multiple CPU cores by creating *suspending* and *resuming*
-    /// render passes.
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -48,9 +47,9 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn depth_attachment(&self) -> Retained<MTLRenderPassDepthAttachmentDescriptor>;
 
-        /// Setter for [`depthAttachment`][Self::depthAttachment].
+        /// Sets [`depth_attachment`](Self::depth_attachment).
         ///
-        /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Metal copies the descriptor; `None` resets it to the default.
         #[unsafe(method(setDepthAttachment:))]
         #[unsafe(method_family = none)]
         pub fn set_depth_attachment(
@@ -63,9 +62,9 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn stencil_attachment(&self) -> Retained<MTLRenderPassStencilAttachmentDescriptor>;
 
-        /// Setter for [`stencilAttachment`][Self::stencilAttachment].
+        /// Sets [`stencil_attachment`](Self::stencil_attachment).
         ///
-        /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Metal copies the descriptor; `None` resets it to the default.
         #[unsafe(method(setStencilAttachment:))]
         #[unsafe(method_family = none)]
         pub fn set_stencil_attachment(
@@ -78,7 +77,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn render_target_array_length(&self) -> usize;
 
-        /// Setter for [`renderTargetArrayLength`][Self::renderTargetArrayLength].
+        /// Sets [`render_target_array_length`](Self::render_target_array_length).
         #[unsafe(method(setRenderTargetArrayLength:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_array_length(
@@ -91,7 +90,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn imageblock_sample_length(&self) -> usize;
 
-        /// Setter for [`imageblockSampleLength`][Self::imageblockSampleLength].
+        /// Sets [`imageblock_sample_length`](Self::imageblock_sample_length).
         #[unsafe(method(setImageblockSampleLength:))]
         #[unsafe(method_family = none)]
         pub fn set_imageblock_sample_length(
@@ -104,7 +103,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn threadgroup_memory_length(&self) -> usize;
 
-        /// Setter for [`threadgroupMemoryLength`][Self::threadgroupMemoryLength].
+        /// Sets [`threadgroup_memory_length`](Self::threadgroup_memory_length).
         #[unsafe(method(setThreadgroupMemoryLength:))]
         #[unsafe(method_family = none)]
         pub fn set_threadgroup_memory_length(
@@ -117,15 +116,13 @@ impl MTL4RenderPassDescriptor {
         /// For tile-based rendering, Metal divides each render attachment into smaller regions, or _tiles_.
         /// The property's default is `0`, which tells Metal to select a size that fits in tile memory.
         ///
-        /// See
-        /// <doc
-        /// :tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering>
+        /// See [Tailor your apps for Apple GPUs and tile-based deferred rendering](https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering)
         /// for more information about tiles, tile memory, and deferred rendering.
         #[unsafe(method(tileWidth))]
         #[unsafe(method_family = none)]
         pub fn tile_width(&self) -> usize;
 
-        /// Setter for [`tileWidth`][Self::tileWidth].
+        /// Sets [`tile_width`](Self::tile_width).
         #[unsafe(method(setTileWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_tile_width(
@@ -138,15 +135,13 @@ impl MTL4RenderPassDescriptor {
         /// For tile-based rendering, Metal divides each render attachment into smaller regions, or _tiles_.
         /// The property's default is `0`, which tells Metal to select a size that fits in tile memory.
         ///
-        /// See
-        /// <doc
-        /// :tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering>
+        /// See [Tailor your apps for Apple GPUs and tile-based deferred rendering](https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering)
         /// for more information about tiles, tile memory, and deferred rendering.
         #[unsafe(method(tileHeight))]
         #[unsafe(method_family = none)]
         pub fn tile_height(&self) -> usize;
 
-        /// Setter for [`tileHeight`][Self::tileHeight].
+        /// Sets [`tile_height`](Self::tile_height).
         #[unsafe(method(setTileHeight:))]
         #[unsafe(method_family = none)]
         pub fn set_tile_height(
@@ -159,7 +154,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn default_raster_sample_count(&self) -> usize;
 
-        /// Setter for [`defaultRasterSampleCount`][Self::defaultRasterSampleCount].
+        /// Sets [`default_raster_sample_count`](Self::default_raster_sample_count).
         #[unsafe(method(setDefaultRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_default_raster_sample_count(
@@ -176,7 +171,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn render_target_width(&self) -> usize;
 
-        /// Setter for [`renderTargetWidth`][Self::renderTargetWidth].
+        /// Sets [`render_target_width`](Self::render_target_width).
         #[unsafe(method(setRenderTargetWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_width(
@@ -193,7 +188,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn render_target_height(&self) -> usize;
 
-        /// Setter for [`renderTargetHeight`][Self::renderTargetHeight].
+        /// Sets [`render_target_height`](Self::render_target_height).
         #[unsafe(method(setRenderTargetHeight:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_height(
@@ -206,12 +201,12 @@ impl MTL4RenderPassDescriptor {
         /// Enabling variable rasterization rate allows Metal to decrease the rasterization rate, typically in unimportant
         /// regions of color attachments, to accelerate processing.
         ///
-        /// When set to `nil`, the default, Metal doesn't use variable rasterization rate.
+        /// When `None`, the default, Metal doesn't use variable rasterization rate.
         #[unsafe(method(rasterizationRateMap))]
         #[unsafe(method_family = none)]
         pub fn rasterization_rate_map(&self) -> Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>;
 
-        /// Setter for [`rasterizationRateMap`][Self::rasterizationRateMap].
+        /// Sets [`rasterization_rate_map`](Self::rasterization_rate_map).
         #[unsafe(method(setRasterizationRateMap:))]
         #[unsafe(method_family = none)]
         pub fn set_rasterization_rate_map(
@@ -224,7 +219,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn visibility_result_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`visibilityResultBuffer`][Self::visibilityResultBuffer].
+        /// Sets [`visibility_result_buffer`](Self::visibility_result_buffer).
         #[unsafe(method(setVisibilityResultBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_visibility_result_buffer(
@@ -237,7 +232,7 @@ impl MTL4RenderPassDescriptor {
         #[unsafe(method_family = none)]
         pub fn visibility_result_type(&self) -> MTLVisibilityResultType;
 
-        /// Setter for [`visibilityResultType`][Self::visibilityResultType].
+        /// Sets [`visibility_result_type`](Self::visibility_result_type).
         #[unsafe(method(setVisibilityResultType:))]
         #[unsafe(method_family = none)]
         pub fn set_visibility_result_type(
@@ -245,12 +240,14 @@ impl MTL4RenderPassDescriptor {
             visibility_result_type: MTLVisibilityResultType,
         );
 
-        /// Controls if the render pass supports color attachment mapping.
+        /// Controls whether the render pass supports color attachment mapping.
+        ///
+        /// See [`MTL4RenderCommandEncoder::set_color_attachment_map`].
         #[unsafe(method(supportColorAttachmentMapping))]
         #[unsafe(method_family = none)]
         pub fn support_color_attachment_mapping(&self) -> bool;
 
-        /// Setter for [`supportColorAttachmentMapping`][Self::supportColorAttachmentMapping].
+        /// Sets [`support_color_attachment_mapping`](Self::support_color_attachment_mapping).
         #[unsafe(method(setSupportColorAttachmentMapping:))]
         #[unsafe(method_family = none)]
         pub fn set_support_color_attachment_mapping(
@@ -263,10 +260,12 @@ impl MTL4RenderPassDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPassDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -274,8 +273,9 @@ impl MTL4RenderPassDescriptor {
 }
 
 impl MTL4RenderPassDescriptor {
-    /// Configures the custom sample positions for MSAA rendering. Pass an empty slice to
-    /// disable custom sample positions. The slice length must be a valid sample count.
+    /// Configures the custom sample positions to use in MSAA rendering.
+    ///
+    /// The slice length needs to be a valid sample count; pass an empty slice to disable custom sample positions.
     pub fn set_sample_positions(
         &self,
         positions: &[MTLSamplePosition],
@@ -285,13 +285,16 @@ impl MTL4RenderPassDescriptor {
         }
     }
 
-    /// Reads the previously-configured custom sample positions into `positions`. Metal only
-    /// fills the slice if it is large enough to hold every position. Returns the total number
-    /// of positions Metal currently has configured (which may exceed `positions.len()`).
-    pub fn get_sample_positions(
-        &self,
-        positions: &mut [MTLSamplePosition],
-    ) -> usize {
-        unsafe { msg_send![self, getSamplePositions: positions.as_mut_ptr(), count: positions.len()] }
+    /// Returns the previously configured custom sample positions.
+    ///
+    /// The result is empty when no custom sample positions are set.
+    pub fn sample_positions(&self) -> Box<[MTLSamplePosition]> {
+        let count: usize =
+            unsafe { msg_send![self, getSamplePositions: core::ptr::null_mut::<MTLSamplePosition>(), count: 0usize] };
+        let mut positions = vec![MTLSamplePosition::new(0.0, 0.0); count];
+        let written: usize =
+            unsafe { msg_send![self, getSamplePositions: positions.as_mut_ptr(), count: positions.len()] };
+        positions.truncate(written);
+        positions.into_boxed_slice()
     }
 }

@@ -8,7 +8,9 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::{MTLAccelerationStructureGeometryDescriptor, MTLBuffer};
 
 extern_class!(
-    /// Descriptor for bounding box geometry
+    /// Descriptor for bounding box geometry.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructureboundingboxgeometrydescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureGeometryDescriptor, NSObject))]
@@ -30,12 +32,15 @@ extern_conformance!(
 
 impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
     extern_methods!(
-        /// Bounding box buffer containing MTLAxisAlignedBoundingBoxes. Must not be nil.
+        /// Bounding box buffer containing [`MTLAxisAlignedBoundingBox`](crate::MTLAxisAlignedBoundingBox)
+        /// values.
+        ///
+        /// Must not be `None`.
         #[unsafe(method(boundingBoxBuffer))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`boundingBoxBuffer`][Self::boundingBoxBuffer].
+        /// Sets [`bounding_box_buffer`][Self::bounding_box_buffer].
         #[unsafe(method(setBoundingBoxBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_buffer(
@@ -43,13 +48,15 @@ impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Bounding box buffer offset. Must be a multiple of the bounding box stride and must be
-        /// aligned to the platform's buffer offset alignment.
+        /// Bounding box buffer offset.
+        ///
+        /// Must be a multiple of the bounding box stride and must be aligned to the platform's buffer offset
+        /// alignment.
         #[unsafe(method(boundingBoxBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_buffer_offset(&self) -> usize;
 
-        /// Setter for [`boundingBoxBufferOffset`][Self::boundingBoxBufferOffset].
+        /// Sets [`bounding_box_buffer_offset`][Self::bounding_box_buffer_offset].
         #[unsafe(method(setBoundingBoxBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_buffer_offset(
@@ -57,13 +64,14 @@ impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_buffer_offset: usize,
         );
 
-        /// Stride, in bytes, between bounding boxes in the bounding box buffer. Must be at least 24
-        /// bytes and must be a multiple of 4 bytes. Defaults to 24 bytes.
+        /// Stride, in bytes, between bounding boxes in the bounding box buffer.
+        ///
+        /// Must be at least 24 bytes and must be a multiple of 4 bytes. Defaults to 24 bytes.
         #[unsafe(method(boundingBoxStride))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_stride(&self) -> usize;
 
-        /// Setter for [`boundingBoxStride`][Self::boundingBoxStride].
+        /// Sets [`bounding_box_stride`][Self::bounding_box_stride].
         #[unsafe(method(setBoundingBoxStride:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_stride(
@@ -71,12 +79,12 @@ impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_stride: usize,
         );
 
-        /// Number of bounding boxes
+        /// Number of bounding boxes.
         #[unsafe(method(boundingBoxCount))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_count(&self) -> usize;
 
-        /// Setter for [`boundingBoxCount`][Self::boundingBoxCount].
+        /// Sets [`bounding_box_count`][Self::bounding_box_count].
         #[unsafe(method(setBoundingBoxCount:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_count(
@@ -84,6 +92,7 @@ impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_count: usize,
         );
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(descriptor))]
         #[unsafe(method_family = none)]
         pub fn descriptor() -> Retained<Self>;
@@ -93,10 +102,12 @@ impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLAccelerationStructureBoundingBoxGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

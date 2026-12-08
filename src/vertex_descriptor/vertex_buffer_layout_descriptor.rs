@@ -5,10 +5,21 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::vertex_step_function::MTLVertexStepFunction;
+use crate::MTLVertexStepFunction;
+
+/// A vertex buffer layout stride that marks the stride as dynamic.
+///
+/// The stride must then be set explicitly when binding a buffer to a render command encoder.
+///
+/// Availability: macOS 14.0+, iOS 17.0+
+pub const MTL_BUFFER_LAYOUT_STRIDE_DYNAMIC: usize = usize::MAX;
 
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexbufferlayoutdescriptor?language=objc)
+    /// The layout of the data in one vertex buffer.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexbufferlayoutdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVertexBufferLayoutDescriptor;
@@ -28,6 +39,10 @@ extern_conformance!(
 
 impl MTLVertexBufferLayoutDescriptor {
     extern_methods!(
+        /// The distance, in bytes, between the attribute data of two vertices in the buffer.
+        ///
+        /// [`MTL_BUFFER_LAYOUT_STRIDE_DYNAMIC`](crate::MTL_BUFFER_LAYOUT_STRIDE_DYNAMIC) makes the stride
+        /// dynamic.
         #[unsafe(method(stride))]
         #[unsafe(method_family = none)]
         pub fn stride(&self) -> usize;
@@ -40,11 +55,12 @@ impl MTLVertexBufferLayoutDescriptor {
             stride: usize,
         );
 
+        /// How often the vertex function fetches new data from the buffer.
         #[unsafe(method(stepFunction))]
         #[unsafe(method_family = none)]
         pub fn step_function(&self) -> MTLVertexStepFunction;
 
-        /// Setter for [`stepFunction`][Self::stepFunction].
+        /// Setter for [`step_function`][Self::step_function].
         #[unsafe(method(setStepFunction:))]
         #[unsafe(method_family = none)]
         pub fn set_step_function(
@@ -52,11 +68,12 @@ impl MTLVertexBufferLayoutDescriptor {
             step_function: MTLVertexStepFunction,
         );
 
+        /// The interval between fetches for instance-based step functions.
         #[unsafe(method(stepRate))]
         #[unsafe(method_family = none)]
         pub fn step_rate(&self) -> usize;
 
-        /// Setter for [`stepRate`][Self::stepRate].
+        /// Setter for [`step_rate`][Self::step_rate].
         #[unsafe(method(setStepRate:))]
         #[unsafe(method_family = none)]
         pub fn set_step_rate(
@@ -69,10 +86,12 @@ impl MTLVertexBufferLayoutDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLVertexBufferLayoutDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated vertex buffer layout descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a vertex buffer layout descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -1,22 +1,27 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Result status from flushing and destroying a Metal I/O compression context
-/// (ported from `MTLIOCompressionStatus`).
+/// The result of closing an [`MTLIOCompressionContext`](crate::MTLIOCompressionContext)
+/// with [`flush_and_destroy`](crate::MTLIOCompressionContext::flush_and_destroy).
 ///
 /// Availability: macOS 13.0+, iOS 16.0+
-#[repr(i64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLCompressionStatus {
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliocompressionstatus?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLIOCompressionStatus(pub isize);
+impl MTLIOCompressionStatus {
     /// Compression completed successfully.
-    Complete = 0,
+    #[doc(alias = "MTLIOCompressionStatusComplete")]
+    pub const COMPLETE: Self = Self(0);
     /// Compression encountered an error.
-    Error = 1,
+    #[doc(alias = "MTLIOCompressionStatusError")]
+    pub const ERROR: Self = Self(1);
 }
 
-unsafe impl Encode for MTLCompressionStatus {
-    const ENCODING: Encoding = i64::ENCODING;
+unsafe impl Encode for MTLIOCompressionStatus {
+    const ENCODING: Encoding = isize::ENCODING;
 }
 
-unsafe impl RefEncode for MTLCompressionStatus {
+unsafe impl RefEncode for MTLIOCompressionStatus {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }

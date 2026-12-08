@@ -4,26 +4,30 @@ use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolO
 use objc2_foundation::{NSError, NSObjectProtocol, NSString};
 
 use crate::{
-    MTLBuffer, MTLIOCommandBufferHandler, MTLIOFileHandle, MTLIOStatus, MTLOrigin, MTLSharedEvent, MTLSize, MTLTexture,
-    MetalError,
+    CallbackBlock, MTLBuffer, MTLIOCommandBufferHandler, MTLIOFileHandle, MTLIOStatus, MTLOrigin, MTLSharedEvent,
+    MTLSize, MTLTexture, MetalError, MetalErrorBridge,
 };
 
 extern_protocol!(
-    /// Represents a list of IO commands for a queue to execute.
+    /// A list of IO commands for a queue to execute.
     ///
     /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliocommandbuffer?language=objc)
     pub unsafe trait MTLIOCommandBuffer: NSObjectProtocol {
         /// Encodes a command that loads from a handle and offset into a memory location.
         ///
-        /// The source range must lie within `source_handle`.
+        /// Reads `size` bytes from `source_handle` starting at `source_handle_offset`
+        /// and writes them to `pointer`.
+        ///
+        /// # Safety
         ///
         /// `pointer` must remain valid for writes of `size` bytes until this
-        /// command buffer completes. The pointed-to memory must not be accessed
-        /// in a way that conflicts with Metal's asynchronous write during that
-        /// interval.
+        /// command buffer completes, and the memory must not be accessed in a way
+        /// that conflicts with Metal's asynchronous write during that interval.
         #[unsafe(method(loadBytes:size:sourceHandle:sourceHandleOffset:))]
         #[unsafe(method_family = none)]
-        fn load_bytes_size_source_handle_source_handle_offset(
+        unsafe fn load_bytes(
             &self,
             pointer: NonNull<c_void>,
             size: usize,
@@ -33,11 +37,11 @@ extern_protocol!(
 
         /// Encodes a command that loads from a handle and offset into a buffer and an offset.
         ///
-        /// The source and destination byte ranges must satisfy Metal's
-        /// validation requirements.
+        /// Reads `size` bytes from `source_handle` starting at `source_handle_offset`
+        /// and writes them to `buffer` starting at `offset`.
         #[unsafe(method(loadBuffer:offset:size:sourceHandle:sourceHandleOffset:))]
         #[unsafe(method_family = none)]
-        fn load_buffer_offset_size_source_handle_source_handle_offset(
+        fn load_buffer(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
@@ -46,13 +50,11 @@ extern_protocol!(
             source_handle_offset: usize,
         );
 
-        /// Encodes a command that loads a region from a handle into a texture.
-        ///
-        /// The source byte range and destination texture region, slice, and
-        /// mip level must satisfy Metal's validation requirements.
+        /// Encodes a command that loads a region from a handle and offset into a
+        /// texture at a given slice, level and origin.
         #[unsafe(method(loadTexture:slice:level:size:sourceBytesPerRow:sourceBytesPerImage:destinationOrigin:sourceHandle:sourceHandleOffset:))]
         #[unsafe(method_family = none)]
-        fn load_texture_slice_level_size_source_bytes_per_row_source_bytes_per_image_destination_origin_source_handle_source_handle_offset(
+        fn load_texture(
             &self,
             texture: &ProtocolObject<dyn MTLTexture>,
             slice: usize,
@@ -65,66 +67,68 @@ extern_protocol!(
             source_handle_offset: usize,
         );
 
-        /// Encodes a command that writes the status of this command buffer upon completion to a buffer at a given offset.
-        ///
-        /// `offset` must identify sufficient writable storage in `buffer` for
-        /// the status value.
+        /// Encodes a command that writes the status of this command buffer upon
+        /// completion to `buffer` at `offset`.
         #[unsafe(method(copyStatusToBuffer:offset:))]
         #[unsafe(method_family = none)]
-        fn copy_status_to_buffer_offset(
+        fn copy_status(
             &self,
             buffer: &ProtocolObject<dyn MTLBuffer>,
             offset: usize,
         );
 
-        /// Commit so it can be executed as soon as possible.
+        /// Commits the command buffer so it can be executed as soon as possible.
         #[unsafe(method(commit))]
         #[unsafe(method_family = none)]
         fn commit(&self);
 
-        /// Synchronously wait for completion.
+        /// Synchronously waits for this command buffer to complete.
         #[unsafe(method(waitUntilCompleted))]
         #[unsafe(method_family = none)]
         fn wait_until_completed(&self);
 
-        /// Request cancellation of an in-flight command buffer.
+        /// Requests cancellation of an in-flight command buffer.
         #[unsafe(method(tryCancel))]
         #[unsafe(method_family = none)]
         fn try_cancel(&self);
 
-        /// Add a barrier to order previously encoded commands before subsequent ones start.
+        /// Adds a barrier that starts subsequent commands after all the
+        /// previously encoded commands have completed.
         #[unsafe(method(addBarrier))]
         #[unsafe(method_family = none)]
         fn add_barrier(&self);
 
-        /// Pop the latest named string off of the stack.
+        /// Pops the latest named string off of the debug group stack.
         #[unsafe(method(popDebugGroup))]
         #[unsafe(method_family = none)]
         fn pop_debug_group(&self);
 
-        /// Completion status of the command buffer.
+        /// The completion status of the command buffer: one of
+        /// [`MTLIOStatus::PENDING`], [`MTLIOStatus::CANCELLED`],
+        /// [`MTLIOStatus::ERROR`] or [`MTLIOStatus::COMPLETE`].
         #[unsafe(method(status))]
         #[unsafe(method_family = none)]
         fn status(&self) -> MTLIOStatus;
 
-        /// Append this command buffer to the end of its command queue.
+        /// Appends this command buffer to the end of its command queue.
         #[unsafe(method(enqueue))]
         #[unsafe(method_family = none)]
         fn enqueue(&self);
 
-        /// Pauses execution until the specified shared event reaches a given value.
+        /// Encodes a command that pauses execution of this command buffer until
+        /// `event` reaches `value`.
         #[unsafe(method(waitForEvent:value:))]
         #[unsafe(method_family = none)]
-        fn wait_for_event_value(
+        fn wait_for_event(
             &self,
             event: &ProtocolObject<dyn MTLSharedEvent>,
             value: u64,
         );
 
-        /// Signals a shared event with a given value.
+        /// Encodes a command that signals `event` with `value`.
         #[unsafe(method(signalEvent:value:))]
         #[unsafe(method_family = none)]
-        fn signal_event_value(
+        fn signal_event(
             &self,
             event: &ProtocolObject<dyn MTLSharedEvent>,
             value: u64,
@@ -132,26 +136,28 @@ extern_protocol!(
     }
 );
 
-#[allow(unused)]
+/// Rust-native wrappers for [`MTLIOCommandBuffer`] methods that take strings,
+/// blocks or return errors.
 pub trait MTLIOCommandBufferExt: MTLIOCommandBuffer + Message {
-    /// The execution error, if the command buffer failed.
+    /// The error that occurred during execution, or `None` if there was none.
     fn error(&self) -> Option<MetalError>;
 
-    /// Push a new named string onto a stack of string labels.
+    /// Pushes a new named string onto a stack of string labels.
     fn push_debug_group(
         &self,
         name: &str,
     );
-    /// Optional label.
+
+    /// An optional label for this command buffer.
     fn label(&self) -> Option<String>;
-    /// Setter for [`label`][Self::label].
+
+    /// Sets the [`label`][Self::label]; `None` clears it.
     fn set_label(
         &self,
         label: Option<&str>,
     );
-    /// Add a block to be called when this command buffer has completed execution.
-    ///
-    /// Availability: macOS 13.0+, iOS 16.0+
+
+    /// Adds a handler to be called when this command buffer has completed execution.
     fn add_completed_handler(
         &self,
         handler: &MTLIOCommandBufferHandler,

@@ -4,7 +4,7 @@ use objc2_foundation::{NSArray, NSObjectProtocol, NSString};
 use super::MTLCommandEncoderErrorState;
 
 extern_protocol!(
-    /// Execution status information for a Metal command encoder.
+    /// Provides execution status information for a Metal command encoder.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
     ///
@@ -17,16 +17,16 @@ extern_protocol!(
         reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
     )]
     pub unsafe trait MTLCommandBufferEncoderInfo: NSObjectProtocol {
-        /// The encoder's execution state.
+        /// The error state of the associated Metal command encoder.
         #[unsafe(method(errorState))]
         #[unsafe(method_family = none)]
         fn error_state(&self) -> MTLCommandEncoderErrorState;
     }
 );
 
-/// Rust-native accessors for command-encoder diagnostic information.
+/// Rust-native string accessors for [`MTLCommandBufferEncoderInfo`].
 pub trait MTLCommandBufferEncoderInfoExt: MTLCommandBufferEncoderInfo + Message {
-    /// The debug label at command-buffer submission time.
+    /// The debug label given to the associated Metal command encoder at command buffer submission.
     fn label(&self) -> String
     where
         Self: Sized,
@@ -35,7 +35,7 @@ pub trait MTLCommandBufferEncoderInfoExt: MTLCommandBufferEncoderInfo + Message 
         label.to_string()
     }
 
-    /// The debug signposts inserted into the encoder.
+    /// The debug signposts inserted into the associated Metal command encoder.
     fn debug_signposts(&self) -> Box<[String]>
     where
         Self: Sized,

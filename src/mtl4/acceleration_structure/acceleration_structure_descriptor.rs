@@ -4,12 +4,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::MTLAccelerationStructureDescriptor;
 
 extern_class!(
     /// Base class for Metal 4 acceleration structure descriptors.
     ///
     /// Don't use this class directly. Use one of its subclasses instead.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructuredescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureDescriptor, NSObject))]
@@ -29,17 +31,15 @@ extern_conformance!(
     unsafe impl NSObjectProtocol for MTL4AccelerationStructureDescriptor {}
 );
 
-impl MTL4AccelerationStructureDescriptor {
-    extern_methods!();
-}
-
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

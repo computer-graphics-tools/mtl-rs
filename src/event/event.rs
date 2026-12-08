@@ -2,7 +2,7 @@ use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolO
 use objc2_foundation::{NSObjectProtocol, NSString};
 
 extern_protocol!(
-    /// Bridged protocol for `MTLEvent`.
+    /// An object that synchronizes the execution of two or more GPU commands.
     ///
     /// Availability: macOS 10.14+, iOS 12.0+
     ///
@@ -14,19 +14,21 @@ extern_protocol!(
     ///
     /// The `Send` and `Sync` bounds rely on this guarantee, also inherited by `MTLSharedEvent`.
     pub unsafe trait MTLEvent: NSObjectProtocol + Send + Sync {
-        /// The device this event can be used with. Will be nil when the event is shared across devices.
+        /// The device this event can be used with.
+        ///
+        /// Returns `None` when the event is shared across devices (an [`MTLSharedEvent`](crate::MTLSharedEvent)).
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]
         fn device(&self) -> Option<Retained<ProtocolObject<dyn crate::MTLDevice>>>;
     }
 );
 
-#[allow(unused)]
+/// Rust-native label access for [`MTLEvent`].
 pub trait MTLEventExt: MTLEvent + Message {
-    /// Optional label.
+    /// A string to help identify this object.
     fn label(&self) -> Option<String>;
 
-    /// Sets the optional debug label.
+    /// Sets the string that helps identify this object.
     fn set_label(
         &self,
         label: Option<&str>,

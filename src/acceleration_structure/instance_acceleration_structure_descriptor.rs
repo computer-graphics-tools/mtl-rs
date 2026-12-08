@@ -11,7 +11,9 @@ use crate::{
 };
 
 extern_class!(
-    /// Descriptor for an instance acceleration structure
+    /// Descriptor for an instance acceleration structure.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlinstanceaccelerationstructuredescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureDescriptor, NSObject))]
@@ -33,12 +35,13 @@ extern_conformance!(
 
 impl MTLInstanceAccelerationStructureDescriptor {
     extern_methods!(
-        /// Buffer containing instance descriptors of the type specified by the instanceDescriptorType property
+        /// Buffer containing instance descriptors of the type specified by the
+        /// [`instance_descriptor_type`][Self::instance_descriptor_type] property.
         #[unsafe(method(instanceDescriptorBuffer))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`instanceDescriptorBuffer`][Self::instanceDescriptorBuffer].
+        /// Sets [`instance_descriptor_buffer`][Self::instance_descriptor_buffer].
         #[unsafe(method(setInstanceDescriptorBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_buffer(
@@ -46,13 +49,14 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_descriptor_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Offset into the instance descriptor buffer. Must be a multiple of 64 bytes and must be
-        /// aligned to the platform's buffer offset alignment.
+        /// Offset into the instance descriptor buffer.
+        ///
+        /// Must be a multiple of 64 bytes and must be aligned to the platform's buffer offset alignment.
         #[unsafe(method(instanceDescriptorBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_buffer_offset(&self) -> usize;
 
-        /// Setter for [`instanceDescriptorBufferOffset`][Self::instanceDescriptorBufferOffset].
+        /// Sets [`instance_descriptor_buffer_offset`][Self::instance_descriptor_buffer_offset].
         #[unsafe(method(setInstanceDescriptorBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_buffer_offset(
@@ -60,14 +64,15 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_descriptor_buffer_offset: usize,
         );
 
-        /// Stride, in bytes, between instance descriptors in the instance descriptor buffer. Must
-        /// be at least the size of the instance descriptor type and must be a multiple of 4 bytes.
+        /// Stride, in bytes, between instance descriptors in the instance descriptor buffer.
+        ///
+        /// Must be at least the size of the instance descriptor type and must be a multiple of 4 bytes.
         /// Defaults to the size of the instance descriptor type.
         #[unsafe(method(instanceDescriptorStride))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_stride(&self) -> usize;
 
-        /// Setter for [`instanceDescriptorStride`][Self::instanceDescriptorStride].
+        /// Sets [`instance_descriptor_stride`][Self::instance_descriptor_stride].
         #[unsafe(method(setInstanceDescriptorStride:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_stride(
@@ -75,12 +80,12 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_descriptor_stride: usize,
         );
 
-        /// Number of instance descriptors
+        /// Number of instance descriptors.
         #[unsafe(method(instanceCount))]
         #[unsafe(method_family = none)]
         pub fn instance_count(&self) -> usize;
 
-        /// Setter for [`instanceCount`][Self::instanceCount].
+        /// Sets [`instance_count`][Self::instance_count].
         #[unsafe(method(setInstanceCount:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_count(
@@ -88,13 +93,19 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_count: usize,
         );
 
-        /// Type of instance descriptor in the instance descriptor buffer. Defaults to
-        /// MTLAccelerationStructureInstanceDescriptorTypeDefault.
+        /// Type of instance descriptor in the instance descriptor buffer.
+        ///
+        /// Defaults to
+        /// [`MTLAccelerationStructureInstanceDescriptorType::Default`](crate::MTLAccelerationStructureInstanceDescriptorType::Default).
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(instanceDescriptorType))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_type(&self) -> MTLAccelerationStructureInstanceDescriptorType;
 
-        /// Setter for [`instanceDescriptorType`][Self::instanceDescriptorType].
+        /// Sets [`instance_descriptor_type`][Self::instance_descriptor_type].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setInstanceDescriptorType:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_type(
@@ -102,12 +113,16 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_descriptor_type: MTLAccelerationStructureInstanceDescriptorType,
         );
 
-        /// Buffer containing transformation information for motion
+        /// Buffer containing transformation information for motion.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionTransformBuffer))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`motionTransformBuffer`][Self::motionTransformBuffer].
+        /// Sets [`motion_transform_buffer`][Self::motion_transform_buffer].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionTransformBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_buffer(
@@ -115,13 +130,18 @@ impl MTLInstanceAccelerationStructureDescriptor {
             motion_transform_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Offset into the instance motion descriptor buffer. Must be a multiple of 64 bytes and
-        /// must be aligned to the platform's buffer offset alignment.
+        /// Offset into the instance motion descriptor buffer.
+        ///
+        /// Must be a multiple of 64 bytes and must be aligned to the platform's buffer offset alignment.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionTransformBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_buffer_offset(&self) -> usize;
 
-        /// Setter for [`motionTransformBufferOffset`][Self::motionTransformBufferOffset].
+        /// Sets [`motion_transform_buffer_offset`][Self::motion_transform_buffer_offset].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionTransformBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_buffer_offset(
@@ -129,12 +149,16 @@ impl MTLInstanceAccelerationStructureDescriptor {
             motion_transform_buffer_offset: usize,
         );
 
-        /// Number of motion transforms
+        /// Number of motion transforms.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(motionTransformCount))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_count(&self) -> usize;
 
-        /// Setter for [`motionTransformCount`][Self::motionTransformCount].
+        /// Sets [`motion_transform_count`][Self::motion_transform_count].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMotionTransformCount:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_count(
@@ -142,14 +166,19 @@ impl MTLInstanceAccelerationStructureDescriptor {
             motion_transform_count: usize,
         );
 
-        /// Matrix layout of the transformation matrices in the instance descriptors
-        /// in the instance descriptor buffer and the transformation matrices in the
-        /// transformation matrix buffer. Defaults to MTLMatrixLayoutColumnMajor.
+        /// Matrix layout of the transformation matrices in the instance descriptors in the instance
+        /// descriptor buffer and the transformation matrices in the transformation matrix buffer.
+        ///
+        /// Defaults to [`MTLMatrixLayout::ColumnMajor`](crate::MTLMatrixLayout::ColumnMajor).
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(instanceTransformationMatrixLayout))]
         #[unsafe(method_family = none)]
         pub fn instance_transformation_matrix_layout(&self) -> MTLMatrixLayout;
 
-        /// Setter for [`instanceTransformationMatrixLayout`][Self::instanceTransformationMatrixLayout].
+        /// Sets [`instance_transformation_matrix_layout`][Self::instance_transformation_matrix_layout].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setInstanceTransformationMatrixLayout:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_transformation_matrix_layout(
@@ -157,12 +186,18 @@ impl MTLInstanceAccelerationStructureDescriptor {
             instance_transformation_matrix_layout: MTLMatrixLayout,
         );
 
-        /// Type of motion transforms. Defaults to MTLTransformTypePackedFloat4x3.
+        /// Type of motion transforms.
+        ///
+        /// Defaults to [`MTLTransformType::PackedFloat4x3`](crate::MTLTransformType::PackedFloat4x3).
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(motionTransformType))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_type(&self) -> MTLTransformType;
 
-        /// Setter for [`motionTransformType`][Self::motionTransformType].
+        /// Sets [`motion_transform_type`][Self::motion_transform_type].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setMotionTransformType:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_type(
@@ -170,13 +205,19 @@ impl MTLInstanceAccelerationStructureDescriptor {
             motion_transform_type: MTLTransformType,
         );
 
-        /// Motion transform stride. Defaults to 0, indicating that transforms are tightly packed according to the
-        /// motion transform type.
+        /// Motion transform stride.
+        ///
+        /// Defaults to 0, indicating that transforms are tightly packed according to the motion transform
+        /// type.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(motionTransformStride))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_stride(&self) -> usize;
 
-        /// Setter for [`motionTransformStride`][Self::motionTransformStride].
+        /// Sets [`motion_transform_stride`][Self::motion_transform_stride].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setMotionTransformStride:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_stride(
@@ -184,6 +225,7 @@ impl MTLInstanceAccelerationStructureDescriptor {
             motion_transform_stride: usize,
         );
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(descriptor))]
         #[unsafe(method_family = none)]
         pub fn descriptor() -> Retained<Self>;
@@ -198,7 +240,7 @@ impl MTLInstanceAccelerationStructureDescriptor {
         structures.map(|structures| structures.to_vec().into_boxed_slice())
     }
 
-    /// Sets the acceleration structures to be instanced.
+    /// Sets [`instanced_acceleration_structures`][Self::instanced_acceleration_structures].
     pub fn set_instanced_acceleration_structures(
         &self,
         instanced_acceleration_structures: Option<&[&ProtocolObject<dyn MTLAccelerationStructure>]>,
@@ -213,10 +255,12 @@ impl MTLInstanceAccelerationStructureDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLInstanceAccelerationStructureDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

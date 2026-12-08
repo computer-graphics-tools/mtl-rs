@@ -1,10 +1,18 @@
-use objc2::{extern_class, extern_conformance, extern_methods, runtime::NSObject};
+use objc2::{
+    extern_class, extern_conformance, extern_methods,
+    rc::{Allocated, Retained},
+    runtime::NSObject,
+};
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::MTLAttributeFormat;
+use crate::MTLAttributeFormat;
 
 extern_class!(
-    /// Attribute descriptor
+    /// The format and location of one stage input attribute.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlattributedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLAttributeDescriptor;
@@ -24,7 +32,7 @@ extern_conformance!(
 
 impl MTLAttributeDescriptor {
     extern_methods!(
-        /// The attribute data format.
+        /// The format of the attribute data.
         #[unsafe(method(format))]
         #[unsafe(method_family = none)]
         pub fn format(&self) -> MTLAttributeFormat;
@@ -37,7 +45,7 @@ impl MTLAttributeDescriptor {
             format: MTLAttributeFormat,
         );
 
-        /// Byte offset of this attribute within the vertex.
+        /// The byte offset of the attribute from the start of the element data.
         #[unsafe(method(offset))]
         #[unsafe(method_family = none)]
         pub fn offset(&self) -> usize;
@@ -50,7 +58,7 @@ impl MTLAttributeDescriptor {
             offset: usize,
         );
 
-        /// The index of the buffer from which this attribute reads.
+        /// The index of the buffer the attribute reads from.
         #[unsafe(method(bufferIndex))]
         #[unsafe(method_family = none)]
         pub fn buffer_index(&self) -> usize;
@@ -62,5 +70,20 @@ impl MTLAttributeDescriptor {
             &self,
             buffer_index: usize,
         );
+    );
+}
+
+/// Methods declared on superclass `NSObject`.
+impl MTLAttributeDescriptor {
+    extern_methods!(
+        /// Initializes a newly allocated attribute descriptor with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates an attribute descriptor with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
     );
 }

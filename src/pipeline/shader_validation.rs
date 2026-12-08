@@ -1,14 +1,21 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Shader validation mode (from `MTLShaderValidation`).
+/// Whether Metal Shader Validation is enabled for a pipeline.
 ///
 /// Availability: macOS 15.0+, iOS 18.0+
-#[repr(i64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLShaderValidation {
-    Default = 0,
-    Enabled = 1,
-    Disabled = 2,
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlshadervalidation?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLShaderValidation(pub i64);
+
+impl MTLShaderValidation {
+    /// Uses the default shader validation behavior.
+    pub const DEFAULT: Self = Self(0);
+    /// Enables shader validation for the pipeline.
+    pub const ENABLED: Self = Self(1);
+    /// Disables shader validation for the pipeline.
+    pub const DISABLED: Self = Self(2);
 }
 
 unsafe impl Encode for MTLShaderValidation {

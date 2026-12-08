@@ -2,12 +2,13 @@ use objc2::{Encode, Encoding, RefEncode};
 
 use crate::{MTLAccelerationStructureInstanceOptions, MTLPackedFloat4x3};
 
-/// Instance descriptor with a user-assigned ID to help identify the instance (from
-/// `MTLAccelerationStructureUserIDInstanceDescriptor`).
+/// Instance descriptor with a user-assigned ID to help identify the instance.
 ///
-/// Availability: API_AVAILABLE(macos(12.0), ios(15.0), tvos(16.0))
+/// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructureuseridinstancedescriptor?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLAccelerationStructureUserIDInstanceDescriptor {
     /// Transformation matrix describing how to transform the bottom-level acceleration structure.
     pub transformation_matrix: MTLPackedFloat4x3,
@@ -19,7 +20,7 @@ pub struct MTLAccelerationStructureUserIDInstanceDescriptor {
     pub intersection_function_table_offset: u32,
     /// Acceleration structure index to use for this instance.
     pub acceleration_structure_index: u32,
-    /// User-assigned instance ID to help identify this instance.
+    /// User-assigned instance ID to help identify this instance in an application-defined way.
     pub user_id: u32,
 }
 

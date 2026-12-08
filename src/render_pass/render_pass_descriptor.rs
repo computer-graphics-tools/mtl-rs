@@ -5,15 +5,18 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::{
-    MTLRenderPassColorAttachmentDescriptorArray, MTLRenderPassDepthAttachmentDescriptor,
-    MTLRenderPassSampleBufferAttachmentDescriptorArray, MTLRenderPassStencilAttachmentDescriptor,
-    MTLVisibilityResultType,
+use crate::{
+    MTLBuffer, MTLRasterizationRateMap, MTLRenderPassColorAttachmentDescriptorArray,
+    MTLRenderPassDepthAttachmentDescriptor, MTLRenderPassSampleBufferAttachmentDescriptorArray,
+    MTLRenderPassStencilAttachmentDescriptor, MTLSamplePosition, MTLVisibilityResultType,
 };
-use crate::{MTLBuffer, MTLRasterizationRateMap, MTLSamplePosition};
 
 extern_class!(
-    /// A collection of attachments used to create a render command encoder.
+    /// A collection of attachments used to create a concrete render command encoder.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrenderpassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRenderPassDescriptor;
@@ -33,19 +36,19 @@ extern_conformance!(
 
 impl MTLRenderPassDescriptor {
     extern_methods!(
-        /// Create a default frame buffer descriptor.
-        #[unsafe(method(renderPassDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn render_pass_descriptor() -> Retained<MTLRenderPassDescriptor>;
-
+        /// The color attachments of the render pass.
         #[unsafe(method(colorAttachments))]
         #[unsafe(method_family = none)]
         pub fn color_attachments(&self) -> Retained<MTLRenderPassColorAttachmentDescriptorArray>;
 
+        /// The depth attachment of the render pass.
         #[unsafe(method(depthAttachment))]
         #[unsafe(method_family = none)]
         pub fn depth_attachment(&self) -> Retained<MTLRenderPassDepthAttachmentDescriptor>;
 
+        /// Setter for [`depth_attachment`][Self::depth_attachment].
+        ///
+        /// The descriptor is copied; `None` resets the attachment to default values.
         #[unsafe(method(setDepthAttachment:))]
         #[unsafe(method_family = none)]
         pub fn set_depth_attachment(
@@ -53,10 +56,14 @@ impl MTLRenderPassDescriptor {
             depth: Option<&MTLRenderPassDepthAttachmentDescriptor>,
         );
 
+        /// The stencil attachment of the render pass.
         #[unsafe(method(stencilAttachment))]
         #[unsafe(method_family = none)]
         pub fn stencil_attachment(&self) -> Retained<MTLRenderPassStencilAttachmentDescriptor>;
 
+        /// Setter for [`stencil_attachment`][Self::stencil_attachment].
+        ///
+        /// The descriptor is copied; `None` resets the attachment to default values.
         #[unsafe(method(setStencilAttachment:))]
         #[unsafe(method_family = none)]
         pub fn set_stencil_attachment(
@@ -64,7 +71,7 @@ impl MTLRenderPassDescriptor {
             stencil: Option<&MTLRenderPassStencilAttachmentDescriptor>,
         );
 
-        /// Buffer into which samples passing the depth and stencil tests are counted.
+        /// The buffer into which samples passing the depth and stencil tests are counted.
         #[unsafe(method(visibilityResultBuffer))]
         #[unsafe(method_family = none)]
         pub fn visibility_result_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
@@ -78,10 +85,15 @@ impl MTLRenderPassDescriptor {
         );
 
         /// The number of active layers.
+        ///
+        /// Availability: macOS 10.11+, iOS 12.0+, tvOS 14.5+
         #[unsafe(method(renderTargetArrayLength))]
         #[unsafe(method_family = none)]
         pub fn render_target_array_length(&self) -> usize;
 
+        /// Setter for [`render_target_array_length`][Self::render_target_array_length].
+        ///
+        /// Availability: macOS 10.11+, iOS 12.0+, tvOS 14.5+
         #[unsafe(method(setRenderTargetArrayLength:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_array_length(
@@ -89,11 +101,16 @@ impl MTLRenderPassDescriptor {
             len: usize,
         );
 
-        /// The per sample size in bytes of the largest explicit imageblock layout in the render pass.
+        /// The per-sample size, in bytes, of the largest explicit imageblock layout in the render pass.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(imageblockSampleLength))]
         #[unsafe(method_family = none)]
         pub fn imageblock_sample_length(&self) -> usize;
 
+        /// Setter for [`imageblock_sample_length`][Self::imageblock_sample_length].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setImageblockSampleLength:))]
         #[unsafe(method_family = none)]
         pub fn set_imageblock_sample_length(
@@ -101,11 +118,16 @@ impl MTLRenderPassDescriptor {
             len: usize,
         );
 
-        /// The per tile size in bytes of the persistent threadgroup memory allocation.
+        /// The per-tile size, in bytes, of the persistent threadgroup memory allocation.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(threadgroupMemoryLength))]
         #[unsafe(method_family = none)]
         pub fn threadgroup_memory_length(&self) -> usize;
 
+        /// Setter for [`threadgroup_memory_length`][Self::threadgroup_memory_length].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setThreadgroupMemoryLength:))]
         #[unsafe(method_family = none)]
         pub fn set_threadgroup_memory_length(
@@ -113,11 +135,18 @@ impl MTLRenderPassDescriptor {
             len: usize,
         );
 
-        /// The width in pixels of the tile.
+        /// The width of the tile, in pixels.
+        ///
+        /// Defaults to 0, which means Metal chooses a width that fits within the local memory.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(tileWidth))]
         #[unsafe(method_family = none)]
         pub fn tile_width(&self) -> usize;
 
+        /// Setter for [`tile_width`][Self::tile_width].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setTileWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_tile_width(
@@ -125,11 +154,18 @@ impl MTLRenderPassDescriptor {
             width: usize,
         );
 
-        /// The height in pixels of the tile.
+        /// The height of the tile, in pixels.
+        ///
+        /// Defaults to 0, which means Metal chooses a height that fits within the local memory.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(tileHeight))]
         #[unsafe(method_family = none)]
         pub fn tile_height(&self) -> usize;
 
+        /// Setter for [`tile_height`][Self::tile_height].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setTileHeight:))]
         #[unsafe(method_family = none)]
         pub fn set_tile_height(
@@ -138,10 +174,15 @@ impl MTLRenderPassDescriptor {
         );
 
         /// The raster sample count for the render pass when no attachments are given.
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(defaultRasterSampleCount))]
         #[unsafe(method_family = none)]
         pub fn default_raster_sample_count(&self) -> usize;
 
+        /// Setter for [`default_raster_sample_count`][Self::default_raster_sample_count].
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setDefaultRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_default_raster_sample_count(
@@ -149,11 +190,18 @@ impl MTLRenderPassDescriptor {
             count: usize,
         );
 
-        /// Constrain the render target width.
+        /// The width, in pixels, to constrain the render target to.
+        ///
+        /// Defaults to 0. A non-zero value must be less than or equal to the minimum width of all attachments.
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(renderTargetWidth))]
         #[unsafe(method_family = none)]
         pub fn render_target_width(&self) -> usize;
 
+        /// Setter for [`render_target_width`][Self::render_target_width].
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setRenderTargetWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_width(
@@ -161,11 +209,18 @@ impl MTLRenderPassDescriptor {
             width: usize,
         );
 
-        /// Constrain the render target height.
+        /// The height, in pixels, to constrain the render target to.
+        ///
+        /// Defaults to 0. A non-zero value must be less than or equal to the minimum height of all attachments.
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(renderTargetHeight))]
         #[unsafe(method_family = none)]
         pub fn render_target_height(&self) -> usize;
 
+        /// Setter for [`render_target_height`][Self::render_target_height].
+        ///
+        /// Availability: macOS 10.15+, Mac Catalyst 13.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(setRenderTargetHeight:))]
         #[unsafe(method_family = none)]
         pub fn set_render_target_height(
@@ -173,12 +228,19 @@ impl MTLRenderPassDescriptor {
             height: usize,
         );
 
-        /// The variable rasterization rate map for this pass.
+        /// The variable rasterization rate map used when rendering this pass.
+        ///
+        /// `None`, the default, disables variable rasterization rate. Enabling it lets the pass decrease the
+        /// rasterization rate in unimportant regions of screen space.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
         #[unsafe(method(rasterizationRateMap))]
         #[unsafe(method_family = none)]
         pub fn rasterization_rate_map(&self) -> Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>;
 
         /// Setter for [`rasterization_rate_map`][Self::rasterization_rate_map].
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 13.0+, tvOS 16.0+
         #[unsafe(method(setRasterizationRateMap:))]
         #[unsafe(method_family = none)]
         pub fn set_rasterization_rate_map(
@@ -187,29 +249,39 @@ impl MTLRenderPassDescriptor {
         );
 
         /// An array of sample buffers and associated sample indices.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
         #[unsafe(method(sampleBufferAttachments))]
         #[unsafe(method_family = none)]
         pub fn sample_buffer_attachments(&self) -> Retained<MTLRenderPassSampleBufferAttachmentDescriptorArray>;
 
-        /// Specifies if Metal accumulates visibility results between render encoders or resets them.
+        /// Whether Metal accumulates visibility results between render encoders or resets them.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(visibilityResultType))]
         #[unsafe(method_family = none)]
         pub fn visibility_result_type(&self) -> MTLVisibilityResultType;
 
         /// Setter for [`visibility_result_type`][Self::visibility_result_type].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setVisibilityResultType:))]
         #[unsafe(method_family = none)]
         pub fn set_visibility_result_type(
             &self,
-            v: MTLVisibilityResultType,
+            visibility_result_type: MTLVisibilityResultType,
         );
 
-        /// Whether this render pass supports color attachment mapping.
+        /// Whether the render pass supports color attachment mapping.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(supportColorAttachmentMapping))]
         #[unsafe(method_family = none)]
         pub fn support_color_attachment_mapping(&self) -> bool;
 
         /// Setter for [`support_color_attachment_mapping`][Self::support_color_attachment_mapping].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setSupportColorAttachmentMapping:))]
         #[unsafe(method_family = none)]
         pub fn set_support_color_attachment_mapping(
@@ -220,10 +292,11 @@ impl MTLRenderPassDescriptor {
 }
 
 impl MTLRenderPassDescriptor {
-    /// Configures custom sample positions for multisample rendering.
+    /// Configures the custom sample positions used in MSAA rendering (when the sample count is greater than 1).
     ///
-    /// Pass an empty slice to disable custom sample positions. The slice length
-    /// must otherwise be a sample count supported by the device.
+    /// The slice length must be a valid sample count, or 0 to disable custom sample positions.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
     pub fn set_sample_positions(
         &self,
         positions: &[MTLSamplePosition],
@@ -233,24 +306,31 @@ impl MTLRenderPassDescriptor {
         }
     }
 
-    /// Reads configured custom sample positions into `positions`.
+    /// Returns the previously configured custom sample positions.
     ///
-    /// Metal only writes to the slice when it is large enough. The return value
-    /// is the number of configured positions and may exceed `positions.len()`.
-    pub fn get_sample_positions(
-        &self,
-        positions: &mut [MTLSamplePosition],
-    ) -> usize {
-        unsafe { msg_send![self, getSamplePositions: positions.as_mut_ptr(), count: positions.len()] }
+    /// The result is empty when no custom sample positions are configured.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
+    pub fn sample_positions(&self) -> Box<[MTLSamplePosition]> {
+        let count: usize =
+            unsafe { msg_send![self, getSamplePositions: core::ptr::null_mut::<MTLSamplePosition>(), count: 0usize] };
+        let mut positions = vec![MTLSamplePosition::new(0.0, 0.0); count];
+        let written: usize =
+            unsafe { msg_send![self, getSamplePositions: positions.as_mut_ptr(), count: positions.len()] };
+        positions.truncate(written);
+        positions.into_boxed_slice()
     }
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLRenderPassDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated render pass descriptor with default attachments.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a render pass descriptor with default attachments.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

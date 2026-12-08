@@ -1,9 +1,11 @@
+mod forward_progress_usage;
 mod mutability;
 mod pipeline_buffer_descriptor;
 mod pipeline_buffer_descriptor_array;
 mod pipeline_option;
 mod shader_validation;
 
+pub use forward_progress_usage::MTLForwardProgressUsage;
 pub use mutability::MTLMutability;
 pub use pipeline_buffer_descriptor::MTLPipelineBufferDescriptor;
 pub use pipeline_buffer_descriptor_array::MTLPipelineBufferDescriptorArray;

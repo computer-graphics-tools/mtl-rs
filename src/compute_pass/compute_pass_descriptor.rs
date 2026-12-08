@@ -5,13 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::MTLComputePassSampleBufferAttachmentDescriptorArray;
-use crate::compute_command_encoder::MTLDispatchType;
+use crate::{MTLComputePassSampleBufferAttachmentDescriptorArray, compute_command_encoder::MTLDispatchType};
 
 extern_class!(
-    /// MTLComputePassDescriptor represents a collection of attachments to be used to create a concrete compute command encoder.
+    /// A collection of attachments used to create a concrete compute command encoder.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcomputepassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLComputePassDescriptor;
@@ -31,16 +32,12 @@ extern_conformance!(
 
 impl MTLComputePassDescriptor {
     extern_methods!(
-        /// Create an autoreleased default frame buffer descriptor.
-        #[unsafe(method(computePassDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn compute_pass_descriptor() -> Retained<MTLComputePassDescriptor>;
-
         /// The dispatch type of the compute command encoder.
         #[unsafe(method(dispatchType))]
         #[unsafe(method_family = none)]
         pub fn dispatch_type(&self) -> MTLDispatchType;
 
+        /// Sets [`dispatch_type`](Self::dispatch_type).
         #[unsafe(method(setDispatchType:))]
         #[unsafe(method_family = none)]
         pub fn set_dispatch_type(
@@ -57,10 +54,12 @@ impl MTLComputePassDescriptor {
 
 impl MTLComputePassDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated compute pass descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a default compute pass descriptor.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

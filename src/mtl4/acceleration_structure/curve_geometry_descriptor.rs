@@ -4,13 +4,18 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{
+    MTL4AccelerationStructureGeometryDescriptor, MTL4BufferRange, MTLAttributeFormat, MTLCurveBasis, MTLCurveEndCaps,
+    MTLCurveType, MTLIndexType,
+};
 
 extern_class!(
     /// Describes curve geometry suitable for ray tracing.
     ///
-    /// Use a ``MTLResidencySet`` to mark residency of all buffers this descriptor references when you build this
-    /// acceleration structure.
+    /// Use a [`MTLResidencySet`](crate::MTLResidencySet) to mark residency of all buffers this descriptor
+    /// references when you build this acceleration structure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructurecurvegeometrydescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureGeometryDescriptor, NSObject))]
@@ -34,15 +39,17 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
     extern_methods!(
         /// References a buffer containing curve control points.
         ///
-        /// Control points are interpolated according to the basis function you specify in ``curveBasis``.
+        /// Control points are interpolated according to the basis function you specify in
+        /// [`curve_basis`][Self::curve_basis].
         ///
-        /// You are responsible for ensuring each control is in a format matching the control point format ``controlPointFormat``
-        /// specifies, as well as ensuring that the buffer address of the range is not zero.
+        /// You are responsible for ensuring each control is in a format matching the control point format
+        /// [`control_point_format`][Self::control_point_format] specifies, as well as ensuring that the
+        /// buffer address of the range is not zero.
         #[unsafe(method(controlPointBuffer))]
         #[unsafe(method_family = none)]
         pub fn control_point_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`controlPointBuffer`][Self::controlPointBuffer].
+        /// Sets [`control_point_buffer`][Self::control_point_buffer].
         #[unsafe(method(setControlPointBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_buffer(
@@ -55,7 +62,7 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn control_point_count(&self) -> usize;
 
-        /// Setter for [`controlPointCount`][Self::controlPointCount].
+        /// Sets [`control_point_count`][Self::control_point_count].
         #[unsafe(method(setControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_count(
@@ -63,17 +70,18 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
             control_point_count: usize,
         );
 
-        /// Sets the stride, in bytes, between control points in the control point buffer the control point buffer references.
+        /// Sets the stride, in bytes, between control points in the control point buffer the control point
+        /// buffer references.
         ///
-        /// You are responsible for ensuring this stride is a multiple of the control point format's element size, and
-        /// at a minimum exactly the control point format's size.
+        /// You are responsible for ensuring this stride is a multiple of the control point format's element
+        /// size, and at a minimum exactly the control point format's size.
         ///
         /// This property defaults to `0`, indicating that the control points are tightly-packed.
         #[unsafe(method(controlPointStride))]
         #[unsafe(method_family = none)]
         pub fn control_point_stride(&self) -> usize;
 
-        /// Setter for [`controlPointStride`][Self::controlPointStride].
+        /// Sets [`control_point_stride`][Self::control_point_stride].
         #[unsafe(method(setControlPointStride:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_stride(
@@ -83,12 +91,13 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Declares the format of the control points the control point buffer references.
         ///
-        /// Defaults to `MTLAttributeFormatFloat3`, representing 3 floating point values tightly packed.
+        /// Defaults to [`MTLAttributeFormat::FLOAT3`](crate::MTLAttributeFormat::FLOAT3), representing 3
+        /// floating point values tightly packed.
         #[unsafe(method(controlPointFormat))]
         #[unsafe(method_family = none)]
         pub fn control_point_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`controlPointFormat`][Self::controlPointFormat].
+        /// Sets [`control_point_format`][Self::control_point_format].
         #[unsafe(method(setControlPointFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_control_point_format(
@@ -98,15 +107,17 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Assigns a reference to a buffer containing the curve radius for each control point.
         ///
-        /// Metal interpolates curve radii according to the basis function you specify via ``curveBasis``.
+        /// Metal interpolates curve radii according to the basis function you specify via
+        /// [`curve_basis`][Self::curve_basis].
         ///
-        /// You are responsible for ensuring the type of each radius matches the type property ``radiusFormat`` specifies,
-        /// that each radius is at least zero, and that the buffer address of the range is not zero.
+        /// You are responsible for ensuring the type of each radius matches the type property
+        /// [`radius_format`][Self::radius_format] specifies, that each radius is at least zero, and that the
+        /// buffer address of the range is not zero.
         #[unsafe(method(radiusBuffer))]
         #[unsafe(method_family = none)]
         pub fn radius_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`radiusBuffer`][Self::radiusBuffer].
+        /// Sets [`radius_buffer`][Self::radius_buffer].
         #[unsafe(method(setRadiusBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_buffer(
@@ -116,12 +127,12 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Declares the format of the radii in the radius buffer.
         ///
-        /// Defaults to  `MTLAttributeFormatFloat`.
+        /// Defaults to [`MTLAttributeFormat::FLOAT`](crate::MTLAttributeFormat::FLOAT).
         #[unsafe(method(radiusFormat))]
         #[unsafe(method_family = none)]
         pub fn radius_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`radiusFormat`][Self::radiusFormat].
+        /// Sets [`radius_format`][Self::radius_format].
         #[unsafe(method(setRadiusFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_format(
@@ -131,14 +142,15 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Configures the stride, in bytes, between radii in the radius buffer.
         ///
-        /// You are responsible for ensuring this property is set to a multiple of the size corresponding to the ``radiusFormat``.
+        /// You are responsible for ensuring this property is set to a multiple of the size corresponding to
+        /// the [`radius_format`][Self::radius_format].
         ///
         /// This property defaults to `0` bytes, indicating that the radii are tightly packed.
         #[unsafe(method(radiusStride))]
         #[unsafe(method_family = none)]
         pub fn radius_stride(&self) -> usize;
 
-        /// Setter for [`radiusStride`][Self::radiusStride].
+        /// Sets [`radius_stride`][Self::radius_stride].
         #[unsafe(method(setRadiusStride:))]
         #[unsafe(method_family = none)]
         pub fn set_radius_stride(
@@ -146,15 +158,16 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
             radius_stride: usize,
         );
 
-        /// Assigns an optional index buffer containing references to control points in the control point buffer.
+        /// Assigns an optional index buffer containing references to control points in the control point
+        /// buffer.
         ///
-        /// Each index represents the first control point of a curve segment. You are responsible for ensuring the buffer
-        /// address of the range is not zero.
+        /// Each index represents the first control point of a curve segment. You are responsible for ensuring
+        /// the buffer address of the range is not zero.
         #[unsafe(method(indexBuffer))]
         #[unsafe(method_family = none)]
         pub fn index_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`indexBuffer`][Self::indexBuffer].
+        /// Sets [`index_buffer`][Self::index_buffer].
         #[unsafe(method(setIndexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer(
@@ -162,12 +175,13 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
             index_buffer: MTL4BufferRange,
         );
 
-        /// Specifies the size of the indices the `indexBuffer` contains, which is typically either 16 or 32-bits for each index.
+        /// Specifies the size of the indices the [`index_buffer`][Self::index_buffer] contains, which is
+        /// typically either 16 or 32-bits for each index.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLIndexType;
 
-        /// Setter for [`indexType`][Self::indexType].
+        /// Sets [`index_type`][Self::index_type].
         #[unsafe(method(setIndexType:))]
         #[unsafe(method_family = none)]
         pub fn set_index_type(
@@ -180,7 +194,7 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn segment_count(&self) -> usize;
 
-        /// Setter for [`segmentCount`][Self::segmentCount].
+        /// Sets [`segment_count`][Self::segment_count].
         #[unsafe(method(setSegmentCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_count(
@@ -195,7 +209,7 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn segment_control_point_count(&self) -> usize;
 
-        /// Setter for [`segmentControlPointCount`][Self::segmentControlPointCount].
+        /// Sets [`segment_control_point_count`][Self::segment_control_point_count].
         #[unsafe(method(setSegmentControlPointCount:))]
         #[unsafe(method_family = none)]
         pub fn set_segment_control_point_count(
@@ -205,12 +219,12 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Controls the curve type.
         ///
-        /// Defaults to `MTLCurveTypeRound`.
+        /// Defaults to [`MTLCurveType::Round`](crate::MTLCurveType::Round).
         #[unsafe(method(curveType))]
         #[unsafe(method_family = none)]
         pub fn curve_type(&self) -> MTLCurveType;
 
-        /// Setter for [`curveType`][Self::curveType].
+        /// Sets [`curve_type`][Self::curve_type].
         #[unsafe(method(setCurveType:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_type(
@@ -220,12 +234,12 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Controls the curve basis function, determining how Metal interpolates the control points.
         ///
-        /// Defaults to `MTLCurveBasisBSpline`.
+        /// Defaults to [`MTLCurveBasis::BSpline`](crate::MTLCurveBasis::BSpline).
         #[unsafe(method(curveBasis))]
         #[unsafe(method_family = none)]
         pub fn curve_basis(&self) -> MTLCurveBasis;
 
-        /// Setter for [`curveBasis`][Self::curveBasis].
+        /// Sets [`curve_basis`][Self::curve_basis].
         #[unsafe(method(setCurveBasis:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_basis(
@@ -235,12 +249,12 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 
         /// Sets the type of curve end caps.
         ///
-        /// Defaults to `MTLCurveEndCapsNone`.
+        /// Defaults to [`MTLCurveEndCaps::None`](crate::MTLCurveEndCaps::None).
         #[unsafe(method(curveEndCaps))]
         #[unsafe(method_family = none)]
         pub fn curve_end_caps(&self) -> MTLCurveEndCaps;
 
-        /// Setter for [`curveEndCaps`][Self::curveEndCaps].
+        /// Sets [`curve_end_caps`][Self::curve_end_caps].
         #[unsafe(method(setCurveEndCaps:))]
         #[unsafe(method_family = none)]
         pub fn set_curve_end_caps(
@@ -253,10 +267,12 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureCurveGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

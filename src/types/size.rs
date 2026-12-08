@@ -1,11 +1,17 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// A set of dimensions to declare the size of an object.
+/// A set of dimensions that declares the size of an object, such as an image, texture,
+/// threadgroup, or grid.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlsize?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MTLSize {
+    /// The width.
     pub width: usize,
+    /// The height.
     pub height: usize,
+    /// The depth.
     pub depth: usize,
 }
 

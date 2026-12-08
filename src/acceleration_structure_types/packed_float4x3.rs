@@ -2,10 +2,13 @@ use objc2::{Encode, Encoding, RefEncode};
 
 use crate::MTLPackedFloat3;
 
-/// 4x3 matrix of packed float3 columns matching `MTLPackedFloat4x3` from Metal.
+/// 4x3 matrix of packed float3 columns.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpackedfloat4x3?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLPackedFloat4x3 {
+    /// The four matrix columns.
     pub columns: [MTLPackedFloat3; 4],
 }
 

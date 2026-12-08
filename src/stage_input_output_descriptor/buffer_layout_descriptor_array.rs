@@ -1,14 +1,14 @@
-use objc2::{
-    extern_class, extern_conformance, extern_methods, msg_send,
-    rc::{Allocated, Retained},
-    runtime::NSObject,
-};
+use objc2::{extern_class, extern_conformance, msg_send, rc::Retained, runtime::NSObject};
 use objc2_foundation::NSObjectProtocol;
 
-use super::MTLBufferLayoutDescriptor;
+use crate::MTLBufferLayoutDescriptor;
 
 extern_class!(
-    /// Array of buffer layout descriptors
+    /// The buffer layouts of a stage input/output descriptor, indexed by buffer index.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbufferlayoutdescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLBufferLayoutDescriptorArray;
@@ -26,6 +26,7 @@ impl MTLBufferLayoutDescriptorArray {
     ) -> Retained<MTLBufferLayoutDescriptor> {
         unsafe { msg_send![self, objectAtIndexedSubscript: index] }
     }
+
     /// Sets the buffer layout descriptor at `index`; `None` resets it to default values.
     pub fn set(
         &self,
@@ -36,17 +37,4 @@ impl MTLBufferLayoutDescriptorArray {
             let _: () = msg_send![self, setObject: layout, atIndexedSubscript: index];
         }
     }
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLBufferLayoutDescriptorArray {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

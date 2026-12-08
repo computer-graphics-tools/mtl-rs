@@ -1,6 +1,4 @@
-use core::ptr::NonNull;
-
-use objc2::{extern_protocol, runtime::ProtocolObject};
+use objc2::{Message, extern_protocol, msg_send, runtime::ProtocolObject};
 
 use crate::{
     MTLBuffer, MTLCommandEncoder, MTLFence, MTLSparseTextureMappingMode, MTLTexture,
@@ -8,24 +6,15 @@ use crate::{
 };
 
 extern_protocol!(
-    /// Resource state command encoder
+    /// A command encoder that updates the page mappings of sparse textures.
+    ///
+    /// Availability: macOS 10.15+, iOS 13.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresourcestatecommandencoder?language=objc)
     pub unsafe trait MTLResourceStateCommandEncoder: MTLCommandEncoder {
-        /// Updates multiple regions within a sparse texture.
-        /// Safety: pointers must be valid.
-        #[optional]
-        #[unsafe(method(updateTextureMappings:mode:regions:mipLevels:slices:numRegions:))]
-        #[unsafe(method_family = none)]
-        fn update_texture_mappings(
-            &self,
-            texture: &ProtocolObject<dyn MTLTexture>,
-            mode: MTLSparseTextureMappingMode,
-            regions: NonNull<MTLRegion>,
-            mip_levels: NonNull<usize>,
-            slices: NonNull<usize>,
-            num_regions: usize,
-        );
-
-        /// Updates mapping for given sparse texture
+        /// Updates the mapping of one region of a sparse texture.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
         #[optional]
         #[unsafe(method(updateTextureMapping:mode:region:mipLevel:slice:))]
         #[unsafe(method_family = none)]
@@ -38,7 +27,12 @@ extern_protocol!(
             slice: usize,
         );
 
-        /// Updates mapping via an indirect buffer using `MapIndirectArguments`.
+        /// Updates the mappings of a sparse texture from a buffer.
+        ///
+        /// `indirect_buffer` holds, at the byte offset `indirect_buffer_offset`, a `u32` mapping
+        /// count followed by that many [`MTLMapIndirectArguments`](crate::MTLMapIndirectArguments).
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
         #[optional]
         #[unsafe(method(updateTextureMapping:mode:indirectBuffer:indirectBufferOffset:))]
         #[unsafe(method_family = none)]
@@ -50,7 +44,14 @@ extern_protocol!(
             indirect_buffer_offset: usize,
         );
 
-        /// Update the fence to capture all GPU work so far enqueued by this encoder.
+        /// Updates `fence` to capture all GPU work so far enqueued by this encoder.
+        ///
+        /// The fence is updated at kernel submission to maintain global order and prevent
+        /// deadlock. Drivers may delay fence updates until the end of the encoder, and may wait on
+        /// fences at the beginning of an encoder, so waiting on a fence after updating it in the
+        /// same encoder is illegal.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
         #[optional]
         #[unsafe(method(updateFence:))]
         #[unsafe(method_family = none)]
@@ -59,7 +60,14 @@ extern_protocol!(
             fence: &ProtocolObject<dyn MTLFence>,
         );
 
-        /// Prevent further GPU work until the fence is reached.
+        /// Prevents further GPU work until `fence` is reached.
+        ///
+        /// The fence is evaluated at kernel submission to maintain global order and prevent
+        /// deadlock. Drivers may delay fence updates until the end of the encoder, and may wait on
+        /// fences at the beginning of an encoder, so waiting on a fence after updating it in the
+        /// same encoder is illegal.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
         #[optional]
         #[unsafe(method(waitForFence:))]
         #[unsafe(method_family = none)]
@@ -68,7 +76,12 @@ extern_protocol!(
             fence: &ProtocolObject<dyn MTLFence>,
         );
 
-        /// Move sparse page mappings between textures from the same heap.
+        /// Moves sparse page mappings from one sparse texture to another from the same heap.
+        ///
+        /// A tile mapping moves only if the destination tile is unmapped. Both textures must have
+        /// matching texture format, texture type, sample count, usage and resource options.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[optional]
         #[unsafe(method(moveTextureMappingsFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:))]
         #[unsafe(method_family = none)]
@@ -86,3 +99,42 @@ extern_protocol!(
         );
     }
 );
+
+/// Slice-based sparse texture mapping for [`MTLResourceStateCommandEncoder`].
+pub trait MTLResourceStateCommandEncoderExt: MTLResourceStateCommandEncoder + Message {
+    /// Updates the mappings of multiple regions of a sparse texture.
+    ///
+    /// Region `i` is `regions[i]` at mipmap level `mip_levels[i]` of slice `slices[i]`.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
+    ///
+    /// # Panics
+    ///
+    /// Panics unless `regions`, `mip_levels` and `slices` have the same length.
+    fn update_texture_mappings(
+        &self,
+        texture: &ProtocolObject<dyn MTLTexture>,
+        mode: MTLSparseTextureMappingMode,
+        regions: &[MTLRegion],
+        mip_levels: &[usize],
+        slices: &[usize],
+    ) where
+        Self: Sized,
+    {
+        assert_eq!(regions.len(), mip_levels.len(), "regions and mip levels must have equal lengths");
+        assert_eq!(regions.len(), slices.len(), "regions and slices must have equal lengths");
+        unsafe {
+            let _: () = msg_send![
+                self,
+                updateTextureMappings: texture,
+                mode: mode,
+                regions: regions.as_ptr(),
+                mipLevels: mip_levels.as_ptr(),
+                slices: slices.as_ptr(),
+                numRegions: regions.len()
+            ];
+        }
+    }
+}
+
+impl<T: MTLResourceStateCommandEncoder + Message> MTLResourceStateCommandEncoderExt for T {}

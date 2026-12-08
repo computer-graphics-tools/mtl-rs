@@ -9,6 +9,8 @@ use crate::*;
 extern_class!(
     /// Describes a compute pipeline state.
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4computepipelinedescriptor?language=objc)
     #[unsafe(super(MTL4PipelineDescriptor, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
@@ -31,14 +33,14 @@ impl MTL4ComputePipelineDescriptor {
     extern_methods!(
         /// A descriptor representing the compute pipeline's function.
         ///
-        /// You don't assign instances of ``MTL4FunctionDescriptor`` to this property directly, instead
-        /// assign an instance of one of its subclasses, such as ``MTL4LibraryFunctionDescriptor``, which
+        /// You don't assign instances of [`MTL4FunctionDescriptor`] to this property directly, instead
+        /// assign an instance of one of its subclasses, such as [`MTL4LibraryFunctionDescriptor`], which
         /// represents a function from a Metal library.
         #[unsafe(method(computeFunctionDescriptor))]
         #[unsafe(method_family = none)]
         pub fn compute_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`computeFunctionDescriptor`][Self::computeFunctionDescriptor].
+        /// Setter for [`compute_function_descriptor`][Self::compute_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setComputeFunctionDescriptor:))]
@@ -54,7 +56,7 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn thread_group_size_is_multiple_of_thread_execution_width(&self) -> bool;
 
-        /// Setter for [`threadGroupSizeIsMultipleOfThreadExecutionWidth`][Self::threadGroupSizeIsMultipleOfThreadExecutionWidth].
+        /// Setter for [`thread_group_size_is_multiple_of_thread_execution_width`][Self::thread_group_size_is_multiple_of_thread_execution_width].
         #[unsafe(method(setThreadGroupSizeIsMultipleOfThreadExecutionWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_thread_group_size_is_multiple_of_thread_execution_width(
@@ -68,7 +70,7 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_threadgroup(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadsPerThreadgroup`][Self::maxTotalThreadsPerThreadgroup].
+        /// Setter for [`max_total_threads_per_threadgroup`][Self::max_total_threads_per_threadgroup].
         #[unsafe(method(setMaxTotalThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_threadgroup(
@@ -78,7 +80,7 @@ impl MTL4ComputePipelineDescriptor {
 
         /// The required number of threads per threadgroup for compute dispatches.
         ///
-        /// When you set this value, you are responsible for ensuring that the `threadsPerThreadgroup` argument of any compute
+        /// When you set this value, you are responsible for ensuring that the `threads_per_threadgroup` argument of any compute
         /// dispatch matches it.
         ///
         /// Setting this property is optional, except in cases where the pipeline uses *CooperativeTensors*.
@@ -88,7 +90,7 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn required_threads_per_threadgroup(&self) -> MTLSize;
 
-        /// Setter for [`requiredThreadsPerThreadgroup`][Self::requiredThreadsPerThreadgroup].
+        /// Setter for [`required_threads_per_threadgroup`][Self::required_threads_per_threadgroup].
         #[unsafe(method(setRequiredThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_threadgroup(
@@ -101,7 +103,7 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportBinaryLinking`][Self::supportBinaryLinking].
+        /// Setter for [`support_binary_linking`][Self::support_binary_linking].
         #[unsafe(method(setSupportBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_binary_linking(
@@ -114,7 +116,7 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn static_linking_descriptor(&self) -> Option<Retained<MTL4StaticLinkingDescriptor>>;
 
-        /// Setter for [`staticLinkingDescriptor`][Self::staticLinkingDescriptor].
+        /// Setter for [`static_linking_descriptor`][Self::static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setStaticLinkingDescriptor:))]
@@ -129,12 +131,57 @@ impl MTL4ComputePipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_indirect_command_buffers(&self) -> MTL4IndirectCommandBufferSupportState;
 
-        /// Setter for [`supportIndirectCommandBuffers`][Self::supportIndirectCommandBuffers].
+        /// Setter for [`support_indirect_command_buffers`][Self::support_indirect_command_buffers].
         #[unsafe(method(setSupportIndirectCommandBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_support_indirect_command_buffers(
             &self,
             support_indirect_command_buffers: MTL4IndirectCommandBufferSupportState,
+        );
+
+        /// The forward progress guarantee, as an [`MTLForwardProgressUsage`], that the pipeline requires.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(forwardProgressUsage))]
+        #[unsafe(method_family = none)]
+        pub fn forward_progress_usage(&self) -> MTLForwardProgressUsage;
+
+        /// Setter for [`forward_progress_usage`][Self::forward_progress_usage].
+        #[unsafe(method(setForwardProgressUsage:))]
+        #[unsafe(method_family = none)]
+        pub fn set_forward_progress_usage(
+            &self,
+            forward_progress_usage: MTLForwardProgressUsage,
+        );
+
+        /// The contention relief mode ([`MTLContentionRelief`]) for the pipeline.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(contentionRelief))]
+        #[unsafe(method_family = none)]
+        pub fn contention_relief(&self) -> MTLContentionRelief;
+
+        /// Setter for [`contention_relief`][Self::contention_relief].
+        #[unsafe(method(setContentionRelief:))]
+        #[unsafe(method_family = none)]
+        pub fn set_contention_relief(
+            &self,
+            contention_relief: MTLContentionRelief,
+        );
+
+        /// Whether to optimize the pipeline for persistent kernels.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(optimizeForPersistentKernel))]
+        #[unsafe(method_family = none)]
+        pub fn optimize_for_persistent_kernel(&self) -> bool;
+
+        /// Setter for [`optimize_for_persistent_kernel`][Self::optimize_for_persistent_kernel].
+        #[unsafe(method(setOptimizeForPersistentKernel:))]
+        #[unsafe(method_family = none)]
+        pub fn set_optimize_for_persistent_kernel(
+            &self,
+            optimize_for_persistent_kernel: bool,
         );
 
         /// Resets the descriptor to its default values.
@@ -147,10 +194,12 @@ impl MTL4ComputePipelineDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4ComputePipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

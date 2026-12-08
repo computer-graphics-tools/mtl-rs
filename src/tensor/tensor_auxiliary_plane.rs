@@ -5,7 +5,9 @@ use super::{MTLTensorDataType, MTLTensorExtents, MTLTensorPlaneType};
 use crate::MTLBuffer;
 
 extern_protocol!(
-    /// The configuration and storage of an auxiliary plane in a multi-plane tensor.
+    /// A type that represents the configuration and storage of an auxiliary plane in a multi-plane tensor.
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorauxiliaryplane?language=objc)
     ///
     /// Availability: macOS 27.0+, iOS 27.0+
     ///
@@ -23,17 +25,21 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn data_type(&self) -> MTLTensorDataType;
 
-        /// The number of data-plane elements that correspond to one element in this plane.
+        /// The number of data plane elements that correspond to one element in this auxiliary plane.
         #[unsafe(method(blockFactors))]
         #[unsafe(method_family = none)]
         fn block_factors(&self) -> Retained<MTLTensorExtents>;
 
-        /// The buffer that provides this plane's storage, or `None` if the tensor did not use a buffer.
+        /// The buffer that provides the underlying storage for this plane.
+        ///
+        /// Returns `None` if no buffer was provided at initialization.
         #[unsafe(method(buffer))]
         #[unsafe(method_family = none)]
         fn buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// The byte offset into the buffer, or zero if the tensor did not use a buffer.
+        /// The byte offset into [`buffer`](Self::buffer) where this plane's data begins.
+        ///
+        /// Zero if no buffer was provided at initialization.
         #[unsafe(method(bufferOffset))]
         #[unsafe(method_family = none)]
         fn buffer_offset(&self) -> usize;

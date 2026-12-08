@@ -1,4 +1,4 @@
-use std::{ops::Range, os::raw::c_void, ptr::NonNull};
+use std::{ops::Range, os::raw::c_void};
 
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSError, NSRange, NSString};
@@ -6,26 +6,27 @@ use objc2_foundation::{NSError, NSRange, NSString};
 #[cfg(target_os = "macos")]
 use crate::MTLDevice;
 use crate::{
-    MTLBufferSparseTier, MTLResource, MTLTensor, MTLTexture, MTLTextureDescriptor, MetalError,
-    tensor::MTLTensorDescriptor,
+    MTLBufferSparseTier, MTLGPUAddress, MTLResource, MTLTensor, MTLTensorDescriptor, MTLTexture, MTLTextureDescriptor,
+    MetalError, MetalErrorBridge,
 };
 
 extern_protocol!(
-    /// A typeless allocation accessible by both the CPU and the GPU (MTLDevice) or by only the GPU when the storage mode is
-    /// MTLResourceStorageModePrivate.
+    /// A typeless allocation accessible by both the CPU and the GPU ([`MTLDevice`](crate::MTLDevice)) or by only the
+    /// GPU when the storage mode is [`MTLResourceOptions::STORAGE_MODE_PRIVATE`](crate::MTLResourceOptions::STORAGE_MODE_PRIVATE).
     ///
+    /// Unlike in OpenGL and OpenCL, access to buffers is not synchronized. The caller may use the CPU to modify the
+    /// data at any time but is also responsible for ensuring synchronization and coherency.
     ///
-    /// Unlike in OpenGL and OpenCL, access to buffers is not synchronized.  The caller may use the CPU to modify the data at any time
-    /// but is also responsible for ensuring synchronization and coherency.
-    ///
-    /// The contents become undefined if both the CPU and GPU write to the same buffer without a synchronizing action between those writes.
-    /// This is true even when the regions written do not overlap.
+    /// The contents become undefined if both the CPU and GPU write to the same buffer without a synchronizing action
+    /// between those writes. This is true even when the regions written do not overlap.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbuffer?language=objc)
     pub unsafe trait MTLBuffer: MTLResource {
         /// The length of the buffer in bytes.
+        ///
+        /// Availability: macOS 10.11+, iOS 8.0+
         #[unsafe(method(length))]
         #[unsafe(method_family = none)]
         fn length(&self) -> usize;
@@ -35,12 +36,19 @@ extern_protocol!(
         /// The buffer owns this pointer; callers must not deallocate it. The
         /// pointer is usable only while the buffer remains alive and its
         /// storage mode permits CPU access. Dereferencing it requires the
-        /// caller to uphold Metal's CPU/GPU synchronization rules.
+        /// caller to uphold Metal's CPU/GPU synchronization rules. Null for
+        /// [`MTLStorageMode::PRIVATE`](crate::MTLStorageMode::PRIVATE) buffers.
+        ///
+        /// Availability: macOS 10.11+, iOS 8.0+
         #[unsafe(method(contents))]
         #[unsafe(method_family = none)]
-        fn contents(&self) -> NonNull<c_void>;
+        fn contents(&self) -> *mut c_void;
 
-        /// Create a 2D texture or texture buffer that shares storage with this buffer.
+        /// Creates a 2D texture or texture buffer that shares storage with this buffer.
+        ///
+        /// Returns `None` if Metal cannot create the texture.
+        ///
+        /// Availability: macOS 10.13+, iOS 8.0+
         #[unsafe(method(newTextureWithDescriptor:offset:bytesPerRow:))]
         #[unsafe(method_family = new)]
         fn new_texture(
@@ -51,85 +59,121 @@ extern_protocol!(
         ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
 
         /// Removes all debug markers from a buffer.
+        ///
+        /// Availability: macOS 10.12+, iOS 10.0+
         #[unsafe(method(removeAllDebugMarkers))]
         #[unsafe(method_family = none)]
         fn remove_all_debug_markers(&self);
 
-        /// For Metal buffer objects that are remote views, this returns the buffer associated with the storage on the originating device.
+        /// For Metal buffer objects that are remote views, returns the buffer associated with the storage on the
+        /// originating device; otherwise `None`.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
         #[cfg(target_os = "macos")]
-        #[deprecated(note = "remote buffer views do not apply to Apple silicon")]
+        #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(remoteStorageBuffer))]
         #[unsafe(method_family = none)]
         fn remote_storage_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// On Metal devices that support peer to peer transfers, this method is used to create a remote buffer view on another device
-        /// within the peer group.  The receiver must use MTLStorageModePrivate or be backed by an IOSurface.
+        /// Creates a remote buffer view on another device within the peer group, on Metal devices that support peer
+        /// to peer transfers.
+        ///
+        /// The receiver must use [`MTLStorageMode::PRIVATE`](crate::MTLStorageMode::PRIVATE) or be backed by an
+        /// IOSurface. Returns `None` if Metal cannot create the view.
+        ///
+        /// Availability: macOS 10.15+; deprecated in macOS 27.0; unavailable on iOS
         #[cfg(target_os = "macos")]
-        #[deprecated(note = "remote buffer views do not apply to Apple silicon")]
+        #[deprecated(note = "not applicable on Apple Silicon")]
         #[unsafe(method(newRemoteBufferViewForDevice:))]
         #[unsafe(method_family = new)]
-        fn new_remote_buffer_view_for_device(
+        fn new_remote_buffer_view(
             &self,
             device: &ProtocolObject<dyn MTLDevice>,
         ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Represents the GPU virtual address of a buffer resource
+        /// The GPU virtual address of the buffer resource.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(gpuAddress))]
         #[unsafe(method_family = none)]
-        fn gpu_address(&self) -> u64;
+        fn gpu_address(&self) -> MTLGPUAddress;
 
-        /// Query support tier for sparse buffers.
+        /// Queries the support tier for sparse buffers.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(sparseBufferTier))]
         #[unsafe(method_family = none)]
         fn sparse_buffer_tier(&self) -> MTLBufferSparseTier;
     }
 );
 
-pub trait BufferExt: MTLBuffer + Message {
-    /// Creates a single-plane tensor that shares storage with this buffer.
+/// Rust-native wrappers for [`MTLBuffer`] methods that take Foundation types.
+///
+/// Availability: macOS 10.11+, iOS 8.0+
+pub trait MTLBufferExt: MTLBuffer + Message {
+    /// Creates a single-plane tensor with the specified descriptor that shares storage with this buffer.
     ///
-    /// Metal validates `descriptor`. `offset` must be zero for
-    /// machine-learning tensors, 128-byte aligned for formatted tensor data,
-    /// and otherwise aligned to the data type's size.
-    fn new_tensor_with_descriptor_offset(
+    /// This method validates the constraints documented on [`MTLTensorDescriptor`], and additionally requires:
+    /// - `offset` is 0 when [`MTLTensorDescriptor::usage`] contains
+    ///   [`MTLTensorUsage::MACHINE_LEARNING`](crate::MTLTensorUsage::MACHINE_LEARNING).
+    /// - `offset` is aligned to 128 bytes if the data plane uses a format
+    ///   [`MTLTensorDataType`](crate::MTLTensorDataType).
+    /// - `offset` is aligned to the size of the data type in bytes otherwise.
+    ///
+    /// This method doesn't create tensors that contain auxiliary planes. Use
+    /// [`MTLDeviceExt::new_tensor_with_descriptor_attachments`](crate::MTLDeviceExt::new_tensor_with_descriptor_attachments)
+    /// instead to create a multi-plane tensor with per-plane buffer backing storage.
+    ///
+    /// `descriptor` configures the data plane; `offset` is the byte offset into the buffer where tensor data begins.
+    ///
+    /// # Errors
+    ///
+    /// Returns the Metal validation error when the descriptor or offset is invalid.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    fn new_tensor(
         &self,
         descriptor: &MTLTensorDescriptor,
         offset: usize,
     ) -> Result<Retained<ProtocolObject<dyn MTLTensor>>, MetalError>;
 
-    /// Inform the device of the range of a buffer that the CPU has modified, allowing the implementation to invalidate
-    /// its caches of the buffer's content.
+    /// Informs the device of the range of a buffer that the CPU has modified, allowing the implementation to
+    /// invalidate its caches of the buffer's content.
     ///
-    /// When the application writes to a buffer's sysmem copy via
-    /// _contents,_that range of the buffer immediately
-    /// becomes undefined for any accesses by the GPU (MTLDevice).  To restore coherency, the buffer modification must be followed
-    /// by -didModifyRange:, and then followed by a commit of the MTLCommandBuffer that will access the buffer.
-    /// -didModifyRange does not make the contents coherent for any previously committed command buffers.
-    /// Note: This method is only required if buffer is created with a storage mode of MTLResourceStorageModeManaged.
-    /// It is not valid to invoke this method on buffers of other storage modes.
+    /// When the application writes to a buffer's sysmem copy via [`MTLBuffer::contents`], that range of the buffer
+    /// immediately becomes undefined for any accesses by the GPU ([`MTLDevice`](crate::MTLDevice)). To restore
+    /// coherency, the buffer modification must be followed by `did_modify_range`, and then followed by a commit of
+    /// the [`MTLCommandBuffer`](crate::MTLCommandBuffer) that will access the buffer. `did_modify_range` does not make
+    /// the contents coherent for any previously committed command buffers.
     ///
-    /// Parameter `range`: The range of bytes that have been modified.
+    /// This method is only required if the buffer is created with a storage mode of
+    /// [`MTLResourceOptions::STORAGE_MODE_MANAGED`](crate::MTLResourceOptions::STORAGE_MODE_MANAGED). It is not valid
+    /// to invoke this method on buffers of other storage modes.
+    ///
+    /// `range` is the range of bytes that have been modified.
     ///
     /// # Panics
     ///
     /// Panics if `range.start` exceeds `range.end`.
+    ///
+    /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
     #[cfg(any(target_os = "macos", target_abi = "macabi"))]
-    #[deprecated(note = "managed storage has no effect on Apple silicon; use shared storage")]
+    #[deprecated(note = "managed storage has no effect on Apple Silicon; use shared storage")]
     fn did_modify_range(
         &self,
         range: Range<usize>,
     );
 
     /// Adds a marker to a specific range in the buffer.
-    /// When inspecting a buffer in the GPU debugging tools the marker will be shown.
     ///
-    /// Parameter `marker`: A label used for the marker.
-    ///
-    /// Parameter `range`: The range of bytes the marker is using.
+    /// When inspecting a buffer in the GPU debugging tools the marker will be shown. `marker` is a label used for the
+    /// marker; `range` is the range of bytes the marker is using.
     ///
     /// # Panics
     ///
     /// Panics if `range.start` exceeds `range.end`.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
     fn add_debug_marker(
         &self,
         marker: &str,
@@ -137,8 +181,8 @@ pub trait BufferExt: MTLBuffer + Message {
     );
 }
 
-impl BufferExt for ProtocolObject<dyn MTLBuffer> {
-    fn new_tensor_with_descriptor_offset(
+impl MTLBufferExt for ProtocolObject<dyn MTLBuffer> {
+    fn new_tensor(
         &self,
         descriptor: &MTLTensorDescriptor,
         offset: usize,
@@ -148,49 +192,24 @@ impl BufferExt for ProtocolObject<dyn MTLBuffer> {
         unsafe { MetalError::result_from_nullable(tensor, error, "newTensorWithDescriptor:offset:error:") }
     }
 
-    /// Inform the device of the range of a buffer that the CPU has modified, allowing the implementation to invalidate
-    /// its caches of the buffer's content.
-    ///
-    /// When the application writes to a buffer's sysmem copy via `contents`, that range of the buffer immediately
-    /// becomes undefined for any accesses by the GPU (MTLDevice). To restore coherency, the buffer modification must be followed
-    /// by `didModifyRange:`, and then followed by a commit of the `MTLCommandBuffer` that will access the buffer.
-    /// `didModifyRange:` does not make the contents coherent for any previously committed command buffers.
-    ///
-    /// Note: This method is only required if buffer is created with a storage mode of `MTLResourceStorageModeManaged`.
-    /// It is not valid to invoke this method on buffers of other storage modes.
-    ///
-    /// Availability: macOS 10.11+, Mac Catalyst 13.0+ (unavailable on iOS)
     #[cfg(any(target_os = "macos", target_abi = "macabi"))]
     fn did_modify_range(
         &self,
         range: Range<usize>,
     ) {
-        let range = NSRange::from(range);
-        let _: () = unsafe {
-            msg_send![
-                self,
-                didModifyRange: range,
-            ]
-        };
+        let _: () = unsafe { msg_send![self, didModifyRange: NSRange::from(range)] };
     }
 
-    /// Adds a marker to a specific range in the buffer. When inspecting a buffer in GPU debugging tools, the marker will be shown.
-    ///
-    /// Parameter `marker`: A label used for the marker.
-    /// Parameter `range`: The range of bytes the marker is using.
-    ///
-    /// Availability: macOS 10.12+, iOS 10.0+
     fn add_debug_marker(
         &self,
         marker: &str,
         range: Range<usize>,
     ) {
-        let range = NSRange::from(range);
         let _: () = unsafe {
             msg_send![
                 self,
                 addDebugMarker: &*NSString::from_str(marker),
-                range: range,
+                range: NSRange::from(range),
             ]
         };
     }

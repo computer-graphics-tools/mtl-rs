@@ -1,10 +1,18 @@
-use objc2::{extern_class, extern_conformance, extern_methods, rc::Retained, runtime::NSObject};
+use objc2::{
+    extern_class, extern_conformance, extern_methods,
+    rc::{Allocated, Retained},
+    runtime::NSObject,
+};
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::sample_buffer_attachment_descriptor_array::MTLResourceStatePassSampleBufferAttachmentDescriptorArray;
+use crate::MTLResourceStatePassSampleBufferAttachmentDescriptorArray;
 
 extern_class!(
-    /// Resource state pass descriptor
+    /// A collection of attachments used to create a concrete resource state command encoder.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresourcestatepassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLResourceStatePassDescriptor;
@@ -24,14 +32,23 @@ extern_conformance!(
 
 impl MTLResourceStatePassDescriptor {
     extern_methods!(
-        /// Create a default resource state pass descriptor
-        #[unsafe(method(resourceStatePassDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn resource_state_pass_descriptor() -> Retained<MTLResourceStatePassDescriptor>;
-
         /// An array of sample buffers and associated sample indices.
         #[unsafe(method(sampleBufferAttachments))]
         #[unsafe(method_family = none)]
         pub fn sample_buffer_attachments(&self) -> Retained<MTLResourceStatePassSampleBufferAttachmentDescriptorArray>;
+    );
+}
+
+impl MTLResourceStatePassDescriptor {
+    extern_methods!(
+        /// Initializes a newly allocated resource state pass descriptor with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates a default resource state pass descriptor.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
     );
 }

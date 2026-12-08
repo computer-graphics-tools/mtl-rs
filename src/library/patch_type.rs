@@ -1,14 +1,21 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// The kind of tessellation patch produced by a post-tessellation vertex function.
+/// The kind of tessellation patch a post-tessellation vertex function processes.
 ///
 /// Availability: macOS 10.12+, iOS 10.0+
-#[repr(usize)]
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpatchtype?language=objc)
+#[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum MTLPatchType {
-    None = 0,
-    Triangle = 1,
-    Quad = 2,
+pub struct MTLPatchType(pub usize);
+
+impl MTLPatchType {
+    /// Not a post-tessellation vertex function.
+    pub const NONE: Self = Self(0);
+    /// A triangle patch.
+    pub const TRIANGLE: Self = Self(1);
+    /// A quad patch.
+    pub const QUAD: Self = Self(2);
 }
 
 unsafe impl Encode for MTLPatchType {

@@ -2,20 +2,24 @@ use core::ffi::c_float;
 
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Packed 3D float vector matching `MTLPackedFloat3` from Metal.
+/// Packed 3D float vector.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpackedfloat3?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLPackedFloat3 {
+    /// The x component.
     pub x: c_float,
+    /// The y component.
     pub y: c_float,
+    /// The z component.
     pub z: c_float,
 }
 
 impl MTLPackedFloat3 {
     /// Creates a packed three-component vector.
     ///
-    /// This is the Rust equivalent of Metal's `MTLPackedFloat3Make` inline
-    /// helper.
+    /// This is the Rust equivalent of Metal's `MTLPackedFloat3Make` inline helper.
     pub const fn new(
         x: c_float,
         y: c_float,

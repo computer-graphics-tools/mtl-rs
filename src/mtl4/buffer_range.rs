@@ -2,24 +2,29 @@ use objc2::encode::{Encode, Encoding, RefEncode};
 
 use crate::*;
 
-/// A struct representing a range of a Metal buffer. The offset into the buffer is included in the address.
-/// The length is generally optional, which a value of (uint64_t)-1 representing the range from the given address to
-/// the end of the buffer. However, providing the length can enable more accurate API validation, especially when
-/// sub-allocating ranges of a buffer.
+/// A range of a Metal buffer, whose address includes the offset into the buffer.
+///
+/// The length is generally optional: [`WHOLE_BUFFER_LENGTH`](Self::WHOLE_BUFFER_LENGTH) represents the range
+/// from the given address to the end of the buffer. However, providing the length can enable more
+/// accurate API validation, especially when sub-allocating ranges of a buffer.
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4bufferrange?language=objc)
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTL4BufferRange {
-    /// Buffer address returned by the gpuAddress property of an MTLBuffer plus any offset into the buffer
+    /// Buffer address returned by [`MTLBuffer::gpu_address`] plus any offset into the buffer.
     pub buffer_address: MTLGPUAddress,
-    /// Length of the region which begins at the given address. If the length is not known, a value of
-    /// (uint64_t)-1 represents the range from the given address to the end of the buffer.
+    /// Length of the region which begins at the given address.
+    ///
+    /// If the length is not known, [`WHOLE_BUFFER_LENGTH`](Self::WHOLE_BUFFER_LENGTH) represents the range
+    /// from the given address to the end of the buffer.
     pub length: u64,
 }
 
 unsafe impl Encode for MTL4BufferRange {
-    const ENCODING: Encoding = Encoding::Struct("?", &[<MTLGPUAddress>::ENCODING, <u64>::ENCODING]);
+    const ENCODING: Encoding = Encoding::Struct("MTL4BufferRange", &[<MTLGPUAddress>::ENCODING, <u64>::ENCODING]);
 }
 
 unsafe impl RefEncode for MTL4BufferRange {
@@ -30,17 +35,18 @@ impl MTL4BufferRange {
     /// Special length value meaning the range extends from `buffer_address` to the end of the buffer.
     pub const WHOLE_BUFFER_LENGTH: u64 = u64::MAX;
 
-    /// Creates a buffer range.
+    /// Creates a buffer range from a buffer's GPU address and length.
     ///
-    /// - `length`: when `None`, uses `WHOLE_BUFFER_LENGTH` (from address to end of buffer).
+    /// Use [`whole_buffer`](Self::whole_buffer) for a range that spans to the end of the buffer.
+    #[doc(alias = "MTL4BufferRangeMake")]
     #[inline]
     pub fn new(
         buffer_address: MTLGPUAddress,
-        length: Option<u64>,
+        length: u64,
     ) -> Self {
         Self {
             buffer_address,
-            length: length.unwrap_or(Self::WHOLE_BUFFER_LENGTH),
+            length,
         }
     }
 
@@ -53,7 +59,7 @@ impl MTL4BufferRange {
         }
     }
 
-    /// Returns true if this range spans to the end of the buffer.
+    /// Returns `true` if this range spans to the end of the buffer.
     #[inline]
     pub fn is_whole_buffer(&self) -> bool {
         self.length == Self::WHOLE_BUFFER_LENGTH

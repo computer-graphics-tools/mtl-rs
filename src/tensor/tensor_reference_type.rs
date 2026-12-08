@@ -6,6 +6,8 @@ use crate::{MTLBindingAccess, MTLDataType, MTLTensorAuxiliaryPlaneType, MTLTenso
 extern_class!(
     /// An object that represents a tensor in the shading language in a struct or array.
     ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorreferencetype?language=objc)
+    ///
     /// Availability: macOS 26.0+, iOS 26.0+
     #[unsafe(super(MTLType, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
@@ -19,15 +21,18 @@ impl MTLTensorReferenceType {
         #[unsafe(method_family = none)]
         pub fn tensor_data_type(&self) -> MTLTensorDataType;
 
-        /// The data format used for indexing into the tensor.
+        /// The data format you use for indexing into the tensor.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLDataType;
 
         /// The array of sizes, in elements, one for each dimension of this tensor.
         ///
-        /// For shader-bound tensors, the rank of `dimensions` corresponds to the
-        /// rank the shader function specifies, and each extent value is -1.
+        /// For shader-bound tensors with dynamic extents, the [`rank`](MTLTensorExtents::rank) of
+        /// the dimensions corresponds to the rank the shader function specifies, and
+        /// [`extent`](MTLTensorExtents::extent) always returns `-1`.
+        ///
+        /// Returns `None` if Metal does not report dimensions for this tensor.
         #[unsafe(method(dimensions))]
         #[unsafe(method_family = none)]
         pub fn dimensions(&self) -> Option<Retained<MTLTensorExtents>>;
@@ -39,6 +44,9 @@ impl MTLTensorReferenceType {
     );
 
     /// The auxiliary planes that this tensor reference requires.
+    ///
+    /// Each [`MTLTensorAuxiliaryPlaneType`] describes an auxiliary plane the shader expects.
+    /// The slice is empty if the tensor has no auxiliary planes.
     ///
     /// Availability: macOS 27.0+, iOS 27.0+
     pub fn auxiliary_planes(&self) -> Box<[Retained<MTLTensorAuxiliaryPlaneType>]> {

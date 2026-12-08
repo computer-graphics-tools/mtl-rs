@@ -8,7 +8,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::MTLPixelFormat;
 
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtltilerenderpipelinecolorattachmentdescriptor?language=objc)
+    /// The configuration of one color attachment of a tile render pipeline.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltilerenderpipelinecolorattachmentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLTileRenderPipelineColorAttachmentDescriptor;
@@ -28,12 +32,12 @@ extern_conformance!(
 
 impl MTLTileRenderPipelineColorAttachmentDescriptor {
     extern_methods!(
-        /// Pixel format.  Defaults to MTLPixelFormatInvalid
+        /// The pixel format of the attachment. Defaults to [`MTLPixelFormat::INVALID`].
         #[unsafe(method(pixelFormat))]
         #[unsafe(method_family = none)]
         pub fn pixel_format(&self) -> MTLPixelFormat;
 
-        /// Setter for [`pixelFormat`][Self::pixelFormat].
+        /// Setter for [`pixel_format`][Self::pixel_format].
         #[unsafe(method(setPixelFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_pixel_format(
@@ -46,10 +50,12 @@ impl MTLTileRenderPipelineColorAttachmentDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLTileRenderPipelineColorAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated tile color attachment descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a tile color attachment descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

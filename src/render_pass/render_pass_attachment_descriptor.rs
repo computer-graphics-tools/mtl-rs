@@ -5,11 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::{MTLLoadAction, MTLStoreAction, MTLStoreActionOptions};
-use crate::MTLTexture;
+use crate::{MTLLoadAction, MTLStoreAction, MTLStoreActionOptions, MTLTexture};
 
 extern_class!(
-    /// Common attachment descriptor fields.
+    /// State shared by the color, depth, and stencil attachments of a render pass.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrenderpassattachmentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRenderPassAttachmentDescriptor;
@@ -42,7 +45,7 @@ impl MTLRenderPassAttachmentDescriptor {
             texture: Option<&ProtocolObject<dyn MTLTexture>>,
         );
 
-        /// The mipmap level of the texture to be used for rendering. Default is zero.
+        /// The mipmap level of the texture to be used for rendering. Defaults to zero.
         #[unsafe(method(level))]
         #[unsafe(method_family = none)]
         pub fn level(&self) -> usize;
@@ -55,7 +58,7 @@ impl MTLRenderPassAttachmentDescriptor {
             level: usize,
         );
 
-        /// The slice of the texture to be used for rendering. Default is zero.
+        /// The slice of the texture to be used for rendering. Defaults to zero.
         #[unsafe(method(slice))]
         #[unsafe(method_family = none)]
         pub fn slice(&self) -> usize;
@@ -68,7 +71,7 @@ impl MTLRenderPassAttachmentDescriptor {
             slice: usize,
         );
 
-        /// The depth plane of the texture to be used for rendering. Default is zero.
+        /// The depth plane of the texture to be used for rendering. Defaults to zero.
         #[unsafe(method(depthPlane))]
         #[unsafe(method_family = none)]
         pub fn depth_plane(&self) -> usize;
@@ -82,6 +85,8 @@ impl MTLRenderPassAttachmentDescriptor {
         );
 
         /// The texture used for multisample resolve operations.
+        ///
+        /// Only used (and required) if the store action is [`MTLStoreAction::MULTISAMPLE_RESOLVE`].
         #[unsafe(method(resolveTexture))]
         #[unsafe(method_family = none)]
         pub fn resolve_texture(&self) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
@@ -94,7 +99,7 @@ impl MTLRenderPassAttachmentDescriptor {
             texture: Option<&ProtocolObject<dyn MTLTexture>>,
         );
 
-        /// The mipmap level of the resolve texture. Defaults to zero.
+        /// The mipmap level of the resolve texture to be used for multisample resolve. Defaults to zero.
         #[unsafe(method(resolveLevel))]
         #[unsafe(method_family = none)]
         pub fn resolve_level(&self) -> usize;
@@ -107,7 +112,7 @@ impl MTLRenderPassAttachmentDescriptor {
             level: usize,
         );
 
-        /// The slice of the resolve texture. Defaults to zero.
+        /// The texture slice of the resolve texture to be used for multisample resolve. Defaults to zero.
         #[unsafe(method(resolveSlice))]
         #[unsafe(method_family = none)]
         pub fn resolve_slice(&self) -> usize;
@@ -120,7 +125,7 @@ impl MTLRenderPassAttachmentDescriptor {
             slice: usize,
         );
 
-        /// The depth plane of the resolve texture. Defaults to zero.
+        /// The texture depth plane of the resolve texture to be used for multisample resolve. Defaults to zero.
         #[unsafe(method(resolveDepthPlane))]
         #[unsafe(method_family = none)]
         pub fn resolve_depth_plane(&self) -> usize;
@@ -133,7 +138,9 @@ impl MTLRenderPassAttachmentDescriptor {
             depth_plane: usize,
         );
 
-        /// The action to be performed at the beginning of a render pass.
+        /// The action performed with this attachment at the beginning of a render pass.
+        ///
+        /// Defaults to [`MTLLoadAction::DONT_CARE`] unless a creation or init method specifies otherwise.
         #[unsafe(method(loadAction))]
         #[unsafe(method_family = none)]
         pub fn load_action(&self) -> MTLLoadAction;
@@ -146,7 +153,9 @@ impl MTLRenderPassAttachmentDescriptor {
             load_action: MTLLoadAction,
         );
 
-        /// The action to be performed at the end of a render pass.
+        /// The action performed with this attachment at the end of a render pass.
+        ///
+        /// Defaults to [`MTLStoreAction::DONT_CARE`] unless a creation or init method specifies otherwise.
         #[unsafe(method(storeAction))]
         #[unsafe(method_family = none)]
         pub fn store_action(&self) -> MTLStoreAction;
@@ -159,13 +168,19 @@ impl MTLRenderPassAttachmentDescriptor {
             store_action: MTLStoreAction,
         );
 
-        /// Optional configuration for the store action performed at the end of a render pass.
+        /// Optional configuration for the store action performed with this attachment at the end of a render pass.
+        ///
+        /// Defaults to [`MTLStoreActionOptions::None`].
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+; deprecated in macOS 27.0, iOS 27.0
         #[deprecated(note = "store action options have no effect on Apple Silicon")]
         #[unsafe(method(storeActionOptions))]
         #[unsafe(method_family = none)]
         pub fn store_action_options(&self) -> MTLStoreActionOptions;
 
         /// Setter for [`store_action_options`][Self::store_action_options].
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+; deprecated in macOS 27.0, iOS 27.0
         #[deprecated(note = "store action options have no effect on Apple Silicon")]
         #[unsafe(method(setStoreActionOptions:))]
         #[unsafe(method_family = none)]
@@ -179,10 +194,12 @@ impl MTLRenderPassAttachmentDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLRenderPassAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated attachment descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an attachment descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

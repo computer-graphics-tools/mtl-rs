@@ -1,6 +1,8 @@
 use objc2::rc::Retained;
 use objc2_foundation::NSError;
 
+use crate::MetalErrorBridge;
+
 /// A Rust-owned error reported by Metal or its Rust bridge.
 ///
 /// Metal reports failures as `NSError` objects. This type copies the stable
@@ -13,8 +15,8 @@ pub struct MetalError {
     description: String,
 }
 
-impl MetalError {
-    pub(super) fn invalid_input(
+impl MetalErrorBridge for MetalError {
+    fn invalid_input(
         operation: &str,
         description: &str,
     ) -> Self {
@@ -25,7 +27,7 @@ impl MetalError {
         }
     }
 
-    pub(super) fn from_nserror(error: Retained<NSError>) -> Self {
+    fn from_nserror(error: Retained<NSError>) -> Self {
         Self {
             domain: error.domain().to_string(),
             code: error.code(),
@@ -33,11 +35,11 @@ impl MetalError {
         }
     }
 
-    pub(super) unsafe fn from_unretained(error: *mut NSError) -> Option<Self> {
+    unsafe fn from_unretained(error: *mut NSError) -> Option<Self> {
         unsafe { Retained::retain(error) }.map(Self::from_nserror)
     }
 
-    pub(super) unsafe fn result_from_nullable<T: ?Sized>(
+    unsafe fn result_from_nullable<T: ?Sized>(
         value: Option<Retained<T>>,
         error: *mut NSError,
         operation: &str,
@@ -48,7 +50,9 @@ impl MetalError {
                 .unwrap_or_else(|| Self::invalid_input(operation, "Metal returned neither a value nor an error"))),
         }
     }
+}
 
+impl MetalError {
     /// The Metal error domain.
     pub fn domain(&self) -> &str {
         &self.domain
@@ -80,7 +84,7 @@ impl std::error::Error for MetalError {}
 mod tests {
     use objc2_foundation::{NSError, NSString};
 
-    use super::MetalError;
+    use crate::{MetalError, MetalErrorBridge};
 
     #[test]
     fn copies_foundation_error_into_rust_values() {

@@ -9,8 +9,10 @@ use crate::*;
 extern_class!(
     /// Groups together properties you use to create a mesh render pipeline state object.
     ///
-    /// Compared to ``MTLMeshRenderPipelineDescriptor``, this interface doesn't offer a mechanism to hint to Metal mutability
+    /// Compared to [`MTLMeshRenderPipelineDescriptor`], this interface doesn't offer a mechanism to hint to Metal mutability
     /// of object, mesh, or fragment buffers. Additionally, when you use this descriptor, you don't specify binary archives.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4meshrenderpipelinedescriptor?language=objc)
     #[unsafe(super(MTL4PipelineDescriptor, NSObject))]
@@ -37,7 +39,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn object_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`objectFunctionDescriptor`][Self::objectFunctionDescriptor].
+        /// Setter for [`object_function_descriptor`][Self::object_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setObjectFunctionDescriptor:))]
@@ -52,7 +54,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn mesh_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`meshFunctionDescriptor`][Self::meshFunctionDescriptor].
+        /// Setter for [`mesh_function_descriptor`][Self::mesh_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setMeshFunctionDescriptor:))]
@@ -67,7 +69,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn fragment_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`fragmentFunctionDescriptor`][Self::fragmentFunctionDescriptor].
+        /// Setter for [`fragment_function_descriptor`][Self::fragment_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setFragmentFunctionDescriptor:))]
@@ -79,9 +81,9 @@ impl MTL4MeshRenderPipelineDescriptor {
 
         /// Controls the largest number of threads the pipeline state can execute in a single object shader threadgroup dispatch.
         ///
-        /// This number represents the maximum size of the product of the components of parameter `threadsPerObjectThreadgroup`
+        /// This number represents the maximum size of the product of the components of parameter `threads_per_object_threadgroup`
         /// that Metal can use when drawing with this pipeline in mesh shader dispatch methods, such as
-        /// ``MTL4RenderCommandEncoder/drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:``.
+        /// [`MTL4RenderCommandEncoder::draw_mesh_threadgroups`].
         ///
         /// The compiler's optimizer can use the value of this property to generate more efficient code, specifically when
         /// the value doesn't exceed the thread execution width of the underlying GPU.
@@ -95,13 +97,12 @@ impl MTL4MeshRenderPipelineDescriptor {
         ///
         /// Additionally, you are responsible for ensuring this value doesn't exceed the "maximum threads per threadgroup"
         /// device limit documented in the "Metal Feature Set Tables" PDF:
-        /// <https
-        /// ://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
+        /// <https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
         #[unsafe(method(maxTotalThreadsPerObjectThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_object_threadgroup(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadsPerObjectThreadgroup`][Self::maxTotalThreadsPerObjectThreadgroup].
+        /// Setter for [`max_total_threads_per_object_threadgroup`][Self::max_total_threads_per_object_threadgroup].
         #[unsafe(method(setMaxTotalThreadsPerObjectThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_object_threadgroup(
@@ -111,15 +112,15 @@ impl MTL4MeshRenderPipelineDescriptor {
 
         /// Controls the largest number of threads the pipeline state can execute in a single mesh shader threadgroup dispatch.
         ///
-        /// This number represents the maximum size of the product of the components of parameter `threadsPerMeshThreadgroup`
+        /// This number represents the maximum size of the product of the components of parameter `threads_per_mesh_threadgroup`
         /// that Metal can use when drawing with this pipeline in mesh shader dispatch methods, such as
-        /// ``MTL4RenderCommandEncoder/drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:``.
+        /// [`MTL4RenderCommandEncoder::draw_mesh_threadgroups`].
         ///
         /// The compiler's optimizer can use the value of this property to generate more efficient code, specifically when
         /// the value doesn't exceed the thread execution width of the underlying GPU.
         ///
-        /// The default value of this property is `0`, thish indicates that the Metal Shader Language attribute
-        /// `[[max_total_threads_per_threadgroup]]` you attache to the pipeline's mesh shader function determines
+        /// The default value of this property is `0`, which indicates that the Metal Shader Language attribute
+        /// `[[max_total_threads_per_threadgroup]]` you attach to the pipeline's mesh shader function determines
         /// the value of this property.
         ///
         /// When you specify both the `[[max_total_threads_per_threadgroup(N)]]` attribute and this property, you are responsible
@@ -127,13 +128,12 @@ impl MTL4MeshRenderPipelineDescriptor {
         ///
         /// Additionally, you are responsible for ensuring this value doesn't exceed the "maximum threads per threadgroup"
         /// device limit documented in the "Metal Feature Set Tables" PDF:
-        /// <https
-        /// ://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
+        /// <https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
         #[unsafe(method(maxTotalThreadsPerMeshThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_mesh_threadgroup(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadsPerMeshThreadgroup`][Self::maxTotalThreadsPerMeshThreadgroup].
+        /// Setter for [`max_total_threads_per_mesh_threadgroup`][Self::max_total_threads_per_mesh_threadgroup].
         #[unsafe(method(setMaxTotalThreadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_mesh_threadgroup(
@@ -146,9 +146,9 @@ impl MTL4MeshRenderPipelineDescriptor {
         ///
         /// This argument is optional, unless this pipeline uses `CooperativeTensors`, in which case you are responsible for providing it.
         ///
-        /// When this value is set to non-zero, you are responsible for ensuring the parameter `threadsPerObjectThreadgroup`
+        /// When this value is set to non-zero, you are responsible for ensuring the parameter `threads_per_object_threadgroup`
         /// in any mesh dispatch draw calls that use this mesh render pipeline, such as
-        /// ``MTL4RenderCommandEncoder/drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:``,
+        /// [`MTL4RenderCommandEncoder::draw_mesh_threadgroups`],
         /// match it.
         ///
         /// Setting this value to a size of 0 in every dimension disables this property.
@@ -156,7 +156,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn required_threads_per_object_threadgroup(&self) -> MTLSize;
 
-        /// Setter for [`requiredThreadsPerObjectThreadgroup`][Self::requiredThreadsPerObjectThreadgroup].
+        /// Setter for [`required_threads_per_object_threadgroup`][Self::required_threads_per_object_threadgroup].
         #[unsafe(method(setRequiredThreadsPerObjectThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_object_threadgroup(
@@ -169,9 +169,9 @@ impl MTL4MeshRenderPipelineDescriptor {
         ///
         /// This argument is optional, unless this pipeline uses `CooperativeTensors`, in which case you are responsible for providing it.
         ///
-        /// When this value is set to non-zero, you are responsible for ensuring the parameter `threadsPerMeshThreadgroup`
+        /// When this value is set to non-zero, you are responsible for ensuring the parameter `threads_per_mesh_threadgroup`
         /// in any mesh dispatch draw calls that use this mesh render pipeline, such as
-        /// ``MTL4RenderCommandEncoder/drawMeshThreadgroups:threadsPerObjectThreadgroup:threadsPerMeshThreadgroup:``,
+        /// [`MTL4RenderCommandEncoder::draw_mesh_threadgroups`],
         /// match it.
         ///
         /// Setting this value to a size of 0 in every dimension disables this property.
@@ -179,7 +179,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn required_threads_per_mesh_threadgroup(&self) -> MTLSize;
 
-        /// Setter for [`requiredThreadsPerMeshThreadgroup`][Self::requiredThreadsPerMeshThreadgroup].
+        /// Setter for [`required_threads_per_mesh_threadgroup`][Self::required_threads_per_mesh_threadgroup].
         #[unsafe(method(setRequiredThreadsPerMeshThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_mesh_threadgroup(
@@ -190,21 +190,17 @@ impl MTL4MeshRenderPipelineDescriptor {
         /// Provides a guarantee to Metal regarding the number of threadgroup threads for the object stage of a pipeline you
         /// create from this descriptor.
         ///
-        /// If you set this property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>, you state to Metal that when
-        /// you use a mesh render pipeline you create from this descriptor, the number of threadgroup threads you dispatch for
-        /// the object stage is a multiple of its ``MTLRenderPipelineState/objectThreadExecutionWidth``. The compiler's optimizer can use this guarantee to generate
-        /// more efficient code.
+        /// Setting it to `true` states that, for any mesh render pipeline you create from this descriptor, the number of
+        /// threadgroup threads you dispatch for the object stage is a multiple of its
+        /// [`MTLRenderPipelineState::object_thread_execution_width`]. The compiler's optimizer can use this guarantee to
+        /// generate more efficient code.
         ///
-        /// This property's default value is
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false>.
+        /// Defaults to `false`.
         #[unsafe(method(objectThreadgroupSizeIsMultipleOfThreadExecutionWidth))]
         #[unsafe(method_family = none)]
         pub fn object_threadgroup_size_is_multiple_of_thread_execution_width(&self) -> bool;
 
-        /// Setter for [`objectThreadgroupSizeIsMultipleOfThreadExecutionWidth`][Self::objectThreadgroupSizeIsMultipleOfThreadExecutionWidth].
+        /// Setter for [`object_threadgroup_size_is_multiple_of_thread_execution_width`][Self::object_threadgroup_size_is_multiple_of_thread_execution_width].
         #[unsafe(method(setObjectThreadgroupSizeIsMultipleOfThreadExecutionWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_object_threadgroup_size_is_multiple_of_thread_execution_width(
@@ -215,21 +211,17 @@ impl MTL4MeshRenderPipelineDescriptor {
         /// Provides a guarantee to Metal regarding the number of threadgroup threads for the mesh stage of a pipeline you
         /// create from this descriptor.
         ///
-        /// If you set this property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>, you state to Metal that when
-        /// you use a mesh render pipeline you create from this descriptor, the number of threadgroup threads you dispatch for
-        /// the mesh stage is a multiple of its ``MTLRenderPipelineState/meshThreadExecutionWidth``. The compiler's optimizer
-        /// can use this guarantee to generate more efficient code.
+        /// Setting it to `true` states that, for any mesh render pipeline you create from this descriptor, the number of
+        /// threadgroup threads you dispatch for the mesh stage is a multiple of its
+        /// [`MTLRenderPipelineState::mesh_thread_execution_width`]. The compiler's optimizer can use this guarantee to
+        /// generate more efficient code.
         ///
-        /// This property's default value is
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false>.
+        /// Defaults to `false`.
         #[unsafe(method(meshThreadgroupSizeIsMultipleOfThreadExecutionWidth))]
         #[unsafe(method_family = none)]
         pub fn mesh_threadgroup_size_is_multiple_of_thread_execution_width(&self) -> bool;
 
-        /// Setter for [`meshThreadgroupSizeIsMultipleOfThreadExecutionWidth`][Self::meshThreadgroupSizeIsMultipleOfThreadExecutionWidth].
+        /// Setter for [`mesh_threadgroup_size_is_multiple_of_thread_execution_width`][Self::mesh_threadgroup_size_is_multiple_of_thread_execution_width].
         #[unsafe(method(setMeshThreadgroupSizeIsMultipleOfThreadExecutionWidth:))]
         #[unsafe(method_family = none)]
         pub fn set_mesh_threadgroup_size_is_multiple_of_thread_execution_width(
@@ -250,7 +242,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn payload_memory_length(&self) -> usize;
 
-        /// Setter for [`payloadMemoryLength`][Self::payloadMemoryLength].
+        /// Setter for [`payload_memory_length`][Self::payload_memory_length].
         #[unsafe(method(setPayloadMemoryLength:))]
         #[unsafe(method_family = none)]
         pub fn set_payload_memory_length(
@@ -273,13 +265,12 @@ impl MTL4MeshRenderPipelineDescriptor {
         ///
         /// Additionally, you are responsible for ensuring this value doesn't exceed the "maximum threads per mesh grid"
         /// device limit documented in the "Metal Feature Set Tables" PDF:
-        /// <https
-        /// ://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
+        /// <https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf>.
         #[unsafe(method(maxTotalThreadgroupsPerMeshGrid))]
         #[unsafe(method_family = none)]
         pub fn max_total_threadgroups_per_mesh_grid(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadgroupsPerMeshGrid`][Self::maxTotalThreadgroupsPerMeshGrid].
+        /// Setter for [`max_total_threadgroups_per_mesh_grid`][Self::max_total_threadgroups_per_mesh_grid].
         #[unsafe(method(setMaxTotalThreadgroupsPerMeshGrid:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threadgroups_per_mesh_grid(
@@ -292,7 +283,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn raster_sample_count(&self) -> usize;
 
-        /// Setter for [`rasterSampleCount`][Self::rasterSampleCount].
+        /// Setter for [`raster_sample_count`][Self::raster_sample_count].
         #[unsafe(method(setRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_raster_sample_count(
@@ -305,7 +296,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn alpha_to_coverage_state(&self) -> MTL4AlphaToCoverageState;
 
-        /// Setter for [`alphaToCoverageState`][Self::alphaToCoverageState].
+        /// Setter for [`alpha_to_coverage_state`][Self::alpha_to_coverage_state].
         #[unsafe(method(setAlphaToCoverageState:))]
         #[unsafe(method_family = none)]
         pub fn set_alpha_to_coverage_state(
@@ -318,7 +309,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn alpha_to_one_state(&self) -> MTL4AlphaToOneState;
 
-        /// Setter for [`alphaToOneState`][Self::alphaToOneState].
+        /// Setter for [`alpha_to_one_state`][Self::alpha_to_one_state].
         #[unsafe(method(setAlphaToOneState:))]
         #[unsafe(method_family = none)]
         pub fn set_alpha_to_one_state(
@@ -328,18 +319,13 @@ impl MTL4MeshRenderPipelineDescriptor {
 
         /// Determines whether the pipeline rasterizes primitives.
         ///
-        /// By default, this value is
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>, specifying that this pipeline
-        /// rasterizes primitives. Set this property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> when you
-        /// don't provide a fragment shader function via function ``fragmentFunctionDescriptor``.
+        /// Defaults to `true`. Set it to `false` when you don't provide a fragment shader function through
+        /// [`fragment_function_descriptor`][Self::fragment_function_descriptor].
         #[unsafe(method(isRasterizationEnabled))]
         #[unsafe(method_family = none)]
         pub fn is_rasterization_enabled(&self) -> bool;
 
-        /// Setter for [`isRasterizationEnabled`][Self::isRasterizationEnabled].
+        /// Setter for [`is_rasterization_enabled`][Self::is_rasterization_enabled].
         #[unsafe(method(setRasterizationEnabled:))]
         #[unsafe(method_family = none)]
         pub fn set_rasterization_enabled(
@@ -347,15 +333,15 @@ impl MTL4MeshRenderPipelineDescriptor {
             rasterization_enabled: bool,
         );
 
-        /// Determines the maximum value that can you can pass as the pipeline's amplification count.
+        /// Determines the maximum value you can pass as the pipeline's amplification count.
         ///
-        /// This property controls the maximum count you pass to ``MTL4RenderCommandEncoder/setVertexAmplificationCount:viewMappings:``
+        /// This property controls the maximum count you pass to [`MTL4RenderCommandEncoderExt::set_vertex_amplification_count`]
         /// when using vertex amplification with this pipeline.
         #[unsafe(method(maxVertexAmplificationCount))]
         #[unsafe(method_family = none)]
         pub fn max_vertex_amplification_count(&self) -> usize;
 
-        /// Setter for [`maxVertexAmplificationCount`][Self::maxVertexAmplificationCount].
+        /// Setter for [`max_vertex_amplification_count`][Self::max_vertex_amplification_count].
         #[unsafe(method(setMaxVertexAmplificationCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_vertex_amplification_count(
@@ -375,9 +361,10 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn object_static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`objectStaticLinkingDescriptor`][Self::objectStaticLinkingDescriptor].
+        /// Setter for [`object_static_linking_descriptor`][Self::object_static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setObjectStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_object_static_linking_descriptor(
@@ -392,9 +379,10 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn mesh_static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`meshStaticLinkingDescriptor`][Self::meshStaticLinkingDescriptor].
+        /// Setter for [`mesh_static_linking_descriptor`][Self::mesh_static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setMeshStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_mesh_static_linking_descriptor(
@@ -409,9 +397,10 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn fragment_static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`fragmentStaticLinkingDescriptor`][Self::fragmentStaticLinkingDescriptor].
+        /// Setter for [`fragment_static_linking_descriptor`][Self::fragment_static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setFragmentStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_fragment_static_linking_descriptor(
@@ -425,7 +414,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_object_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportObjectBinaryLinking`][Self::supportObjectBinaryLinking].
+        /// Setter for [`support_object_binary_linking`][Self::support_object_binary_linking].
         #[unsafe(method(setSupportObjectBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_object_binary_linking(
@@ -439,7 +428,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_mesh_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportMeshBinaryLinking`][Self::supportMeshBinaryLinking].
+        /// Setter for [`support_mesh_binary_linking`][Self::support_mesh_binary_linking].
         #[unsafe(method(setSupportMeshBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_mesh_binary_linking(
@@ -453,7 +442,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_fragment_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportFragmentBinaryLinking`][Self::supportFragmentBinaryLinking].
+        /// Setter for [`support_fragment_binary_linking`][Self::support_fragment_binary_linking].
         #[unsafe(method(setSupportFragmentBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_fragment_binary_linking(
@@ -463,13 +452,13 @@ impl MTL4MeshRenderPipelineDescriptor {
 
         /// Sets the logical-to-physical rendering remap state.
         ///
-        /// Use this property to assign how a ``MTL4RenderCommandEncoder`` instance maps the output of your fragment shader to
+        /// Use this property to assign how a [`MTL4RenderCommandEncoder`] instance maps the output of your fragment shader to
         /// physical color attachments.
         #[unsafe(method(colorAttachmentMappingState))]
         #[unsafe(method_family = none)]
         pub fn color_attachment_mapping_state(&self) -> MTL4LogicalToPhysicalColorAttachmentMappingState;
 
-        /// Setter for [`colorAttachmentMappingState`][Self::colorAttachmentMappingState].
+        /// Setter for [`color_attachment_mapping_state`][Self::color_attachment_mapping_state].
         #[unsafe(method(setColorAttachmentMappingState:))]
         #[unsafe(method_family = none)]
         pub fn set_color_attachment_mapping_state(
@@ -482,7 +471,7 @@ impl MTL4MeshRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_indirect_command_buffers(&self) -> MTL4IndirectCommandBufferSupportState;
 
-        /// Setter for [`supportIndirectCommandBuffers`][Self::supportIndirectCommandBuffers].
+        /// Setter for [`support_indirect_command_buffers`][Self::support_indirect_command_buffers].
         #[unsafe(method(setSupportIndirectCommandBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_support_indirect_command_buffers(
@@ -500,10 +489,12 @@ impl MTL4MeshRenderPipelineDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4MeshRenderPipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

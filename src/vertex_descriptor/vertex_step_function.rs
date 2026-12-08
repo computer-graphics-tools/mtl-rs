@@ -1,39 +1,33 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Describes how vertex data is shared among vertices in a vertex buffer (from `MTLVertexStepFunction`).
+/// How often a vertex function fetches new attribute data from a vertex buffer.
 ///
-/// Available since macOS 10.11, iOS 8.0.
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLVertexStepFunction {
-    /// The vertex data is shared among all vertices in a primitive.
-    ///
-    /// Available since macOS 10.11, iOS 8.0.
-    Constant = 0,
+/// Availability: macOS 10.11+, iOS 8.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexstepfunction?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLVertexStepFunction(pub usize);
 
-    /// The vertex data is shared among all vertices in a primitive.
+impl MTLVertexStepFunction {
+    /// The data stays the same for all vertices and instances.
+    pub const CONSTANT: Self = Self(0);
+    /// The function fetches new data for each vertex.
+    pub const PER_VERTEX: Self = Self(1);
+    /// The function fetches new data for each instance.
+    pub const PER_INSTANCE: Self = Self(2);
+    /// The function fetches new data for each patch.
     ///
-    /// Available since macOS 10.11, iOS 8.0.
-    PerVertex = 1,
-
-    /// The vertex data is shared among all vertices in an instance.
+    /// Availability: macOS 10.12+, iOS 10.0+
+    pub const PER_PATCH: Self = Self(3);
+    /// The function fetches new data for each patch control point.
     ///
-    /// Available since macOS 10.11, iOS 8.0.
-    PerInstance = 2,
-
-    /// The vertex data is shared among all vertices in a patch.
-    ///
-    /// Available since macOS 10.12, iOS 10.0.
-    PerPatch = 3,
-
-    /// The vertex data is shared among all vertices in a patch control point.
-    ///
-    /// Available since macOS 10.12, iOS 10.0.
-    PerPatchControlPoint = 4,
+    /// Availability: macOS 10.12+, iOS 10.0+
+    pub const PER_PATCH_CONTROL_POINT: Self = Self(4);
 }
 
 unsafe impl Encode for MTLVertexStepFunction {
-    const ENCODING: Encoding = u64::ENCODING;
+    const ENCODING: Encoding = usize::ENCODING;
 }
 
 unsafe impl RefEncode for MTLVertexStepFunction {

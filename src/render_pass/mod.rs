@@ -17,9 +17,8 @@ pub use load_action::MTLLoadAction;
 pub use render_pass_attachment_descriptor::MTLRenderPassAttachmentDescriptor;
 pub use render_pass_color_attachment_descriptor::MTLRenderPassColorAttachmentDescriptor;
 pub use render_pass_color_attachment_descriptor_array::MTLRenderPassColorAttachmentDescriptorArray;
-#[allow(deprecated)]
 pub use render_pass_depth_attachment_descriptor::{
-    MTLMultisampleDepthResolveFilter, MTLRenderPassDepthAttachmentDescriptor, MultisampleDepthResolveFilter,
+    MTLMultisampleDepthResolveFilter, MTLRenderPassDepthAttachmentDescriptor,
 };
 pub use render_pass_descriptor::MTLRenderPassDescriptor;
 pub use render_pass_sample_buffer_attachment_descriptor::MTLRenderPassSampleBufferAttachmentDescriptor;

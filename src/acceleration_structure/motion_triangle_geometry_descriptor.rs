@@ -11,7 +11,9 @@ use crate::{
 };
 
 extern_class!(
-    /// Descriptor for motion triangle geometry
+    /// Descriptor for motion triangle geometry.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructuremotiontrianglegeometrydescriptor?language=objc)
     #[unsafe(super(MTLAccelerationStructureGeometryDescriptor, NSObject))]
@@ -34,12 +36,17 @@ extern_conformance!(
 impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
     extern_methods!(
         /// Format type of the vertex buffers across all keyframes.
-        /// Defaults to MTLAttributeFormatFloat3 (packed).
+        ///
+        /// Defaults to [`MTLAttributeFormat::FLOAT3`](crate::MTLAttributeFormat::FLOAT3) (packed).
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(vertexFormat))]
         #[unsafe(method_family = none)]
         pub fn vertex_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`vertexFormat`][Self::vertexFormat].
+        /// Sets [`vertex_format`][Self::vertex_format].
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(setVertexFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_format(
@@ -47,13 +54,16 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             vertex_format: MTLAttributeFormat,
         );
 
-        /// Stride, in bytes, between vertices in each keyframe's vertex buffer. Must be a multiple of the vertex format data type size and must be aligned to
-        /// the vertex format data type's alignment. Defaults to 0, which will result in a stride of the vertex format data size.
+        /// Stride, in bytes, between vertices in each keyframe's vertex buffer.
+        ///
+        /// Must be a multiple of the vertex format data type size and must be aligned to the vertex format
+        /// data type's alignment. Defaults to 0, which will result in a stride of the vertex format data
+        /// size.
         #[unsafe(method(vertexStride))]
         #[unsafe(method_family = none)]
         pub fn vertex_stride(&self) -> usize;
 
-        /// Setter for [`vertexStride`][Self::vertexStride].
+        /// Sets [`vertex_stride`][Self::vertex_stride].
         #[unsafe(method(setVertexStride:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_stride(
@@ -61,12 +71,14 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             vertex_stride: usize,
         );
 
-        /// Optional index buffer containing references to vertices in the vertex buffer. May be nil.
+        /// Optional index buffer containing references to vertices in the vertex buffer.
+        ///
+        /// May be `None`.
         #[unsafe(method(indexBuffer))]
         #[unsafe(method_family = none)]
         pub fn index_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`indexBuffer`][Self::indexBuffer].
+        /// Sets [`index_buffer`][Self::index_buffer].
         #[unsafe(method(setIndexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer(
@@ -74,13 +86,15 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             index_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Index buffer offset. Must be a multiple of the index data type size and must be aligned to both
-        /// the index data type's alignment and the platform's buffer offset alignment.
+        /// Index buffer offset.
+        ///
+        /// Must be a multiple of the index data type size and must be aligned to both the index data type's
+        /// alignment and the platform's buffer offset alignment.
         #[unsafe(method(indexBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn index_buffer_offset(&self) -> usize;
 
-        /// Setter for [`indexBufferOffset`][Self::indexBufferOffset].
+        /// Sets [`index_buffer_offset`][Self::index_buffer_offset].
         #[unsafe(method(setIndexBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer_offset(
@@ -88,12 +102,12 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             index_buffer_offset: usize,
         );
 
-        /// Index type
+        /// Index type.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLIndexType;
 
-        /// Setter for [`indexType`][Self::indexType].
+        /// Sets [`index_type`][Self::index_type].
         #[unsafe(method(setIndexType:))]
         #[unsafe(method_family = none)]
         pub fn set_index_type(
@@ -101,12 +115,12 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             index_type: MTLIndexType,
         );
 
-        /// Number of triangles
+        /// Number of triangles.
         #[unsafe(method(triangleCount))]
         #[unsafe(method_family = none)]
         pub fn triangle_count(&self) -> usize;
 
-        /// Setter for [`triangleCount`][Self::triangleCount].
+        /// Sets [`triangle_count`][Self::triangle_count].
         #[unsafe(method(setTriangleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_triangle_count(
@@ -114,14 +128,20 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             triangle_count: usize,
         );
 
-        /// Buffer containing packed float4x3 transformation matrix. Transform is applied to the vertex data when building the acceleration structure. Input vertex buffers are not modified.
-        /// The transformation matrix is applied to all keyframes' vertex data.
-        /// When set to nil, transformation matrix is not applied to vertex data.
+        /// Buffer containing packed float4x3 transformation matrix.
+        ///
+        /// Transform is applied to the vertex data when building the acceleration structure. Input vertex
+        /// buffers are not modified. The transformation matrix is applied to all keyframes' vertex data. When
+        /// set to `None`, transformation matrix is not applied to vertex data.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(transformationMatrixBuffer))]
         #[unsafe(method_family = none)]
         pub fn transformation_matrix_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-        /// Setter for [`transformationMatrixBuffer`][Self::transformationMatrixBuffer].
+        /// Sets [`transformation_matrix_buffer`][Self::transformation_matrix_buffer].
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(setTransformationMatrixBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_transformation_matrix_buffer(
@@ -129,12 +149,18 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             transformation_matrix_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
         );
 
-        /// Transformation matrix buffer offset. Must be a multiple of 4 bytes. Defaults to 0.
+        /// Transformation matrix buffer offset.
+        ///
+        /// Must be a multiple of 4 bytes. Defaults to 0.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(transformationMatrixBufferOffset))]
         #[unsafe(method_family = none)]
         pub fn transformation_matrix_buffer_offset(&self) -> usize;
 
-        /// Setter for [`transformationMatrixBufferOffset`][Self::transformationMatrixBufferOffset].
+        /// Sets [`transformation_matrix_buffer_offset`][Self::transformation_matrix_buffer_offset].
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(setTransformationMatrixBufferOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_transformation_matrix_buffer_offset(
@@ -142,13 +168,18 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             transformation_matrix_buffer_offset: usize,
         );
 
-        /// Matrix layout for the transformation matrix in the transformation
-        /// matrix buffer. Defaults to MTLMatrixLayoutColumnMajor.
+        /// Matrix layout for the transformation matrix in the transformation matrix buffer.
+        ///
+        /// Defaults to [`MTLMatrixLayout::ColumnMajor`](crate::MTLMatrixLayout::ColumnMajor).
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(transformationMatrixLayout))]
         #[unsafe(method_family = none)]
         pub fn transformation_matrix_layout(&self) -> MTLMatrixLayout;
 
-        /// Setter for [`transformationMatrixLayout`][Self::transformationMatrixLayout].
+        /// Sets [`transformation_matrix_layout`][Self::transformation_matrix_layout].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+, tvOS 18.1+, visionOS 2.1+
         #[unsafe(method(setTransformationMatrixLayout:))]
         #[unsafe(method_family = none)]
         pub fn set_transformation_matrix_layout(
@@ -156,17 +187,22 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
             transformation_matrix_layout: MTLMatrixLayout,
         );
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(descriptor))]
         #[unsafe(method_family = none)]
         pub fn descriptor() -> Retained<Self>;
     );
 
-    /// Vertex buffers containing triangle vertices for each keyframe.
+    /// Vertex buffers containing triangle vertices, one per keyframe.
+    ///
+    /// Each entry is laid out like the vertex buffer of
+    /// [`MTLAccelerationStructureTriangleGeometryDescriptor`](crate::MTLAccelerationStructureTriangleGeometryDescriptor).
     pub fn vertex_buffers(&self) -> Box<[Retained<MTLMotionKeyframeData>]> {
         let vertex_buffers: Retained<NSArray<MTLMotionKeyframeData>> = unsafe { msg_send![self, vertexBuffers] };
         vertex_buffers.to_vec().into_boxed_slice()
     }
 
+    /// Sets [`vertex_buffers`][Self::vertex_buffers].
     pub fn set_vertex_buffers(
         &self,
         vertex_buffers: &[&MTLMotionKeyframeData],
@@ -181,10 +217,12 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use objc2::{
     encode::Encoding,
     extern_class, extern_conformance, extern_methods, msg_send,
@@ -12,11 +14,18 @@ use super::{
 };
 use crate::{MTLDynamicLibrary, types::MTLSize};
 
-#[derive(Debug, Clone, PartialEq)]
+/// The value of a preprocessor macro in [`MTLCompileOptions::preprocessor_macros`].
+///
+/// Metal accepts string and number values.
+#[derive(Clone, Debug, PartialEq)]
 pub enum MTLPreprocessorMacroValue {
+    /// A string value.
     String(String),
+    /// A signed integer value.
     I64(i64),
+    /// An unsigned integer value.
     U64(u64),
+    /// A floating-point value.
     F64(f64),
 }
 
@@ -27,25 +36,17 @@ impl MTLPreprocessorMacroValue {
             Err(value) => value,
         };
 
-        let value = match value.downcast::<NSNumber>() {
-            Ok(value) => {
-                return match value.encoding() {
-                    Encoding::Char | Encoding::Short | Encoding::Int | Encoding::Long | Encoding::LongLong => {
-                        Self::I64(value.as_i64())
-                    },
-                    Encoding::UChar | Encoding::UShort | Encoding::UInt | Encoding::ULong | Encoding::ULongLong => {
-                        Self::U64(value.as_u64())
-                    },
-                    Encoding::Float | Encoding::Double => Self::F64(value.as_f64()),
-                    _ => unreachable!("unexpected NSNumber encoding"),
-                };
+        let value = value.downcast::<NSNumber>().expect("preprocessor macro values are NSString or NSNumber");
+        match value.encoding() {
+            Encoding::Bool | Encoding::Char | Encoding::Short | Encoding::Int | Encoding::Long | Encoding::LongLong => {
+                Self::I64(value.as_i64())
             },
-            Err(value) => value,
-        };
-
-        // Fallback to object description so we never leak NSObject in the public API.
-        let description: Retained<NSString> = unsafe { msg_send![&*value, description] };
-        Self::String(description.to_string())
+            Encoding::UChar | Encoding::UShort | Encoding::UInt | Encoding::ULong | Encoding::ULongLong => {
+                Self::U64(value.as_u64())
+            },
+            Encoding::Float | Encoding::Double => Self::F64(value.as_f64()),
+            encoding => panic!("unexpected NSNumber encoding {encoding:?} in preprocessor macros"),
+        }
     }
 
     fn to_ns_object(&self) -> Retained<NSObject> {
@@ -59,7 +60,11 @@ impl MTLPreprocessorMacroValue {
 }
 
 extern_class!(
-    /// Options for compiling Metal libraries.
+    /// Options for compiling Metal library source.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcompileoptions?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLCompileOptions;
@@ -79,16 +84,21 @@ extern_conformance!(
 
 impl MTLCompileOptions {
     extern_methods!(
-        /// Whether the compiler may perform unsafe floating-point optimizations.
+        /// Whether the compiler may perform floating-point optimizations that may violate the IEEE 754
+        /// standard.
         ///
-        /// Deprecated on macOS 15.0 and iOS 18.0. Use [`math_mode`][Self::math_mode]
-        /// instead.
+        /// This also enables the high-precision variant of math functions for single-precision floating-point
+        /// scalar and vector types. Defaults to `true`.
+        ///
+        /// Availability: macOS 10.11+, iOS 8.0+; deprecated in macOS 15.0, iOS 18.0
         #[deprecated(note = "use math_mode instead")]
         #[unsafe(method(fastMathEnabled))]
         #[unsafe(method_family = none)]
         pub fn fast_math_enabled(&self) -> bool;
 
-        /// Setter for [`fast_math_enabled`][Self::fast_math_enabled].
+        /// Sets [`fast_math_enabled`][Self::fast_math_enabled].
+        ///
+        /// Availability: macOS 10.11+, iOS 8.0+; deprecated in macOS 15.0, iOS 18.0
         #[deprecated(note = "use set_math_mode instead")]
         #[unsafe(method(setFastMathEnabled:))]
         #[unsafe(method_family = none)]
@@ -97,10 +107,16 @@ impl MTLCompileOptions {
             enabled: bool,
         );
 
+        /// The floating-point arithmetic optimizations. The default depends on the language version.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(mathMode))]
         #[unsafe(method_family = none)]
         pub fn math_mode(&self) -> MTLMathMode;
 
+        /// Sets [`math_mode`][Self::math_mode].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setMathMode:))]
         #[unsafe(method_family = none)]
         pub fn set_math_mode(
@@ -108,124 +124,197 @@ impl MTLCompileOptions {
             math_mode: MTLMathMode,
         );
 
+        /// The default math functions for single-precision floating-point.
+        ///
+        /// Defaults to [`MTLMathFloatingPointFunctions::Fast`].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(mathFloatingPointFunctions))]
         #[unsafe(method_family = none)]
         pub fn math_floating_point_functions(&self) -> MTLMathFloatingPointFunctions;
 
+        /// Sets [`math_floating_point_functions`][Self::math_floating_point_functions].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setMathFloatingPointFunctions:))]
         #[unsafe(method_family = none)]
         pub fn set_math_floating_point_functions(
             &self,
-            val: MTLMathFloatingPointFunctions,
+            functions: MTLMathFloatingPointFunctions,
         );
 
+        /// The Metal Shading Language version used to interpret the source.
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
         #[unsafe(method(languageVersion))]
         #[unsafe(method_family = none)]
         pub fn language_version(&self) -> MTLLanguageVersion;
 
+        /// Sets [`language_version`][Self::language_version].
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
         #[unsafe(method(setLanguageVersion:))]
         #[unsafe(method_family = none)]
         pub fn set_language_version(
             &self,
-            v: MTLLanguageVersion,
+            version: MTLLanguageVersion,
         );
 
+        /// The type the library is compiled as. Defaults to [`MTLLibraryType::EXECUTABLE`].
+        ///
+        /// [`MTLLibraryType::EXECUTABLE`] builds a library of `kernel`, `vertex` and `fragment` qualified
+        /// functions. [`MTLLibraryType::DYNAMIC`] builds a library used to create an [`MTLDynamicLibrary`],
+        /// which contains no qualified functions, but whose unqualified functions and variables can be an
+        /// external dependency when compiling other libraries.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
         #[unsafe(method(libraryType))]
         #[unsafe(method_family = none)]
         pub fn library_type(&self) -> MTLLibraryType;
 
+        /// Sets [`library_type`][Self::library_type].
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+
         #[unsafe(method(setLibraryType:))]
         #[unsafe(method_family = none)]
         pub fn set_library_type(
             &self,
-            v: MTLLibraryType,
+            library_type: MTLLibraryType,
         );
 
+        /// Whether the compiler compiles shaders to preserve invariance. Defaults to `false`.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 14.0+
         #[unsafe(method(preserveInvariance))]
         #[unsafe(method_family = none)]
         pub fn preserve_invariance(&self) -> bool;
 
+        /// Sets [`preserve_invariance`][Self::preserve_invariance].
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 14.0+
         #[unsafe(method(setPreserveInvariance:))]
         #[unsafe(method_family = none)]
         pub fn set_preserve_invariance(
             &self,
-            v: bool,
+            preserve_invariance: bool,
         );
 
+        /// The compiler optimization level.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(optimizationLevel))]
         #[unsafe(method_family = none)]
         pub fn optimization_level(&self) -> MTLLibraryOptimizationLevel;
 
+        /// Sets [`optimization_level`][Self::optimization_level].
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(setOptimizationLevel:))]
         #[unsafe(method_family = none)]
         pub fn set_optimization_level(
             &self,
-            v: MTLLibraryOptimizationLevel,
+            level: MTLLibraryOptimizationLevel,
         );
 
+        /// The default visibility of symbols; [`MTLCompileSymbolVisibility::Hidden`] adds a compiler command
+        /// that hides symbols by default.
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(compileSymbolVisibility))]
         #[unsafe(method_family = none)]
         pub fn compile_symbol_visibility(&self) -> MTLCompileSymbolVisibility;
 
+        /// Sets [`compile_symbol_visibility`][Self::compile_symbol_visibility].
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(setCompileSymbolVisibility:))]
         #[unsafe(method_family = none)]
         pub fn set_compile_symbol_visibility(
             &self,
-            v: MTLCompileSymbolVisibility,
+            visibility: MTLCompileSymbolVisibility,
         );
 
+        /// Whether the compiler allows references to undefined symbols.
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(allowReferencingUndefinedSymbols))]
         #[unsafe(method_family = none)]
         pub fn allow_referencing_undefined_symbols(&self) -> bool;
 
+        /// Sets [`allow_referencing_undefined_symbols`][Self::allow_referencing_undefined_symbols].
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(setAllowReferencingUndefinedSymbols:))]
         #[unsafe(method_family = none)]
         pub fn set_allow_referencing_undefined_symbols(
             &self,
-            v: bool,
+            allow: bool,
         );
 
+        /// The total threads per threadgroup the compiler assumes.
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(maxTotalThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_threadgroup(&self) -> usize;
 
+        /// Sets [`max_total_threads_per_threadgroup`][Self::max_total_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 13.3+, iOS 16.4+
         #[unsafe(method(setMaxTotalThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_threadgroup(
             &self,
-            v: usize,
+            max_total_threads: usize,
         );
 
+        /// The required threads per threadgroup during dispatches.
+        ///
+        /// The `threads_per_threadgroup` argument of any dispatch must match this value if it is set. A size of
+        /// 0 in every dimension disables this property.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(requiredThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn required_threads_per_threadgroup(&self) -> MTLSize;
 
+        /// Sets [`required_threads_per_threadgroup`][Self::required_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setRequiredThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_threadgroup(
             &self,
-            v: MTLSize,
+            size: MTLSize,
         );
 
+        /// Whether the compiler enables logging in the shader. Defaults to `false`.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(enableLogging))]
         #[unsafe(method_family = none)]
         pub fn enable_logging(&self) -> bool;
 
+        /// Sets [`enable_logging`][Self::enable_logging].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setEnableLogging:))]
         #[unsafe(method_family = none)]
         pub fn set_enable_logging(
             &self,
-            v: bool,
+            enable_logging: bool,
         );
 
         /// The rounding mode for narrowing floating-point conversions.
+        ///
+        /// Defaults to [`MTLFloatingPointConversionRoundingMode::ToNearestEven`].
         ///
         /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(floatingPointConversionRoundingMode))]
         #[unsafe(method_family = none)]
         pub fn floating_point_conversion_rounding_mode(&self) -> MTLFloatingPointConversionRoundingMode;
 
-        /// Setter for [`floating_point_conversion_rounding_mode`][Self::floating_point_conversion_rounding_mode].
+        /// Sets [`floating_point_conversion_rounding_mode`][Self::floating_point_conversion_rounding_mode].
         ///
         /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(setFloatingPointConversionRoundingMode:))]
@@ -236,26 +325,34 @@ impl MTLCompileOptions {
         );
     );
 
-    pub fn preprocessor_macros(&self) -> Option<Box<[(String, MTLPreprocessorMacroValue)]>> {
+    /// The preprocessor macros to consider when compiling the source, keyed by macro name.
+    ///
+    /// Defaults to `None`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a value is not a string or a number, which Metal does not allow.
+    pub fn preprocessor_macros(&self) -> Option<HashMap<String, MTLPreprocessorMacroValue>> {
         let macros: Option<Retained<NSDictionary<NSString, NSObject>>> = unsafe { msg_send![self, preprocessorMacros] };
         macros.map(|macros| {
             let (keys, values) = macros.to_vecs();
             keys.into_iter()
-                .zip(values)
-                .map(|(key, value)| (key.to_string(), MTLPreprocessorMacroValue::from_ns_object(value)))
-                .collect::<Vec<_>>()
-                .into_boxed_slice()
+                .map(|key| key.to_string())
+                .zip(values.into_iter().map(MTLPreprocessorMacroValue::from_ns_object))
+                .collect()
         })
     }
 
+    /// Sets [`preprocessor_macros`][Self::preprocessor_macros].
     pub fn set_preprocessor_macros(
         &self,
-        macros: Option<&[(&str, MTLPreprocessorMacroValue)]>,
+        macros: Option<&HashMap<&str, MTLPreprocessorMacroValue>>,
     ) {
         let macros = macros.map(|macros| {
-            let keys: Vec<Retained<NSString>> = macros.iter().map(|(key, _)| NSString::from_str(key)).collect();
+            let keys: Vec<Retained<NSString>> = macros.keys().map(|key| NSString::from_str(key)).collect();
             let key_refs: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
-            let values: Vec<Retained<NSObject>> = macros.iter().map(|(_, value)| value.to_ns_object()).collect();
+            let values: Vec<Retained<NSObject>> =
+                macros.values().map(MTLPreprocessorMacroValue::to_ns_object).collect();
             let value_refs: Vec<&NSObject> = values.iter().map(|value| &**value).collect();
             NSDictionary::from_slices(&key_refs, &value_refs)
         });
@@ -264,15 +361,25 @@ impl MTLCompileOptions {
         }
     }
 
-    /// The dynamic libraries to link against when compiling this library.
-    #[allow(clippy::type_complexity)]
+    /// The dynamic libraries to link against.
+    ///
+    /// The install name of each library is embedded into the compilation result. When a function from the
+    /// resulting library is used, the embedded install names automatically load the dynamic libraries.
+    /// `None` when no libraries should be loaded automatically, either because the library has no external
+    /// dependencies or because
+    /// [`MTLComputePipelineDescriptor::preloaded_libraries`](crate::MTLComputePipelineDescriptor::preloaded_libraries)
+    /// supplies them when creating the pipeline state.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn libraries(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLDynamicLibrary>>]>> {
         let libraries: Option<Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>>> =
             unsafe { msg_send![self, libraries] };
         libraries.map(|libraries| libraries.to_vec().into_boxed_slice())
     }
 
-    /// Sets the dynamic libraries to link against when compiling this library.
+    /// Sets [`libraries`][Self::libraries].
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn set_libraries(
         &self,
         libraries: Option<&[&ProtocolObject<dyn MTLDynamicLibrary>]>,
@@ -282,28 +389,34 @@ impl MTLCompileOptions {
             let _: () = msg_send![self, setLibraries: libraries.as_deref()];
         }
     }
-}
 
-impl MTLCompileOptions {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
-}
-
-impl MTLCompileOptions {
-    /// The install name embedded in a dynamic library compilation result.
+    /// The install name of the dynamic library being compiled.
+    ///
+    /// The install name is embedded into any other library that links against the compilation result, and is
+    /// used to find the dynamic library when a pipeline state that depends on it is created. Specify one of:
+    ///
+    /// - an absolute path to a file from which the dynamic library can be loaded;
+    /// - a path relative to `@executable_path`, which is replaced with the directory of the library that
+    ///   contains the entry-point function used to create the pipeline state;
+    /// - a path relative to `@loader_path`, which is replaced with the directory of the library that embeds
+    ///   this install name.
+    ///
+    /// The first suits a dynamic library written with
+    /// [`MTLDynamicLibraryExt::serialize_to_path`](crate::MTLDynamicLibraryExt::serialize_to_path) on the
+    /// current device; the others suit libraries installed in a bundle or app.
+    ///
+    /// Ignored unless [`library_type`][Self::library_type] is [`MTLLibraryType::DYNAMIC`], in which case it
+    /// must not be `None` or compilation fails.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn install_name(&self) -> Option<String> {
-        let s: Option<Retained<NSString>> = unsafe { msg_send![self, installName] };
-        s.map(|s| s.to_string())
+        let name: Option<Retained<NSString>> = unsafe { msg_send![self, installName] };
+        name.map(|name| name.to_string())
     }
 
-    /// Sets the install name embedded in a dynamic library compilation result.
+    /// Sets [`install_name`][Self::install_name].
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn set_install_name(
         &self,
         name: Option<&str>,
@@ -312,4 +425,18 @@ impl MTLCompileOptions {
             let _: () = msg_send![self, setInstallName: name.map(NSString::from_str).as_deref()];
         }
     }
+}
+
+impl MTLCompileOptions {
+    extern_methods!(
+        /// Initializes allocated compile options with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates compile options with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
+    );
 }

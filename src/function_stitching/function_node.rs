@@ -1,6 +1,6 @@
 use objc2::{
-    ClassType, extern_class, extern_conformance, msg_send,
-    rc::{Allocated, Retained},
+    AnyThread, extern_class, extern_conformance, msg_send,
+    rc::Retained,
     runtime::{NSObject, ProtocolObject},
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSString};
@@ -8,9 +8,12 @@ use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSSt
 use crate::MTLFunctionStitchingNode;
 
 extern_class!(
-    /// Function node that calls a specified function.
+    /// A function node that calls the specified function, with arguments and ordering determined by data and
+    /// control dependencies.
     ///
     /// Availability: macOS 12.0+, iOS 15.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctionstitchingfunctionnode?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLFunctionStitchingFunctionNode;
@@ -33,13 +36,33 @@ extern_conformance!(
 );
 
 impl MTLFunctionStitchingFunctionNode {
-    /// The name of the function to call.
-    pub fn name(&self) -> String {
-        let s: Retained<NSString> = unsafe { msg_send![self, name] };
-        s.to_string()
+    /// Creates a node that calls the function named `name` with `arguments`, after the nodes in
+    /// `control_dependencies`.
+    pub fn new(
+        name: &str,
+        arguments: &[&ProtocolObject<dyn MTLFunctionStitchingNode>],
+        control_dependencies: &[&MTLFunctionStitchingFunctionNode],
+    ) -> Retained<Self> {
+        let name = NSString::from_str(name);
+        let arguments = NSArray::from_slice(arguments);
+        let control_dependencies = NSArray::from_slice(control_dependencies);
+        unsafe {
+            msg_send![
+                Self::alloc(),
+                initWithName: &*name,
+                arguments: &*arguments,
+                controlDependencies: &*control_dependencies,
+            ]
+        }
     }
 
-    /// Setter for [`name`][Self::name].
+    /// The name of the function to call.
+    pub fn name(&self) -> String {
+        let name: Retained<NSString> = unsafe { msg_send![self, name] };
+        name.to_string()
+    }
+
+    /// Sets [`name`][Self::name].
     pub fn set_name(
         &self,
         name: &str,
@@ -49,13 +72,14 @@ impl MTLFunctionStitchingFunctionNode {
         }
     }
 
+    /// The nodes whose values are passed as the function's arguments.
     pub fn arguments(&self) -> Box<[Retained<ProtocolObject<dyn MTLFunctionStitchingNode>>]> {
-        let array: Retained<NSArray<ProtocolObject<dyn MTLFunctionStitchingNode>>> =
+        let arguments: Retained<NSArray<ProtocolObject<dyn MTLFunctionStitchingNode>>> =
             unsafe { msg_send![self, arguments] };
-        array.to_vec().into_boxed_slice()
+        arguments.to_vec().into_boxed_slice()
     }
 
-    /// Setter for [`arguments`][Self::arguments].
+    /// Sets [`arguments`][Self::arguments].
     pub fn set_arguments(
         &self,
         arguments: &[&ProtocolObject<dyn MTLFunctionStitchingNode>],
@@ -66,13 +90,14 @@ impl MTLFunctionStitchingFunctionNode {
         }
     }
 
+    /// The nodes that must execute before this node.
     pub fn control_dependencies(&self) -> Box<[Retained<MTLFunctionStitchingFunctionNode>]> {
-        let array: Retained<NSArray<MTLFunctionStitchingFunctionNode>> =
+        let dependencies: Retained<NSArray<MTLFunctionStitchingFunctionNode>> =
             unsafe { msg_send![self, controlDependencies] };
-        array.to_vec().into_boxed_slice()
+        dependencies.to_vec().into_boxed_slice()
     }
 
-    /// Setter for [`control_dependencies`][Self::control_dependencies].
+    /// Sets [`control_dependencies`][Self::control_dependencies].
     pub fn set_control_dependencies(
         &self,
         control_dependencies: &[&MTLFunctionStitchingFunctionNode],
@@ -81,36 +106,5 @@ impl MTLFunctionStitchingFunctionNode {
         unsafe {
             let _: () = msg_send![self, setControlDependencies: &*control_dependencies];
         }
-    }
-
-    /// Initializes a function node with its call and dependency graph.
-    pub fn init_with_name_arguments_control_dependencies(
-        this: Allocated<Self>,
-        name: &str,
-        arguments: &[&ProtocolObject<dyn MTLFunctionStitchingNode>],
-        control_dependencies: &[&MTLFunctionStitchingFunctionNode],
-    ) -> Retained<Self> {
-        let name = NSString::from_str(name);
-        let arguments = NSArray::from_slice(arguments);
-        let control_dependencies = NSArray::from_slice(control_dependencies);
-        unsafe {
-            msg_send![
-                this,
-                initWithName: &*name,
-                arguments: &*arguments,
-                controlDependencies: &*control_dependencies,
-            ]
-        }
-    }
-
-    /// Creates a function node with its call and dependency graph.
-    pub fn new(
-        name: &str,
-        arguments: &[&ProtocolObject<dyn MTLFunctionStitchingNode>],
-        control_dependencies: &[&MTLFunctionStitchingFunctionNode],
-    ) -> Retained<Self> {
-        let class = Self::class();
-        let allocated: Allocated<Self> = unsafe { msg_send![class, alloc] };
-        Self::init_with_name_arguments_control_dependencies(allocated, name, arguments, control_dependencies)
     }
 }

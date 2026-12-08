@@ -8,9 +8,11 @@ use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol};
 use crate::MTLFunction;
 
 extern_class!(
-    /// Additional binary functions for incrementally creating a render pipeline state.
+    /// The additional binary functions used to incrementally create a render pipeline state.
     ///
-    /// Availability: macOS 12.0+, iOS 15.0+
+    /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrenderpipelinefunctionsdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRenderPipelineFunctionsDescriptor;
@@ -29,7 +31,8 @@ extern_conformance!(
 );
 
 impl MTLRenderPipelineFunctionsDescriptor {
-    /// Additional binary functions available to the vertex function.
+    /// The additional binary functions accessed from the vertex function in an incrementally created pipeline
+    /// state.
     pub fn vertex_additional_binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTLFunction>>>> =
             unsafe { msg_send![self, vertexAdditionalBinaryFunctions] };
@@ -47,7 +50,8 @@ impl MTLRenderPipelineFunctionsDescriptor {
         }
     }
 
-    /// Additional binary functions available to the fragment function.
+    /// The additional binary functions accessed from the fragment function in an incrementally created pipeline
+    /// state.
     pub fn fragment_additional_binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTLFunction>>>> =
             unsafe { msg_send![self, fragmentAdditionalBinaryFunctions] };
@@ -65,7 +69,8 @@ impl MTLRenderPipelineFunctionsDescriptor {
         }
     }
 
-    /// Additional binary functions available to the tile function.
+    /// The additional binary functions accessed from the tile function in an incrementally created pipeline
+    /// state.
     pub fn tile_additional_binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTLFunction>>>> =
             unsafe { msg_send![self, tileAdditionalBinaryFunctions] };
@@ -84,12 +89,15 @@ impl MTLRenderPipelineFunctionsDescriptor {
     }
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLRenderPipelineFunctionsDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated functions descriptor with no functions.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a functions descriptor with no functions.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

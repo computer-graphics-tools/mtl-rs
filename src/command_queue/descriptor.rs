@@ -8,7 +8,9 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::log_state::MTLLogState;
 
 extern_class!(
-    /// Descriptor for creating a `CommandQueue`.
+    /// Configures a new [`MTLCommandQueue`](crate::MTLCommandQueue).
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLCommandQueueDescriptor;
@@ -28,11 +30,12 @@ extern_conformance!(
 
 impl MTLCommandQueueDescriptor {
     extern_methods!(
-        /// Specify upper bound on uncompleted command buffers that may be enqueued on this queue.
+        /// The upper bound on uncompleted command buffers that may be enqueued on the queue.
         #[unsafe(method(maxCommandBufferCount))]
         #[unsafe(method_family = none)]
         pub fn max_command_buffer_count(&self) -> usize;
 
+        /// Sets the upper bound on uncompleted command buffers that may be enqueued on the queue.
         #[unsafe(method(setMaxCommandBufferCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_command_buffer_count(
@@ -40,11 +43,12 @@ impl MTLCommandQueueDescriptor {
             count: usize,
         );
 
-        /// Specify the `LogState` to enable shader logging.
+        /// The log state that enables shader logging.
         #[unsafe(method(logState))]
         #[unsafe(method_family = none)]
         pub fn log_state(&self) -> Option<Retained<ProtocolObject<dyn MTLLogState>>>;
 
+        /// Sets the log state that enables shader logging.
         #[unsafe(method(setLogState:))]
         #[unsafe(method_family = none)]
         pub fn set_log_state(
@@ -56,10 +60,12 @@ impl MTLCommandQueueDescriptor {
 
 impl MTLCommandQueueDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -3,15 +3,19 @@ use objc2::{Encode, Encoding, RefEncode};
 /// Describes how hazard tracking is performed (from `MTLHazardTrackingMode`).
 ///
 /// Availability: macOS 10.15+, iOS 13.0+
-#[repr(usize)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLHazardTrackingMode {
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlhazardtrackingmode?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLHazardTrackingMode(pub usize);
+
+impl MTLHazardTrackingMode {
     /// The default hazard tracking mode for the context. Refer to the usage of the field for semantics.
-    Default = 0,
+    pub const DEFAULT: Self = Self(0);
     /// Do not perform hazard tracking.
-    Untracked = 1,
+    pub const UNTRACKED: Self = Self(1);
     /// Perform hazard tracking.
-    Tracked = 2,
+    pub const TRACKED: Self = Self(2);
 }
 
 unsafe impl Encode for MTLHazardTrackingMode {

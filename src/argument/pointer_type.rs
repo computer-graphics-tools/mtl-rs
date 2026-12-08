@@ -1,9 +1,11 @@
-use objc2::{extern_class, extern_methods, runtime::NSObject};
+use objc2::{extern_class, extern_methods, rc::Retained, runtime::NSObject};
 
-use crate::{MTLDataType, MTLType};
+use crate::{MTLArrayType, MTLBindingAccess, MTLDataType, MTLStructType, MTLType};
 
 extern_class!(
-    /// Reflection for a pointer type used by argument/pipeline reflection.
+    /// Reflection for a pointer type in a function signature or struct.
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpointertype?language=objc)
     ///
     /// Availability: macOS 10.13+, iOS 11.0+
     #[unsafe(super(MTLType, NSObject))]
@@ -13,43 +15,40 @@ extern_class!(
 
 impl MTLPointerType {
     extern_methods!(
-        /// The element data type (e.g. Float, Float4, Struct, ...).
+        /// The pointed-to data type, such as [`MTLDataType::FLOAT`], [`MTLDataType::FLOAT4`],
+        /// or [`MTLDataType::STRUCT`].
         #[unsafe(method(elementType))]
         #[unsafe(method_family = none)]
         pub fn element_type(&self) -> MTLDataType;
 
-        /// Read/write access of the pointer target.
+        /// The read/write permissions of the pointed-to data.
         #[unsafe(method(access))]
         #[unsafe(method_family = none)]
-        pub fn access(&self) -> crate::argument::MTLBindingAccess;
+        pub fn access(&self) -> MTLBindingAccess;
 
-        /// Minimum alignment for the element data.
+        /// The minimum alignment of the pointed-to data.
         #[unsafe(method(alignment))]
         #[unsafe(method_family = none)]
         pub fn alignment(&self) -> usize;
 
-        /// Size of the element type in bytes.
+        /// The size in bytes of the pointed-to type (`sizeof(T)` for `T *arg`).
         #[unsafe(method(dataSize))]
         #[unsafe(method_family = none)]
         pub fn data_size(&self) -> usize;
 
-        /// Whether the element type is an argument buffer.
+        /// Whether the pointed-to data is an argument buffer.
         #[unsafe(method(elementIsArgumentBuffer))]
         #[unsafe(method_family = none)]
         pub fn element_is_argument_buffer(&self) -> bool;
 
-        /// If the element is a struct, returns its reflection type.
-        ///
-        /// Availability: macOS 10.13+, iOS 11.0+
+        /// The struct type of the pointed-to data, or `None` if it is not a struct.
         #[unsafe(method(elementStructType))]
         #[unsafe(method_family = none)]
-        pub fn element_struct_type(&self) -> Option<objc2::rc::Retained<crate::argument::MTLStructType>>;
+        pub fn element_struct_type(&self) -> Option<Retained<MTLStructType>>;
 
-        /// If the element is an array, returns its reflection type.
-        ///
-        /// Availability: macOS 10.13+, iOS 11.0+
+        /// The array type of the pointed-to data, or `None` if it is not an array.
         #[unsafe(method(elementArrayType))]
         #[unsafe(method_family = none)]
-        pub fn element_array_type(&self) -> Option<objc2::rc::Retained<crate::argument::MTLArrayType>>;
+        pub fn element_array_type(&self) -> Option<Retained<MTLArrayType>>;
     );
 }

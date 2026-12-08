@@ -2,11 +2,15 @@ use objc2::{Encode, Encoding, RefEncode};
 
 use crate::types::{MTLOrigin, MTLSize};
 
-/// Identify a region in an image or texture.
+/// Identifies a region in an image or texture.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlregion?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MTLRegion {
+    /// The location of the region's upper-left corner.
     pub origin: MTLOrigin,
+    /// The dimensions of the region.
     pub size: MTLSize,
 }
 

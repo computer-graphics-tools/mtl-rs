@@ -4,6 +4,8 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 extern_protocol!(
     /// A descriptor for a single counter.
     ///
+    /// Availability: macOS 10.15+, iOS 14.0+
+    ///
     /// # Thread safety
     ///
     /// [Apple's declaration](https://developer.apple.com/documentation/metal/mtlcounter):
@@ -14,8 +16,9 @@ extern_protocol!(
     pub unsafe trait MTLCounter: NSObjectProtocol + Send + Sync {}
 );
 
-#[allow(unused)]
+/// Rust-native string access for [`MTLCounter`].
 pub trait MTLCounterExt: MTLCounter + Message {
+    /// The name of the counter.
     fn name(&self) -> String;
 }
 

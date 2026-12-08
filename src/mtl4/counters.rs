@@ -4,16 +4,19 @@ use objc2::{
     Message,
     encode::{Encode, Encoding, RefEncode},
     extern_class, extern_conformance, extern_methods, extern_protocol, msg_send,
-    rc::{Allocated, Retained},
+    rc::Retained,
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSData, NSObject, NSObjectProtocol, NSRange, NSString};
 
-/// Represents a timestamp data entry in a counter heap of type `MTL4CounterHeapTypeTimestamp`.
+/// Represents a timestamp data entry in a counter heap of type [`MTL4CounterHeapType::TIMESTAMP`].
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4timestampheapentry?language=objc)
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTL4TimestampHeapEntry {
+    /// The GPU timestamp value.
     pub timestamp: u64,
 }
 
@@ -25,18 +28,20 @@ unsafe impl RefEncode for MTL4TimestampHeapEntry {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-/// Defines the type of a ``MTL4CounterHeap`` and the contents of its entries.
+/// Defines the type of an [`MTL4CounterHeap`] and the contents of its entries.
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4counterheaptype?language=objc)
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 // NS_ENUM
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MTL4CounterHeapType(pub isize);
 impl MTL4CounterHeapType {
-    /// Specifies that ``MTL4CounterHeap`` entries contain invalid data.
+    /// Specifies that [`MTL4CounterHeap`] entries contain invalid data.
     #[doc(alias = "MTL4CounterHeapTypeInvalid")]
     pub const INVALID: Self = Self(0);
-    /// Specifies that ``MTL4CounterHeap`` entries contain GPU timestamp data.
+    /// Specifies that [`MTL4CounterHeap`] entries contain GPU timestamp data.
     #[doc(alias = "MTL4CounterHeapTypeTimestamp")]
     pub const TIMESTAMP: Self = Self(1);
 }
@@ -51,11 +56,13 @@ unsafe impl RefEncode for MTL4CounterHeapType {
 
 /// Provides a hint to the system about the desired accuracy when writing GPU counter timestamps.
 ///
-/// Pass these values to ``MTL4ComputeCommandEncoder/writeTimestampWithGranularity:intoHeap:atIndex:`` and
-/// ``MTL4RenderCommandEncoder/writeTimestampWithGranularity:afterStage:intoHeap:atIndex:`` to control the
-/// desired accurracy of the counter sampling operation.
+/// Pass these values to [`MTL4ComputeCommandEncoder::write_timestamp`](crate::MTL4ComputeCommandEncoder::write_timestamp) and
+/// [`MTL4RenderCommandEncoder::write_timestamp`](crate::MTL4RenderCommandEncoder::write_timestamp) to control the desired accuracy of the counter
+/// sampling operation.
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4timestampgranularity?language=objc)
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 // NS_ENUM
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -63,13 +70,13 @@ pub struct MTL4TimestampGranularity(pub isize);
 impl MTL4TimestampGranularity {
     /// A minimally-invasive timestamp which may be less precise.
     ///
-    /// Using this granularity incurs in the lowest overhead, at the cost of precision. For example, it may sample at
+    /// Using this granularity incurs the lowest overhead, at the cost of precision. For example, it may sample at
     /// command encoder boundaries.
     #[doc(alias = "MTL4TimestampGranularityRelaxed")]
     pub const RELAXED: Self = Self(0);
     /// A timestamp as precise as possible.
     ///
-    /// Using this granularity may incur in a performance penalty, for example, it may cause splitting of command encoders.
+    /// Using this granularity may incur a performance penalty, for example, it may cause splitting of command encoders.
     #[doc(alias = "MTL4TimestampGranularityPrecise")]
     pub const PRECISE: Self = Self(1);
 }
@@ -86,6 +93,8 @@ extern_class!(
     /// Groups together parameters for configuring a counter heap object at creation time.
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4counterheapdescriptor?language=objc)
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTL4CounterHeapDescriptor;
@@ -105,12 +114,17 @@ extern_conformance!(
 
 impl MTL4CounterHeapDescriptor {
     extern_methods!(
-        /// Assigns the type of data that the heap contains.
+        /// Creates a counter heap descriptor with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
+
+        /// The type of data that the heap contains.
         #[unsafe(method(type))]
         #[unsafe(method_family = none)]
         pub fn r#type(&self) -> MTL4CounterHeapType;
 
-        /// Setter for [`type`][Self::type].
+        /// Sets the [`type`][Self::r#type].
         #[unsafe(method(setType:))]
         #[unsafe(method_family = none)]
         pub fn set_type(
@@ -118,14 +132,14 @@ impl MTL4CounterHeapDescriptor {
             r#type: MTL4CounterHeapType,
         );
 
-        /// Assigns the number of entries in the heap.
+        /// The number of entries in the heap.
         ///
         /// Each entry represents one item in the heap. The size of the individual entries depends on the heap type.
         #[unsafe(method(count))]
         #[unsafe(method_family = none)]
         pub fn count(&self) -> usize;
 
-        /// Setter for [`count`][Self::count].
+        /// Sets the [`count`][Self::count].
         #[unsafe(method(setCount:))]
         #[unsafe(method_family = none)]
         pub fn set_count(
@@ -135,26 +149,24 @@ impl MTL4CounterHeapDescriptor {
     );
 }
 
-/// Methods declared on superclass `NSObject`.
-impl MTL4CounterHeapDescriptor {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
-}
-
 extern_protocol!(
     /// Represents an opaque, driver-controlled section of memory that can store GPU counter data.
     ///
-    /// The data instances that this type stores correspond to the ``MTL4CounterHeapType`` heap type that you assign at creation time.
+    /// The data instances that this type stores correspond to the [`MTL4CounterHeapType`] heap type that you assign at creation time.
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4counterheap?language=objc)
-    pub unsafe trait MTL4CounterHeap: NSObjectProtocol + Send + Sync {
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Thread safety
+    ///
+    /// [Apple's declaration](https://developer.apple.com/documentation/metal/mtl4counterheap):
+    ///
+    /// > `protocol MTL4CounterHeap : NSObjectProtocol`
+    ///
+    /// Apple does not declare this protocol `Sendable`. These bindings
+    /// therefore do not promise `Send` or `Sync`.
+    pub unsafe trait MTL4CounterHeap: NSObjectProtocol {
         /// Queries the number of entries in the heap.
         #[unsafe(method(count))]
         #[unsafe(method_family = none)]
@@ -167,14 +179,15 @@ extern_protocol!(
     }
 );
 
+/// Rust-native wrappers for [`MTL4CounterHeap`] methods that use Foundation types.
 pub trait MTL4CounterHeapExt: MTL4CounterHeap + Message {
-    /// Assigns a label for later inspection or visualization.
+    /// An optional label for later inspection or visualization.
     fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|v| v.to_string())
     }
 
-    /// Setter for [`label`][Self::label].
+    /// Sets the [`label`][Self::label].
     fn set_label(
         &self,
         label: Option<&str>,
@@ -186,15 +199,15 @@ pub trait MTL4CounterHeapExt: MTL4CounterHeap + Message {
 
     /// Resolves heap data on the CPU timeline.
     ///
-    /// This method resolves heap data in the CPU timeline. Your app needs to ensure the GPU work has completed in order to
-    /// retrieve the data correctly. You can alternatively resolve the heap data in the GPU timeline by calling
-    /// ``MTL4CommandBuffer/resolveCounterHeap:withRange:intoBuffer:waitFence:updateFence:``.
+    /// Returns the tightly packed resolved counter values of the heap entries in `range`, or `None` if
+    /// Metal returns no data.
     ///
-    /// Note: When resolving counters in the CPU timeline, signaling an instance of ``MTLSharedEvent`` after any workloads
+    /// Your app needs to ensure the GPU work has completed in order to retrieve the data correctly. You
+    /// can alternatively resolve the heap data in the GPU timeline with
+    /// [`MTL4CommandBufferExt::resolve_counter_heap`](crate::MTL4CommandBufferExt::resolve_counter_heap).
+    ///
+    /// When resolving counters in the CPU timeline, signaling an [`MTLSharedEvent`](crate::MTLSharedEvent) after any workloads
     /// write counters (and waiting on that signal on the CPU) is sufficient to ensure synchronization.
-    ///
-    /// The `range` parameter selects the heap entries to resolve.
-    /// Returns tightly packed resolved counter values.
     fn resolve_counter_range(
         &self,
         range: Range<usize>,
@@ -204,14 +217,12 @@ pub trait MTL4CounterHeapExt: MTL4CounterHeap + Message {
         data.map(|data| data.to_vec().into_boxed_slice())
     }
 
-    /// Invalidates a range of entries in this counter heap.
+    /// Invalidates the entries of this counter heap in `range`.
     ///
-    /// The effect of this call is immediate on the CPU timeline. You are responsible for ensuring that this counter heap is not currently in use on the GPU.
+    /// The effect of this call is immediate on the CPU timeline. You are responsible for ensuring that
+    /// this counter heap is not currently in use on the GPU.
     ///
-    /// - Note: Invalidated entries produce 0 when resolved.
-    ///
-    /// - Parameters:
-    /// - range: A heap index range to invalidate.
+    /// Invalidated entries produce 0 when resolved.
     fn invalidate_counter_range(
         &self,
         range: Range<usize>,

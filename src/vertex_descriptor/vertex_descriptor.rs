@@ -5,12 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::{
-    vertex_buffer_layout_descriptor_array::MTLVertexBufferLayoutDescriptorArray, vertex_format::MTLVertexFormat,
-};
+use crate::{MTLVertexBufferLayoutDescriptorArray, MTLVertexFormat};
 
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexdescriptor?language=objc)
+    /// Describes how vertex data in buffers maps to the attributes of a vertex function.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVertexDescriptor;
@@ -30,30 +32,44 @@ extern_conformance!(
 
 impl MTLVertexDescriptor {
     extern_methods!(
-        /// Returns a new default vertex descriptor.
-        #[unsafe(method(vertexDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn vertex_descriptor() -> Retained<Self>;
-
-        /// Describes the layout of vertex buffer data for each buffer binding.
+        /// The layouts of the vertex buffers, indexed by buffer argument index.
         #[unsafe(method(layouts))]
         #[unsafe(method_family = none)]
         pub fn layouts(&self) -> Retained<MTLVertexBufferLayoutDescriptorArray>;
 
-        /// Describes the per-attribute format/location mapping.
+        /// The vertex attributes, indexed by attribute index.
         #[unsafe(method(attributes))]
         #[unsafe(method_family = none)]
         pub fn attributes(&self) -> Retained<MTLVertexAttributeDescriptorArray>;
 
-        /// Reset to the default (empty) descriptor.
+        /// Restores all layouts and attributes to their default values.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         pub fn reset(&self);
     );
 }
 
+/// Methods declared on superclass `NSObject`.
+impl MTLVertexDescriptor {
+    extern_methods!(
+        /// Initializes a newly allocated, empty vertex descriptor.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates an empty vertex descriptor.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
+    );
+}
+
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexattributedescriptor?language=objc)
+    /// The format and location of one vertex attribute.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexattributedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVertexAttributeDescriptor;
@@ -73,7 +89,7 @@ extern_conformance!(
 
 impl MTLVertexAttributeDescriptor {
     extern_methods!(
-        /// The attribute data format.
+        /// The format of the attribute data.
         #[unsafe(method(format))]
         #[unsafe(method_family = none)]
         pub fn format(&self) -> MTLVertexFormat;
@@ -86,7 +102,7 @@ impl MTLVertexAttributeDescriptor {
             format: MTLVertexFormat,
         );
 
-        /// Byte offset of this attribute within the vertex.
+        /// The byte offset of the attribute from the start of the vertex data.
         #[unsafe(method(offset))]
         #[unsafe(method_family = none)]
         pub fn offset(&self) -> usize;
@@ -99,12 +115,12 @@ impl MTLVertexAttributeDescriptor {
             offset: usize,
         );
 
-        /// The index of the buffer from which this attribute reads.
+        /// The index of the vertex buffer the attribute reads from.
         #[unsafe(method(bufferIndex))]
         #[unsafe(method_family = none)]
         pub fn buffer_index(&self) -> usize;
 
-        /// Setter for [`bufferIndex`][Self::bufferIndex].
+        /// Setter for [`buffer_index`][Self::buffer_index].
         #[unsafe(method(setBufferIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_buffer_index(
@@ -114,8 +130,27 @@ impl MTLVertexAttributeDescriptor {
     );
 }
 
+/// Methods declared on superclass `NSObject`.
+impl MTLVertexAttributeDescriptor {
+    extern_methods!(
+        /// Initializes a newly allocated vertex attribute descriptor with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates a vertex attribute descriptor with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
+    );
+}
+
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexattributedescriptorarray?language=objc)
+    /// The vertex attributes of a vertex descriptor, indexed by attribute index.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvertexattributedescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVertexAttributeDescriptorArray;
@@ -133,6 +168,7 @@ impl MTLVertexAttributeDescriptorArray {
     ) -> Retained<MTLVertexAttributeDescriptor> {
         unsafe { msg_send![self, objectAtIndexedSubscript: index] }
     }
+
     /// Sets the vertex attribute descriptor at `index`; `None` resets it to default values.
     pub fn set(
         &self,
@@ -143,17 +179,4 @@ impl MTLVertexAttributeDescriptorArray {
             let _: () = msg_send![self, setObject: attribute, atIndexedSubscript: index];
         }
     }
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLVertexDescriptor {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

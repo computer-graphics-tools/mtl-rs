@@ -3,19 +3,20 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
-use crate::MTLDrawable;
+use crate::{CallbackBlock, MTLDrawable};
 
 type DrawablePresentedBlock = dyn Fn(NonNull<ProtocolObject<dyn MTLDrawable>>);
 
-/// The presented callback function protocol.
+/// A callback that Metal invokes when a drawable is presented.
 ///
-/// Be careful when you use delta between this `presented_time` and previous
-/// frame's `presented_time` to animate next frame. If the frame was presented
-/// using `present_after_minimum_duration` or `present_at_time`, the
-/// `presented_time` might include delays to meet your specified present time.
-/// If you want to measure how much frame you can achieve, use GPUStartTime in
-/// the first command buffer of your frame rendering and GPUEndTime of your last
-/// frame rendering to calculate the frame interval.
+/// Be careful when you use the delta between this [`presented_time`](crate::MTLDrawable::presented_time)
+/// and the previous frame's to animate the next frame. If the frame was presented using
+/// [`present_after_minimum_duration`](crate::MTLDrawable::present_after_minimum_duration) or
+/// [`present_at_time`](crate::MTLDrawable::present_at_time), the presented time might include delays
+/// to meet your specified present time. To measure the frame rate you can achieve, use
+/// [`gpu_start_time`](crate::MTLCommandBufferExt::gpu_start_time) of the first command buffer of your
+/// frame rendering and [`gpu_end_time`](crate::MTLCommandBufferExt::gpu_end_time) of the last one to
+/// calculate the frame interval.
 pub struct MTLDrawablePresentedHandler(RcBlock<DrawablePresentedBlock>);
 
 impl MTLDrawablePresentedHandler {
@@ -34,8 +35,12 @@ impl MTLDrawablePresentedHandler {
             handler(drawable);
         }))
     }
+}
 
-    pub(super) fn as_block(&self) -> &Block<DrawablePresentedBlock> {
+impl CallbackBlock for MTLDrawablePresentedHandler {
+    type Signature = DrawablePresentedBlock;
+
+    fn as_block(&self) -> &Block<Self::Signature> {
         &self.0
     }
 }

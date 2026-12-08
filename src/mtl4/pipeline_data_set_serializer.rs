@@ -8,14 +8,17 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSData, NSError, NSObject, NSObjectProtocol};
 
-use crate::{MetalError, util::file_url};
+use crate::{MetalError, MetalErrorBridge, util::file_url};
 
 /// Configuration options for pipeline dataset serializer objects.
 ///
-/// Use these options to enable different functionality in instances of ``MTL4PipelineDataSetSerializer``.
+/// Use these options to enable different functionality in instances of [`MTL4PipelineDataSetSerializer`].
 ///
-/// You can combine these values via a logical `OR` and set it to ``MTL4PipelineDataSetSerializerDescriptor/configuration``
-/// to specify desired level of serialization support for instances of ``MTL4PipelineDataSetSerializer``.
+/// You can combine these values with a bitwise OR and assign the result to
+/// [`MTL4PipelineDataSetSerializerDescriptor::set_configuration`] to specify the desired level of serialization
+/// support for instances of [`MTL4PipelineDataSetSerializer`].
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinedatasetserializerconfiguration?language=objc)
 // NS_OPTIONS
@@ -26,14 +29,14 @@ bitflags::bitflags! {
     impl MTL4PipelineDataSetSerializerConfiguration: usize {
 /// Enables serializing pipeline scripts.
 ///
-/// Set this mask to use ``MTL4PipelineDataSetSerializer.serializeAsPipelinesScriptWithError``.
+/// Set this mask to use [`MTL4PipelineDataSetSerializerExt::serialize_as_pipelines_script`].
 ///
-/// This for the default behavior.
+/// This is the default behavior.
         #[doc(alias = "MTL4PipelineDataSetSerializerConfigurationCaptureDescriptors")]
         const CaptureDescriptors = 1<<0;
 /// Enables serializing pipeline binary functions.
 ///
-/// Set this mask to use ``MTL4PipelineDataSetSerializer.serializeAsArchiveAndFlush(toURL:error:)``.
+/// Set this mask to use [`MTL4PipelineDataSetSerializerExt::serialize_as_archive_and_flush`].
         #[doc(alias = "MTL4PipelineDataSetSerializerConfigurationCaptureBinaries")]
         const CaptureBinaries = 1<<1;
     }
@@ -49,6 +52,8 @@ unsafe impl RefEncode for MTL4PipelineDataSetSerializerConfiguration {
 
 extern_class!(
     /// Groups together properties to create a pipeline data set serializer.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinedatasetserializerdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -74,11 +79,12 @@ impl MTL4PipelineDataSetSerializerDescriptor {
         ///
         /// The configuration of the serialization process determines the mechanisms you use to serialize pipeline data sets.
         ///
-        /// When this configuration contains ``MTL4PipelineDataSetSerializerConfigurationCaptureDescriptors``, use
-        /// ``serializeAsPipelinesScriptWithError:`` to serialize pipeline scripts.
+        /// When this configuration contains [`MTL4PipelineDataSetSerializerConfiguration::CaptureDescriptors`], use
+        /// [`MTL4PipelineDataSetSerializerExt::serialize_as_pipelines_script`] to serialize pipeline scripts.
         ///
-        /// If this option contains ``MTL4PipelineDataSetSerializerConfigurationCaptureBinaries``, the serializer can additionally
-        /// serialize to a binary archive by calling ``serializeAsArchiveAndFlushToURL:error::``.
+        /// If this option contains [`MTL4PipelineDataSetSerializerConfiguration::CaptureBinaries`], the serializer can
+        /// additionally serialize to a binary archive by calling
+        /// [`MTL4PipelineDataSetSerializerExt::serialize_as_archive_and_flush`].
         #[unsafe(method(configuration))]
         #[unsafe(method_family = none)]
         pub fn configuration(&self) -> MTL4PipelineDataSetSerializerConfiguration;
@@ -96,10 +102,12 @@ impl MTL4PipelineDataSetSerializerDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4PipelineDataSetSerializerDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -110,27 +118,34 @@ extern_protocol!(
     /// A fast-addition container for collecting data during pipeline state creation.
     ///
     /// Pipeline data serializer instances allow you to create binary archives and serialize pipeline scripts to use with
-    /// the offline Metal binary generator (`metal-tt`)
-    /// <doc
-    /// :compiling-binary-archives-from-a-custom-configuration-script.md>.
+    /// the offline Metal binary generator (`metal-tt`); see
+    /// [Compiling binary archives from a custom configuration script](https://developer.apple.com/documentation/metal/compiling-binary-archives-from-a-custom-configuration-script).
     ///
     /// You capture and retain all relevant data for all pipelines a compiler instance creates by providing an instance of
-    /// this object to its ``MTL4CompilerDescriptor``.
+    /// this object to its [`MTL4CompilerDescriptor`](crate::MTL4CompilerDescriptor).
     ///
     /// After capturing data, you can serialize it to a binary archive to persist its contents offline by calling
-    /// ``serializeAsArchiveAndFlushToURL:error:``. You can also serialize a pipeline script suitable for the offline binary
-    /// generator (`metal-tt`) by calling ``serializeAsPipelinesScriptWithError:``
+    /// [`serialize_as_archive_and_flush`](MTL4PipelineDataSetSerializerExt::serialize_as_archive_and_flush). You can
+    /// also serialize a pipeline script suitable for the offline binary generator (`metal-tt`) by calling
+    /// [`serialize_as_pipelines_script`](MTL4PipelineDataSetSerializerExt::serialize_as_pipelines_script).
     ///
-    /// - Note: The objects ``MTL4PipelineDataSetSerializer`` contains are opaque and can't accelerate compilation for
-    /// compilers they are not attached to. Additionally, your program can't read data out of data set serializer instances.
+    /// The objects a pipeline data set serializer contains are opaque and can't accelerate compilation for compilers
+    /// they are not attached to. Additionally, your program can't read data out of data set serializer instances.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinedatasetserializer?language=objc)
     pub unsafe trait MTL4PipelineDataSetSerializer: NSObjectProtocol {}
 );
 
+/// Rust-native serialization methods for [`MTL4PipelineDataSetSerializer`].
 pub trait MTL4PipelineDataSetSerializerExt: MTL4PipelineDataSetSerializer + Message {
-    /// Serializes a pipeline data set to an archive at a filesystem path.
-    fn serialize_as_archive_and_flush_to_path(
+    /// Serializes the pipeline data set to a binary archive at `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `path` can't be represented as a file URL, or if Metal fails to write the archive.
+    fn serialize_as_archive_and_flush(
         &self,
         path: &Path,
     ) -> Result<(), MetalError>
@@ -141,7 +156,11 @@ pub trait MTL4PipelineDataSetSerializerExt: MTL4PipelineDataSetSerializer + Mess
         unsafe { msg_send![self, serializeAsArchiveAndFlushToURL: &*url, error: _] }.map_err(MetalError::from_nserror)
     }
 
-    /// Serializes a serializer data set to a pipeline script as bytes.
+    /// Serializes the pipeline data set to a pipeline script and returns its raw bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Metal fails to serialize the pipeline script.
     fn serialize_as_pipelines_script(&self) -> Result<Box<[u8]>, MetalError>
     where
         Self: Sized,

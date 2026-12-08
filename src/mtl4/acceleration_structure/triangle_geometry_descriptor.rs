@@ -4,13 +4,17 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{
+    MTL4AccelerationStructureGeometryDescriptor, MTL4BufferRange, MTLAttributeFormat, MTLIndexType, MTLMatrixLayout,
+};
 
 extern_class!(
     /// Describes triangle geometry suitable for ray tracing.
     ///
-    /// Use a ``MTLResidencySet`` to mark residency of all buffers this descriptor references when you build this
-    /// acceleration structure.
+    /// Use a [`MTLResidencySet`](crate::MTLResidencySet) to mark residency of all buffers this descriptor
+    /// references when you build this acceleration structure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructuretrianglegeometrydescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureGeometryDescriptor, NSObject))]
@@ -34,13 +38,14 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
     extern_methods!(
         /// Associates a vertex buffer containing triangle vertices.
         ///
-        /// You are responsible for ensuring that the format of all vertex positions match the ``vertexFormat`` property, and
-        /// that the buffer address for the buffer range is not zero.
+        /// You are responsible for ensuring that the format of all vertex positions match the
+        /// [`vertex_format`][Self::vertex_format] property, and that the buffer address for the buffer range
+        /// is not zero.
         #[unsafe(method(vertexBuffer))]
         #[unsafe(method_family = none)]
         pub fn vertex_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`vertexBuffer`][Self::vertexBuffer].
+        /// Sets [`vertex_buffer`][Self::vertex_buffer].
         #[unsafe(method(setVertexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_buffer(
@@ -50,14 +55,16 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
 
         /// Describes the format of the vertices in the vertex buffer.
         ///
-        /// This property controls the format of the position attribute of the vertices the ``vertexBuffer`` references.
+        /// This property controls the format of the position attribute of the vertices the
+        /// [`vertex_buffer`][Self::vertex_buffer] references.
         ///
-        /// The format defaults to `MTLAttributeFormatFloat3`, corresponding to three packed floating point numbers.
+        /// The format defaults to [`MTLAttributeFormat::FLOAT3`](crate::MTLAttributeFormat::FLOAT3),
+        /// corresponding to three packed floating point numbers.
         #[unsafe(method(vertexFormat))]
         #[unsafe(method_family = none)]
         pub fn vertex_format(&self) -> MTLAttributeFormat;
 
-        /// Setter for [`vertexFormat`][Self::vertexFormat].
+        /// Sets [`vertex_format`][Self::vertex_format].
         #[unsafe(method(setVertexFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_format(
@@ -67,15 +74,17 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
 
         /// Sets the stride, in bytes, between vertices in the vertex buffer.
         ///
-        /// The stride you specify needs to be a multiple of the size of the vertex format you provide in the ``vertexFormat``
-        /// property. Similarly, you are responsible for ensuring this stride matches the vertex format data type's alignment.
+        /// The stride you specify needs to be a multiple of the size of the vertex format you provide in the
+        /// [`vertex_format`][Self::vertex_format] property. Similarly, you are responsible for ensuring this
+        /// stride matches the vertex format data type's alignment.
         ///
-        /// Defaults to `0`, which signals the stride matches the size of the ``vertexFormat`` data.
+        /// Defaults to `0`, which signals the stride matches the size of the
+        /// [`vertex_format`][Self::vertex_format] data.
         #[unsafe(method(vertexStride))]
         #[unsafe(method_family = none)]
         pub fn vertex_stride(&self) -> usize;
 
-        /// Setter for [`vertexStride`][Self::vertexStride].
+        /// Sets [`vertex_stride`][Self::vertex_stride].
         #[unsafe(method(setVertexStride:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_stride(
@@ -83,14 +92,15 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
             vertex_stride: usize,
         );
 
-        /// Sets an optional index buffer containing references to vertices in the `vertexBuffer`.
+        /// Sets an optional index buffer containing references to vertices in the
+        /// [`vertex_buffer`][Self::vertex_buffer].
         ///
-        /// You can set this property to `0`, the default, to avoid specifying an index buffer.
+        /// Set a buffer range whose buffer address is zero (the default) to avoid specifying an index buffer.
         #[unsafe(method(indexBuffer))]
         #[unsafe(method_family = none)]
         pub fn index_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`indexBuffer`][Self::indexBuffer].
+        /// Sets [`index_buffer`][Self::index_buffer].
         #[unsafe(method(setIndexBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_index_buffer(
@@ -98,12 +108,13 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
             index_buffer: MTL4BufferRange,
         );
 
-        /// Configures the size of the indices the `indexBuffer` contains, which is typically either 16 or 32-bits for each index.
+        /// Configures the size of the indices the [`index_buffer`][Self::index_buffer] contains, which is
+        /// typically either 16 or 32-bits for each index.
         #[unsafe(method(indexType))]
         #[unsafe(method_family = none)]
         pub fn index_type(&self) -> MTLIndexType;
 
-        /// Setter for [`indexType`][Self::indexType].
+        /// Sets [`index_type`][Self::index_type].
         #[unsafe(method(setIndexType:))]
         #[unsafe(method_family = none)]
         pub fn set_index_type(
@@ -116,7 +127,7 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn triangle_count(&self) -> usize;
 
-        /// Setter for [`triangleCount`][Self::triangleCount].
+        /// Sets [`triangle_count`][Self::triangle_count].
         #[unsafe(method(setTriangleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_triangle_count(
@@ -126,16 +137,16 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
 
         /// Assigns an optional reference to a buffer containing a `float4x3` transformation matrix.
         ///
-        /// When the buffer address is non-zero, Metal applies this transform to the vertex data positions when building
-        /// the acceleration structure.
+        /// When the buffer address is non-zero, Metal applies this transform to the vertex data positions
+        /// when building the acceleration structure.
         ///
-        /// Building an acceleration structure with a descriptor that specifies this property doesn't modify the contents of
-        /// the input `vertexBuffer`.
+        /// Building an acceleration structure with a descriptor that specifies this property doesn't modify
+        /// the contents of the input [`vertex_buffer`][Self::vertex_buffer].
         #[unsafe(method(transformationMatrixBuffer))]
         #[unsafe(method_family = none)]
         pub fn transformation_matrix_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`transformationMatrixBuffer`][Self::transformationMatrixBuffer].
+        /// Sets [`transformation_matrix_buffer`][Self::transformation_matrix_buffer].
         #[unsafe(method(setTransformationMatrixBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_transformation_matrix_buffer(
@@ -145,15 +156,15 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
 
         /// Configures the layout for the transformation matrix in the transformation matrix buffer.
         ///
-        /// You can provide matrices in column-major or row-major form, and this property allows you to control
-        /// how Metal interprets them.
+        /// You can provide matrices in column-major or row-major form, and this property allows you to
+        /// control how Metal interprets them.
         ///
-        /// Defaults to `MTLMatrixLayoutColumnMajor`.
+        /// Defaults to [`MTLMatrixLayout::ColumnMajor`](crate::MTLMatrixLayout::ColumnMajor).
         #[unsafe(method(transformationMatrixLayout))]
         #[unsafe(method_family = none)]
         pub fn transformation_matrix_layout(&self) -> MTLMatrixLayout;
 
-        /// Setter for [`transformationMatrixLayout`][Self::transformationMatrixLayout].
+        /// Sets [`transformation_matrix_layout`][Self::transformation_matrix_layout].
         #[unsafe(method(setTransformationMatrixLayout:))]
         #[unsafe(method_family = none)]
         pub fn set_transformation_matrix_layout(
@@ -166,10 +177,12 @@ impl MTL4AccelerationStructureTriangleGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureTriangleGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

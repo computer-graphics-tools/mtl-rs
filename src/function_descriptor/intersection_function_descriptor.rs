@@ -8,7 +8,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use super::MTLFunctionDescriptor;
 
 extern_class!(
-    /// Descriptor for an intersection function (subclass of `FunctionDescriptor`).
+    /// Describes an intersection function to create from a library.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlintersectionfunctiondescriptor?language=objc)
     #[unsafe(super(MTLFunctionDescriptor, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLIntersectionFunctionDescriptor;
@@ -27,16 +31,13 @@ extern_conformance!(
 );
 
 impl MTLIntersectionFunctionDescriptor {
-    extern_methods!();
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLIntersectionFunctionDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

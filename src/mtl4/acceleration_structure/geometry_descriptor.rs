@@ -4,12 +4,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::MTL4BufferRange;
 
 extern_class!(
     /// Base class for all Metal 4 acceleration structure geometry descriptors.
     ///
     /// Don't use this class directly. Use one of the derived classes instead.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructuregeometrydescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -31,25 +33,28 @@ extern_conformance!(
 
 impl MTL4AccelerationStructureGeometryDescriptor {
     extern_methods!(
-        /// Sets the offset that this geometry contributes to determining the intersection function to invoke when a ray intersects it.
+        /// Sets the offset that this geometry contributes to determining the intersection function to invoke
+        /// when a ray intersects it.
         ///
-        /// When you perform a ray tracing operation in the Metal Shading Language, and provide the ray intersector object
-        /// with an instance of ``MTLIntersectionFunctionTable``, Metal adds this offset to the instance offset from structs such
-        /// as:
+        /// When you perform a ray tracing operation in the Metal Shading Language, and provide the ray
+        /// intersector object with an instance of
+        /// [`MTLIntersectionFunctionTable`](crate::MTLIntersectionFunctionTable), Metal adds this offset to
+        /// the instance offset from structs such as:
         ///
-        /// - ``MTLAccelerationStructureInstanceDescriptor``
-        /// - ``MTLAccelerationStructureUserIDInstanceDescriptor``
-        /// - ``MTLAccelerationStructureMotionInstanceDescriptor``
-        /// - ``MTLIndirectAccelerationStructureInstanceDescriptor``
-        /// - ``MTLIndirectAccelerationStructureMotionInstanceDescriptor``
+        /// - [`MTLAccelerationStructureInstanceDescriptor`](crate::MTLAccelerationStructureInstanceDescriptor)
+        /// - [`MTLAccelerationStructureUserIDInstanceDescriptor`](crate::MTLAccelerationStructureUserIDInstanceDescriptor)
+        /// - [`MTLAccelerationStructureMotionInstanceDescriptor`](crate::MTLAccelerationStructureMotionInstanceDescriptor)
+        /// - [`MTLIndirectAccelerationStructureInstanceDescriptor`](crate::MTLIndirectAccelerationStructureInstanceDescriptor)
+        /// - [`MTLIndirectAccelerationStructureMotionInstanceDescriptor`](crate::MTLIndirectAccelerationStructureMotionInstanceDescriptor)
         ///
-        /// The sum of these offsets provides an index into the intersection function table that the ray tracing system uses
-        /// to retrieve and invoke the function at this index, allowing you to customize the intersection evaluation process.
+        /// The sum of these offsets provides an index into the intersection function table that the ray
+        /// tracing system uses to retrieve and invoke the function at this index, allowing you to customize
+        /// the intersection evaluation process.
         #[unsafe(method(intersectionFunctionTableOffset))]
         #[unsafe(method_family = none)]
         pub fn intersection_function_table_offset(&self) -> usize;
 
-        /// Setter for [`intersectionFunctionTableOffset`][Self::intersectionFunctionTableOffset].
+        /// Sets [`intersection_function_table_offset`][Self::intersection_function_table_offset].
         #[unsafe(method(setIntersectionFunctionTableOffset:))]
         #[unsafe(method_family = none)]
         pub fn set_intersection_function_table_offset(
@@ -57,12 +62,13 @@ impl MTL4AccelerationStructureGeometryDescriptor {
             intersection_function_table_offset: usize,
         );
 
-        /// Provides a hint to Metal that this geometry is opaque, potentially accelerating the ray/primitive intersection process.
+        /// Provides a hint to Metal that this geometry is opaque, potentially accelerating the ray/primitive
+        /// intersection process.
         #[unsafe(method(opaque))]
         #[unsafe(method_family = none)]
         pub fn opaque(&self) -> bool;
 
-        /// Setter for [`opaque`][Self::opaque].
+        /// Sets [`opaque`][Self::opaque].
         #[unsafe(method(setOpaque:))]
         #[unsafe(method_family = none)]
         pub fn set_opaque(
@@ -70,17 +76,16 @@ impl MTL4AccelerationStructureGeometryDescriptor {
             opaque: bool,
         );
 
-        /// A boolean value that indicates whether the ray-tracing system in Metal allows the invocation of intersection functions
-        /// more than once per ray-primitive intersection.
+        /// A boolean value that indicates whether the ray-tracing system in Metal allows the invocation of
+        /// intersection functions more than once per ray-primitive intersection.
         ///
-        /// The property's default value is
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>.
+        /// The property's default value is `true`.
         #[unsafe(method(allowDuplicateIntersectionFunctionInvocation))]
         #[unsafe(method_family = none)]
         pub fn allow_duplicate_intersection_function_invocation(&self) -> bool;
 
-        /// Setter for [`allowDuplicateIntersectionFunctionInvocation`][Self::allowDuplicateIntersectionFunctionInvocation].
+        /// Sets
+        /// [`allow_duplicate_intersection_function_invocation`][Self::allow_duplicate_intersection_function_invocation].
         #[unsafe(method(setAllowDuplicateIntersectionFunctionInvocation:))]
         #[unsafe(method_family = none)]
         pub fn set_allow_duplicate_intersection_function_invocation(
@@ -95,7 +100,7 @@ impl MTL4AccelerationStructureGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn primitive_data_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`primitiveDataBuffer`][Self::primitiveDataBuffer].
+        /// Sets [`primitive_data_buffer`][Self::primitive_data_buffer].
         #[unsafe(method(setPrimitiveDataBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_primitive_data_buffer(
@@ -103,16 +108,20 @@ impl MTL4AccelerationStructureGeometryDescriptor {
             primitive_data_buffer: MTL4BufferRange,
         );
 
-        /// Defines the stride, in bytes, between each primitive's data in the primitive data buffer ``primitiveDataBuffer`` references.
+        /// Defines the stride, in bytes, between each primitive's data in the primitive data buffer
+        /// [`primitive_data_buffer`][Self::primitive_data_buffer] references.
         ///
-        /// You are responsible for ensuring the stride is at least ``primitiveDataElementSize`` in size and a multiple of 4 bytes.
+        /// You are responsible for ensuring the stride is at least
+        /// [`primitive_data_element_size`][Self::primitive_data_element_size] in size and a multiple of 4
+        /// bytes.
         ///
-        /// This property defaults to `0` bytes,  which indicates the stride is equal to ``primitiveDataElementSize``.
+        /// This property defaults to `0` bytes, which indicates the stride is equal to
+        /// [`primitive_data_element_size`][Self::primitive_data_element_size].
         #[unsafe(method(primitiveDataStride))]
         #[unsafe(method_family = none)]
         pub fn primitive_data_stride(&self) -> usize;
 
-        /// Setter for [`primitiveDataStride`][Self::primitiveDataStride].
+        /// Sets [`primitive_data_stride`][Self::primitive_data_stride].
         #[unsafe(method(setPrimitiveDataStride:))]
         #[unsafe(method_family = none)]
         pub fn set_primitive_data_stride(
@@ -120,16 +129,18 @@ impl MTL4AccelerationStructureGeometryDescriptor {
             primitive_data_stride: usize,
         );
 
-        /// Sets the size, in bytes, of the data for each primitive in the primitive data buffer ``primitiveDataBuffer`` references.
+        /// Sets the size, in bytes, of the data for each primitive in the primitive data buffer
+        /// [`primitive_data_buffer`][Self::primitive_data_buffer] references.
         ///
-        /// This size needs to be at most ``primitiveDataStride`` in size and a multiple of 4 bytes.
+        /// This size needs to be at most [`primitive_data_stride`][Self::primitive_data_stride] in size and a
+        /// multiple of 4 bytes.
         ///
         /// This property defaults to 0 bytes.
         #[unsafe(method(primitiveDataElementSize))]
         #[unsafe(method_family = none)]
         pub fn primitive_data_element_size(&self) -> usize;
 
-        /// Setter for [`primitiveDataElementSize`][Self::primitiveDataElementSize].
+        /// Sets [`primitive_data_element_size`][Self::primitive_data_element_size].
         #[unsafe(method(setPrimitiveDataElementSize:))]
         #[unsafe(method_family = none)]
         pub fn set_primitive_data_element_size(
@@ -142,10 +153,12 @@ impl MTL4AccelerationStructureGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -153,13 +166,13 @@ impl MTL4AccelerationStructureGeometryDescriptor {
 }
 
 impl MTL4AccelerationStructureGeometryDescriptor {
-    /// Assigns an optional label you can assign to this geometry for debugging purposes.
+    /// An optional label you can assign to this geometry for debugging purposes.
     pub fn label(&self) -> Option<String> {
         let label: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         label.map(|s| s.to_string())
     }
 
-    /// Setter for label.
+    /// Sets [`label`][Self::label].
     pub fn set_label(
         &self,
         label: Option<&str>,

@@ -8,7 +8,11 @@ use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 use crate::MTLCounterSampleBuffer;
 
 extern_class!(
-    /// Sample buffer attachment descriptor for a render pass.
+    /// A counter sample buffer and the sample indices a render pass writes to it.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrenderpasssamplebufferattachmentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRenderPassSampleBufferAttachmentDescriptor;
@@ -28,7 +32,10 @@ extern_conformance!(
 
 impl MTLRenderPassSampleBufferAttachmentDescriptor {
     extern_methods!(
-        /// The sample buffer to store samples for the render-pass defined samples.
+        /// The sample buffer that stores the samples defined by the render pass.
+        ///
+        /// When set, the sample indices store samples into the sample buffer. When `None`, no samples are taken.
+        /// No sample is taken for an index set to [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE).
         #[unsafe(method(sampleBuffer))]
         #[unsafe(method_family = none)]
         pub fn sample_buffer(&self) -> Option<Retained<ProtocolObject<dyn MTLCounterSampleBuffer>>>;
@@ -41,11 +48,16 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
             sample_buffer: Option<&ProtocolObject<dyn MTLCounterSampleBuffer>>,
         );
 
-        /// The sample index used at the start of vertex processing.
+        /// The sample index that stores the sample taken at the start of vertex processing.
+        ///
+        /// Set it to [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) to omit the sample. On devices that
+        /// do not support sampling at stage boundaries, it must be `MTL_COUNTER_DONT_SAMPLE` or render pass
+        /// creation fails.
         #[unsafe(method(startOfVertexSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn start_of_vertex_sample_index(&self) -> usize;
 
+        /// Setter for [`start_of_vertex_sample_index`][Self::start_of_vertex_sample_index].
         #[unsafe(method(setStartOfVertexSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_start_of_vertex_sample_index(
@@ -53,11 +65,16 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
             index: usize,
         );
 
-        /// The sample index used at the end of vertex processing.
+        /// The sample index that stores the sample taken at the end of vertex processing.
+        ///
+        /// Set it to [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) to omit the sample. On devices that
+        /// do not support sampling at stage boundaries, it must be `MTL_COUNTER_DONT_SAMPLE` or render pass
+        /// creation fails.
         #[unsafe(method(endOfVertexSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn end_of_vertex_sample_index(&self) -> usize;
 
+        /// Setter for [`end_of_vertex_sample_index`][Self::end_of_vertex_sample_index].
         #[unsafe(method(setEndOfVertexSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_end_of_vertex_sample_index(
@@ -65,11 +82,16 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
             index: usize,
         );
 
-        /// The sample index used at the start of fragment processing.
+        /// The sample index that stores the sample taken at the start of fragment processing.
+        ///
+        /// Set it to [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) to omit the sample. On devices that
+        /// do not support sampling at stage boundaries, it must be `MTL_COUNTER_DONT_SAMPLE` or render pass
+        /// creation fails.
         #[unsafe(method(startOfFragmentSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn start_of_fragment_sample_index(&self) -> usize;
 
+        /// Setter for [`start_of_fragment_sample_index`][Self::start_of_fragment_sample_index].
         #[unsafe(method(setStartOfFragmentSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_start_of_fragment_sample_index(
@@ -77,11 +99,16 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
             index: usize,
         );
 
-        /// The sample index used at the end of fragment processing.
+        /// The sample index that stores the sample taken at the end of fragment processing.
+        ///
+        /// Set it to [`MTL_COUNTER_DONT_SAMPLE`](crate::MTL_COUNTER_DONT_SAMPLE) to omit the sample. On devices that
+        /// do not support sampling at stage boundaries, it must be `MTL_COUNTER_DONT_SAMPLE` or render pass
+        /// creation fails.
         #[unsafe(method(endOfFragmentSampleIndex))]
         #[unsafe(method_family = none)]
         pub fn end_of_fragment_sample_index(&self) -> usize;
 
+        /// Setter for [`end_of_fragment_sample_index`][Self::end_of_fragment_sample_index].
         #[unsafe(method(setEndOfFragmentSampleIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_end_of_fragment_sample_index(
@@ -94,10 +121,12 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLRenderPassSampleBufferAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated sample buffer attachment descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a sample buffer attachment descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

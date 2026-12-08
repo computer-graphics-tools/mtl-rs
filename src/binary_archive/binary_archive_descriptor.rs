@@ -7,10 +7,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol, NSURL};
 
+use crate::{MetalError, util::file_url};
+
 extern_class!(
-    /// A class used to indicate how an archive should be created.
+    /// Describes how to create a binary archive.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbinaryarchivedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLBinaryArchiveDescriptor;
@@ -29,38 +33,37 @@ extern_conformance!(
 );
 
 impl MTLBinaryArchiveDescriptor {
-    extern_methods!();
+    extern_methods!(
+        /// Initializes an allocated descriptor with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
-    /// The file path from which to open a `MTLBinaryArchive`, or `None` to create an empty archive.
-    ///
-    /// Availability: macOS 11.0+, iOS 14.0+
+        /// Creates a descriptor with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
+    );
+
+    /// The file from which to open a binary archive, or `None` to create an empty archive.
     pub fn path(&self) -> Option<PathBuf> {
         let url: Option<Retained<NSURL>> = unsafe { msg_send![self, url] };
         url.and_then(|url| url.to_file_path())
     }
 
-    /// Setter for `path`.
+    /// Sets [`path`][Self::path].
     ///
-    /// Availability: macOS 11.0+, iOS 14.0+
+    /// # Errors
+    ///
+    /// Returns an error if `path` cannot be represented as a file URL.
     pub fn set_path(
         &self,
         path: Option<&Path>,
-    ) {
-        let url = path.and_then(NSURL::from_file_path);
+    ) -> Result<(), MetalError> {
+        let url = path.map(|path| file_url(path, "MTLBinaryArchiveDescriptor::set_path")).transpose()?;
         unsafe {
             let _: () = msg_send![self, setUrl: url.as_deref()];
         }
+        Ok(())
     }
-}
-
-impl MTLBinaryArchiveDescriptor {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

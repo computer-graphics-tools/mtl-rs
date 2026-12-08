@@ -1,14 +1,15 @@
 use objc2::{
-    extern_class, extern_conformance, extern_methods, extern_protocol,
-    rc::{Allocated, Retained},
+    AnyThread, extern_class, extern_conformance, extern_methods, extern_protocol, msg_send, rc::Retained,
     runtime::NSObject,
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
 extern_protocol!(
-    /// Node used in a graph for stitching.
+    /// A node used in a graph for stitching.
     ///
     /// Availability: macOS 12.0+, iOS 15.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctionstitchingnode?language=objc)
     ///
     /// # Safety
     ///
@@ -23,9 +24,11 @@ extern_protocol!(
 );
 
 extern_class!(
-    /// Indexed input node of the produced stitched function.
+    /// An indexed input node of the produced stitched function.
     ///
     /// Availability: macOS 12.0+, iOS 15.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctionstitchinginputnode?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLFunctionStitchingInputNode;
@@ -49,23 +52,22 @@ extern_conformance!(
 
 impl MTLFunctionStitchingInputNode {
     extern_methods!(
+        /// The index of the stitched function's argument this node reads.
         #[unsafe(method(argumentIndex))]
         #[unsafe(method_family = none)]
         pub fn argument_index(&self) -> usize;
 
-        /// Setter for [`argument_index`][Self::argument_index].
+        /// Sets [`argument_index`][Self::argument_index].
         #[unsafe(method(setArgumentIndex:))]
         #[unsafe(method_family = none)]
         pub fn set_argument_index(
             &self,
             argument_index: usize,
         );
-
-        #[unsafe(method(initWithArgumentIndex:))]
-        #[unsafe(method_family = init)]
-        pub fn init_with_argument_index(
-            this: Allocated<Self>,
-            argument: usize,
-        ) -> Retained<Self>;
     );
+
+    /// Creates an input node for the stitched function's argument at `argument_index`.
+    pub fn new(argument_index: usize) -> Retained<Self> {
+        unsafe { msg_send![Self::alloc(), initWithArgumentIndex: argument_index] }
+    }
 }

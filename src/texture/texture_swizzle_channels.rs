@@ -2,13 +2,19 @@ use objc2::{Encode, Encoding, RefEncode};
 
 use crate::texture::MTLTextureSwizzle;
 
-/// Channel swizzle to use when reading or sampling from the texture (from `MTLTextureSwizzleChannels`).
+/// Channel swizzle to use when reading or sampling from a texture (from `MTLTextureSwizzleChannels`).
+///
+/// Availability: macOS 10.15+, iOS 13.0+
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MTLTextureSwizzleChannels {
+    /// The source of the red channel.
     pub red: MTLTextureSwizzle,
+    /// The source of the green channel.
     pub green: MTLTextureSwizzle,
+    /// The source of the blue channel.
     pub blue: MTLTextureSwizzle,
+    /// The source of the alpha channel.
     pub alpha: MTLTextureSwizzle,
 }
 
@@ -47,9 +53,9 @@ impl MTLTextureSwizzleChannels {
         }
     }
 
-    /// Metal's default red, green, blue, alpha channel mapping.
+    /// Metal's default red, green, blue, alpha channel mapping (`MTLTextureSwizzleChannelsDefault`).
     pub const DEFAULT: Self =
-        Self::new(MTLTextureSwizzle::Red, MTLTextureSwizzle::Green, MTLTextureSwizzle::Blue, MTLTextureSwizzle::Alpha);
+        Self::new(MTLTextureSwizzle::RED, MTLTextureSwizzle::GREEN, MTLTextureSwizzle::BLUE, MTLTextureSwizzle::ALPHA);
 }
 
 impl Default for MTLTextureSwizzleChannels {

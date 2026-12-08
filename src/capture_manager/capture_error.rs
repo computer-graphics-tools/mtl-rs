@@ -1,7 +1,9 @@
 use objc2::{Encode, Encoding, RefEncode};
 use objc2_foundation::NSErrorDomain;
 
-/// Errors that capture APIs can return.
+use crate::util::weak_symbol;
+
+/// Error codes returned when a capture cannot be started.
 ///
 /// Availability: macOS 10.15+, iOS 13.0+
 #[repr(i64)]
@@ -11,7 +13,7 @@ pub enum MTLCaptureError {
     NotSupported = 1,
     /// A capture is already in progress.
     AlreadyCapturing = 2,
-    /// The MTLCaptureDescriptor contains invalid parameters.
+    /// The [`MTLCaptureDescriptor`](crate::MTLCaptureDescriptor) contains invalid parameters.
     InvalidDescriptor = 3,
 }
 
@@ -22,12 +24,9 @@ unsafe impl RefEncode for MTLCaptureError {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-unsafe extern "C" {
-    /// NSError domain for capture-related errors.
-    static MTLCaptureErrorDomain: &'static NSErrorDomain;
-}
-
-#[inline]
-pub fn capture_error_domain() -> String {
-    unsafe { MTLCaptureErrorDomain }.to_string()
+/// Returns the error domain for [`MTLCaptureError`] codes, or `None` when the running OS predates it.
+///
+/// Availability: macOS 10.15+, iOS 13.0+
+pub fn capture_error_domain() -> Option<String> {
+    unsafe { weak_symbol::<&&NSErrorDomain>(c"MTLCaptureErrorDomain") }.map(|domain| domain.to_string())
 }

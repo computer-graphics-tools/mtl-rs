@@ -1,6 +1,7 @@
-/// Port of Apple's "Drawing a triangle with Metal 4" sample.
-///
-/// Apple sample: https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4
+//! Port of Apple's "Drawing a triangle with Metal 4" sample.
+//!
+//! Apple sample: <https://developer.apple.com/documentation/metal/drawing-a-triangle-with-metal-4>
+
 mod renderer;
 mod vertex_data;
 

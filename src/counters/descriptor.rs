@@ -9,7 +9,9 @@ use super::MTLCounterSet;
 use crate::resource::MTLStorageMode;
 
 extern_class!(
-    /// Object to represent the counter state.
+    /// The counter state used to create an [`MTLCounterSampleBuffer`](crate::MTLCounterSampleBuffer).
+    ///
+    /// Availability: macOS 10.15+, iOS 14.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLCounterSampleBufferDescriptor;
@@ -29,10 +31,12 @@ extern_conformance!(
 
 impl MTLCounterSampleBufferDescriptor {
     extern_methods!(
+        /// The counter set to be sampled for this counter sample buffer.
         #[unsafe(method(counterSet))]
         #[unsafe(method_family = none)]
         pub fn counter_set(&self) -> Option<Retained<ProtocolObject<dyn MTLCounterSet>>>;
 
+        /// Sets the counter set to be sampled for this counter sample buffer.
         #[unsafe(method(setCounterSet:))]
         #[unsafe(method_family = none)]
         pub fn set_counter_set(
@@ -40,11 +44,16 @@ impl MTLCounterSampleBufferDescriptor {
             counter_set: Option<&ProtocolObject<dyn MTLCounterSet>>,
         );
 
-        /// The storage mode for the sample buffer. Only `Shared` and `Private` may be used.
+        /// The storage mode for the sample buffer.
+        ///
+        /// Only [`MTLStorageMode::SHARED`] and [`MTLStorageMode::PRIVATE`] may be used.
         #[unsafe(method(storageMode))]
         #[unsafe(method_family = none)]
         pub fn storage_mode(&self) -> MTLStorageMode;
 
+        /// Sets the storage mode for the sample buffer.
+        ///
+        /// Only [`MTLStorageMode::SHARED`] and [`MTLStorageMode::PRIVATE`] may be used.
         #[unsafe(method(setStorageMode:))]
         #[unsafe(method_family = none)]
         pub fn set_storage_mode(
@@ -52,10 +61,12 @@ impl MTLCounterSampleBufferDescriptor {
             mode: MTLStorageMode,
         );
 
+        /// The number of samples that may be stored in the counter sample buffer.
         #[unsafe(method(sampleCount))]
         #[unsafe(method_family = none)]
         pub fn sample_count(&self) -> usize;
 
+        /// Sets the number of samples that may be stored in the counter sample buffer.
         #[unsafe(method(setSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_sample_count(
@@ -64,11 +75,13 @@ impl MTLCounterSampleBufferDescriptor {
         );
     );
 
+    /// A label to identify the sample buffer in debugging tools.
     pub fn label(&self) -> String {
         let label: Retained<NSString> = unsafe { msg_send![self, label] };
         label.to_string()
     }
 
+    /// Sets the label that identifies the sample buffer in debugging tools.
     pub fn set_label(
         &self,
         label: &str,
@@ -81,10 +94,12 @@ impl MTLCounterSampleBufferDescriptor {
 
 impl MTLCounterSampleBufferDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

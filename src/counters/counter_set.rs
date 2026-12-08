@@ -6,6 +6,8 @@ use super::MTLCounter;
 extern_protocol!(
     /// A collection of counters that the device can capture in a single pass.
     ///
+    /// Availability: macOS 10.15+, iOS 14.0+
+    ///
     /// # Thread safety
     ///
     /// [Apple's declaration](https://developer.apple.com/documentation/metal/mtlcounterset):
@@ -16,12 +18,17 @@ extern_protocol!(
     pub unsafe trait MTLCounterSet: NSObjectProtocol + Send + Sync {}
 );
 
-#[allow(unused)]
+/// Rust-native string and array access for [`MTLCounterSet`].
 pub trait MTLCounterSetExt: MTLCounterSet + Message {
+    /// The name of the counter set.
     fn name(&self) -> String;
-    /// The counters array contains all the counters that will be written
-    /// when a counter sample is collected. Counters that do not appear in this array
-    /// will not be written to the resolved buffer when the samples are resolved.
+
+    /// The counters captured by the counter set.
+    ///
+    /// These are all the counters written when a counter sample is collected. Counters that do not
+    /// appear here are not written to the resolved buffer when the samples are resolved, even if they
+    /// appear in the corresponding result structure; [`MTL_COUNTER_ERROR_VALUE`](crate::MTL_COUNTER_ERROR_VALUE)
+    /// is written instead.
     fn counters(&self) -> Box<[Retained<ProtocolObject<dyn MTLCounter>>]>;
 }
 

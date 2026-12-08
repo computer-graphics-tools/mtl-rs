@@ -9,7 +9,7 @@ mod texture_usage;
 mod texture_view_descriptor;
 
 pub use shared_texture_handle::MTLSharedTextureHandle;
-pub use texture::{MTLTexture, TextureExt};
+pub use texture::{MTLTexture, MTLTextureExt};
 pub use texture_compression_type::MTLTextureCompressionType;
 pub use texture_descriptor::MTLTextureDescriptor;
 pub use texture_swizzle::MTLTextureSwizzle;
@@ -27,15 +27,15 @@ mod tests {
     #[test]
     fn swizzle_channels_match_the_metal_abi_and_helpers() {
         const SWIZZLE: MTLTextureSwizzleChannels = MTLTextureSwizzleChannels::new(
-            MTLTextureSwizzle::Blue,
-            MTLTextureSwizzle::Green,
-            MTLTextureSwizzle::Red,
-            MTLTextureSwizzle::One,
+            MTLTextureSwizzle::BLUE,
+            MTLTextureSwizzle::GREEN,
+            MTLTextureSwizzle::RED,
+            MTLTextureSwizzle::ONE,
         );
 
         assert_eq!(size_of::<MTLTextureSwizzleChannels>(), 4);
         assert_eq!(align_of::<MTLTextureSwizzleChannels>(), 1);
-        assert_eq!(SWIZZLE.blue, MTLTextureSwizzle::Red);
+        assert_eq!(SWIZZLE.blue, MTLTextureSwizzle::RED);
         assert_eq!(MTLTextureSwizzleChannels::default(), MTLTextureSwizzleChannels::DEFAULT);
     }
 }

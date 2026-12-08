@@ -4,8 +4,8 @@ mod log_state;
 mod log_state_descriptor;
 mod log_state_error;
 
-pub use log_handler::{LogMessage, MTLLogHandler};
+pub use log_handler::{MTLLogHandler, MTLLogMessage};
 pub use log_level::MTLLogLevel;
-pub use log_state::MTLLogState;
+pub use log_state::{MTLLogState, MTLLogStateExt};
 pub use log_state_descriptor::MTLLogStateDescriptor;
 pub use log_state_error::{MTLLogStateError, log_state_error_domain};

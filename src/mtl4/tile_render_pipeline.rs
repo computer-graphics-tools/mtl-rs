@@ -9,6 +9,8 @@ use crate::*;
 extern_class!(
     /// Groups together properties you use to create a tile render pipeline state object.
     ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4tilerenderpipelinedescriptor?language=objc)
     #[unsafe(super(MTL4PipelineDescriptor, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
@@ -34,7 +36,7 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn tile_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`tileFunctionDescriptor`][Self::tileFunctionDescriptor].
+        /// Setter for [`tile_function_descriptor`][Self::tile_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setTileFunctionDescriptor:))]
@@ -49,7 +51,7 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn raster_sample_count(&self) -> usize;
 
-        /// Setter for [`rasterSampleCount`][Self::rasterSampleCount].
+        /// Setter for [`raster_sample_count`][Self::raster_sample_count].
         #[unsafe(method(setRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_raster_sample_count(
@@ -68,7 +70,7 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn threadgroup_size_matches_tile_size(&self) -> bool;
 
-        /// Setter for [`threadgroupSizeMatchesTileSize`][Self::threadgroupSizeMatchesTileSize].
+        /// Setter for [`threadgroup_size_matches_tile_size`][Self::threadgroup_size_matches_tile_size].
         #[unsafe(method(setThreadgroupSizeMatchesTileSize:))]
         #[unsafe(method_family = none)]
         pub fn set_threadgroup_size_matches_tile_size(
@@ -82,7 +84,7 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_threadgroup(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadsPerThreadgroup`][Self::maxTotalThreadsPerThreadgroup].
+        /// Setter for [`max_total_threads_per_threadgroup`][Self::max_total_threads_per_threadgroup].
         #[unsafe(method(setMaxTotalThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_threadgroup(
@@ -92,17 +94,17 @@ impl MTL4TileRenderPipelineDescriptor {
 
         /// Sets the required number of threads per threadgroup for tile dispatches.
         ///
-        /// This value is typically optional, except in the cases where the tile function that ``tileFunctionDescriptor``
+        /// This value is typically optional, except in the cases where the tile function that [`tile_function_descriptor`][Self::tile_function_descriptor]
         /// references uses `CooperativeTensors`. In this case, you need to provide a non-zero value to this property.
         ///
-        /// Additionally, when you set this value, the `threadsPerTile` argument of any tile dispatch needs to match it.
+        /// Additionally, when you set this value, the `threads_per_tile` argument of any tile dispatch needs to match it.
         ///
         /// Setting this value to a size of 0 in every dimension disables this property.
         #[unsafe(method(requiredThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn required_threads_per_threadgroup(&self) -> MTLSize;
 
-        /// Setter for [`requiredThreadsPerThreadgroup`][Self::requiredThreadsPerThreadgroup].
+        /// Setter for [`required_threads_per_threadgroup`][Self::required_threads_per_threadgroup].
         #[unsafe(method(setRequiredThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_threadgroup(
@@ -116,9 +118,10 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`staticLinkingDescriptor`][Self::staticLinkingDescriptor].
+        /// Setter for [`static_linking_descriptor`][Self::static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_static_linking_descriptor(
@@ -131,7 +134,7 @@ impl MTL4TileRenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportBinaryLinking`][Self::supportBinaryLinking].
+        /// Setter for [`support_binary_linking`][Self::support_binary_linking].
         #[unsafe(method(setSupportBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_binary_linking(
@@ -149,10 +152,12 @@ impl MTL4TileRenderPipelineDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4TileRenderPipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -1,10 +1,16 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Identify a sample within a pixel. Origin is top-left with a range [0,1) for both x and y.
+/// Identifies a sample within a pixel.
+///
+/// The origin is the top-left corner, and both `x` and `y` range over `0.0..1.0`.
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlsampleposition?language=objc)
 #[repr(C)]
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLSamplePosition {
+    /// The horizontal position.
     pub x: f32,
+    /// The vertical position.
     pub y: f32,
 }
 
@@ -13,6 +19,8 @@ impl MTLSamplePosition {
     ///
     /// This is the Rust equivalent of Metal's `MTLSamplePositionMake` and
     /// `MTLCoordinate2DMake` inline helpers.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
     pub const fn new(
         x: f32,
         y: f32,

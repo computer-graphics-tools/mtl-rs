@@ -5,10 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::{MTLClearColor, MTLRenderPassAttachmentDescriptor};
+use crate::{MTLClearColor, MTLRenderPassAttachmentDescriptor};
 
 extern_class!(
-    /// Color attachment descriptor for a render pass.
+    /// A color attachment of a render pass.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlrenderpasscolorattachmentdescriptor?language=objc)
     #[unsafe(super(MTLRenderPassAttachmentDescriptor, NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLRenderPassColorAttachmentDescriptor;
@@ -28,7 +32,7 @@ extern_conformance!(
 
 impl MTLRenderPassColorAttachmentDescriptor {
     extern_methods!(
-        /// The clear color to be used if the load action is Clear.
+        /// The clear color used if the load action is [`MTLLoadAction::CLEAR`](crate::MTLLoadAction::CLEAR).
         #[unsafe(method(clearColor))]
         #[unsafe(method_family = none)]
         pub fn clear_color(&self) -> MTLClearColor;
@@ -46,10 +50,12 @@ impl MTLRenderPassColorAttachmentDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLRenderPassColorAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated color attachment descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a color attachment descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -3,23 +3,32 @@ use core::ops::Range;
 use objc2::{Message, extern_protocol, msg_send, runtime::ProtocolObject};
 use objc2_foundation::NSRange;
 
-use super::MTLBlitOption;
 #[cfg(any(target_os = "macos", target_abi = "macabi"))]
 use crate::MTLResource;
 use crate::{
-    MTLBuffer, MTLCommandEncoder, MTLCounterSampleBuffer, MTLFence, MTLIndirectCommandBuffer, MTLTensor,
-    MTLTensorPlaneType, MTLTexture,
+    MTLBlitOption, MTLBuffer, MTLCommandEncoder, MTLCounterSampleBuffer, MTLFence, MTLIndirectCommandBuffer, MTLTensor,
+    MTLTensorExtents, MTLTensorPlaneType, MTLTexture,
     types::{MTLOrigin, MTLRegion, MTLSize},
 };
 
 extern_protocol!(
     /// A command encoder that performs basic copies and blits between buffers and textures.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlblitcommandencoder?language=objc)
     pub unsafe trait MTLBlitCommandEncoder: MTLCommandEncoder {
-        /// Flush any copy of this resource from the device's caches, and invalidate any CPU caches if needed.
+        /// Flushes any copy of `resource` from the device's caches, and invalidates any CPU caches if needed.
         ///
-        /// When the device writes to a resource with a storage mode of MTLResourceStorageModeManaged, those writes may be cached (for example, in VRAM or on chip renderer cache),
-        /// making any CPU access (either MTLBuffer.contents or -[MTLTexture getBytes:...] and -[MTLTexture replaceRegion:]) produce undefined results.  To allow the CPU to see what the device
-        /// has written, a CommandBuffer containing this synchronization must be executed.  After completion of the CommandBuffer, the CPU can access the contents of the resource safely.
+        /// When the device writes to a resource with
+        /// [`MTLStorageMode::MANAGED`](crate::MTLStorageMode::MANAGED) storage, those writes may be
+        /// cached (for example, in VRAM or on-chip renderer cache), making any CPU access (through
+        /// [`MTLBuffer::contents`] or reading and replacing [`MTLTexture`] regions) produce undefined
+        /// results. To let the CPU see what the device has written, a command buffer containing this
+        /// synchronization must run. After that command buffer completes, the CPU can access the
+        /// resource's contents safely.
+        ///
+        /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
         #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "managed storage has no effect on Apple Silicon; use shared storage instead")]
         #[unsafe(method(synchronizeResource:))]
@@ -29,21 +38,24 @@ extern_protocol!(
             resource: &ProtocolObject<dyn MTLResource>,
         );
 
-        /// Flush any copy of this image from the device's caches, and invalidate CPU caches if needed.
+        /// Flushes any copy of one texture image from the device's caches, and invalidates CPU caches if needed.
         ///
-        /// See the discussion of -synchronizeResource.   -synchronizeTexture:slice:mipmapLevel performs the same role, except it may flush only a subset of the texture storage, rather than the entire texture.
+        /// Performs the same role as [`synchronize_resource`](Self::synchronize_resource), except
+        /// that it may flush only `slice` at mipmap `level` rather than the entire texture.
+        ///
+        /// Availability: macOS 10.11+, Mac Catalyst 13.0+; deprecated in macOS 27.0, Mac Catalyst 27.0; unavailable on iOS
         #[cfg(any(target_os = "macos", target_abi = "macabi"))]
         #[deprecated(note = "managed storage has no effect on Apple Silicon; use shared storage instead")]
         #[unsafe(method(synchronizeTexture:slice:level:))]
         #[unsafe(method_family = none)]
-        fn synchronize_texture_slice_level(
+        fn synchronize_texture(
             &self,
             texture: &ProtocolObject<dyn MTLTexture>,
             slice: usize,
             level: usize,
         );
 
-        /// Copy a rectangle of pixels between textures.
+        /// Copies a rectangle of pixels between textures.
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:))]
         #[unsafe(method_family = none)]
         fn copy_from_texture_to_texture(
@@ -59,7 +71,7 @@ extern_protocol!(
             destination_origin: MTLOrigin,
         );
 
-        /// Copy an image from a buffer into a texture.
+        /// Copies an image from a buffer into a texture.
         #[unsafe(method(copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:))]
         #[unsafe(method_family = none)]
         fn copy_from_buffer_to_texture(
@@ -75,7 +87,9 @@ extern_protocol!(
             destination_origin: MTLOrigin,
         );
 
-        /// Copy an image from a buffer into a texture.
+        /// Copies an image from a buffer into a texture, with blit `options`.
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
         #[unsafe(method(copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:options:))]
         #[unsafe(method_family = none)]
         fn copy_from_buffer_to_texture_with_options(
@@ -92,7 +106,7 @@ extern_protocol!(
             options: MTLBlitOption,
         );
 
-        /// Copy an image from a texture into a buffer.
+        /// Copies an image from a texture into a buffer.
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:))]
         #[unsafe(method_family = none)]
         fn copy_from_texture_to_buffer(
@@ -108,7 +122,9 @@ extern_protocol!(
             destination_bytes_per_image: usize,
         );
 
-        /// Copy an image from a texture into a buffer.
+        /// Copies an image from a texture into a buffer, with blit `options`.
+        ///
+        /// Availability: macOS 10.11+, iOS 9.0+
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:options:))]
         #[unsafe(method_family = none)]
         fn copy_from_texture_to_buffer_with_options(
@@ -125,7 +141,7 @@ extern_protocol!(
             options: MTLBlitOption,
         );
 
-        /// Generate mipmaps for a texture from the base level up to the max level.
+        /// Generates mipmaps for a texture from the base level up to the max level.
         #[unsafe(method(generateMipmapsForTexture:))]
         #[unsafe(method_family = none)]
         fn generate_mipmaps_for_texture(
@@ -133,15 +149,20 @@ extern_protocol!(
             texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Copy whole surfaces between textures.
-        /// Convenience function to copy sliceCount * levelCount whole surfaces between textures
-        /// The source and destination pixel format must be identical.
-        /// The source and destination sample count must be identical.
-        /// The sourceLevel mip in sourceTexture must have the same dimension as the destinationLevel mip in destinationTexture.
-        /// The sourceTexture must have at least sourceLevel + levelCount mips
-        /// The destinationTexture must have at least destinationLevel + levelCount mips
-        /// The sourceTexture must have at least sourceSlice + sliceCount array slices
-        /// The destinationTexture must have at least destinationSlice + sliceCount array slices
+        /// Copies whole surfaces between textures.
+        ///
+        /// Copies `slice_count * level_count` whole surfaces. Requirements:
+        ///
+        /// - the source and destination pixel formats must be identical;
+        /// - the source and destination sample counts must be identical;
+        /// - mip `source_level` of `source_texture` must have the same dimensions as mip
+        ///   `destination_level` of `destination_texture`;
+        /// - `source_texture` must have at least `source_level + level_count` mips, and
+        ///   `destination_texture` at least `destination_level + level_count` mips;
+        /// - `source_texture` must have at least `source_slice + slice_count` array slices, and
+        ///   `destination_texture` at least `destination_slice + slice_count` array slices.
+        ///
+        /// Availability: macOS 10.15+, iOS 13.0+
         #[unsafe(method(copyFromTexture:sourceSlice:sourceLevel:toTexture:destinationSlice:destinationLevel:sliceCount:levelCount:))]
         #[unsafe(method_family = none)]
         fn copy_surfaces_between_textures(
@@ -156,28 +177,31 @@ extern_protocol!(
             level_count: usize,
         );
 
-        /// Copy as many whole surfaces as possible between textures.
-        /// Convenience function that calls copyFromTexture:sourceSlice:sourceLevel:toTexture:destinationSlice:destinationLevel:sliceCount:levelCount:
-        /// The source and destination pixel format must be identical.
-        /// The source and destination sample count must be identical.
-        /// Either:
-        /// - sourceTexture must have a mip M with identical dimensions as the first mip of destinationTexture: sourceLevel = M, destinationLevel = 0
-        /// - destinationTexture must have a mip M with identical dimensions as the first mip of sourceTexture: sourceLevel = 0, destinationLevel = M
-        /// Computes: levelCount = min(sourceTexture.mipmapLevelCount - sourceLevel, destinationTexture.mipmapLevelCount - destinationLevel)
-        ///           sliceCount = min(sourceTexture.arrayLength, destinationTexture.arrayLength)
-        /// Then invokes the method above using the computed parameters.
+        /// Copies as many whole surfaces as possible between textures.
+        ///
+        /// Calls [`copy_surfaces_between_textures`](Self::copy_surfaces_between_textures) with
+        /// computed parameters. The source and destination pixel formats and sample counts must be
+        /// identical. Either `source_texture` must have a mip `M` with the same dimensions as the
+        /// first mip of `destination_texture` (source level `M`, destination level 0), or
+        /// `destination_texture` must have a mip `M` with the same dimensions as the first mip of
+        /// `source_texture` (source level 0, destination level `M`).
+        ///
+        /// The level count is the smaller of the remaining mip counts of both textures from those
+        /// levels, and the slice count is the smaller of both textures' array lengths.
+        ///
+        /// Availability: macOS 10.15+, iOS 13.0+
         #[unsafe(method(copyFromTexture:toTexture:))]
         #[unsafe(method_family = none)]
-        fn copy_from_texture_to_texture_simple(
+        fn copy_all_surfaces_between_textures(
             &self,
             source_texture: &ProtocolObject<dyn MTLTexture>,
             destination_texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Basic memory copy between buffers.
+        /// Copies `size` bytes between buffers.
         #[unsafe(method(copyFromBuffer:sourceOffset:toBuffer:destinationOffset:size:))]
         #[unsafe(method_family = none)]
-        fn copy_buffer_to_buffer(
+        fn copy_from_buffer_to_buffer(
             &self,
             source_buffer: &ProtocolObject<dyn MTLBuffer>,
             source_offset: usize,
@@ -186,9 +210,14 @@ extern_protocol!(
             size: usize,
         );
 
-        /// Update the fence to capture all GPU work so far enqueued by this encoder.
-        /// The fence is updated at kernel submission to maintain global order and prevent deadlock.
-        /// Drivers may delay fence updates until the end of the encoder. Drivers may also wait on fences at the beginning of an encoder. It is therefore illegal to wait on a fence after it has been updated in the same encoder.
+        /// Updates `fence` to capture all GPU work so far enqueued by this encoder.
+        ///
+        /// The fence is updated at kernel submission to maintain global order and prevent
+        /// deadlock. Drivers may delay fence updates until the end of the encoder, and may wait on
+        /// fences at the beginning of an encoder, so waiting on a fence after updating it in the
+        /// same encoder is illegal.
+        ///
+        /// Availability: macOS 10.13+, iOS 10.0+
         #[unsafe(method(updateFence:))]
         #[unsafe(method_family = none)]
         fn update_fence(
@@ -196,9 +225,14 @@ extern_protocol!(
             fence: &ProtocolObject<dyn MTLFence>,
         );
 
-        /// Prevent further GPU work until the fence is reached.
-        /// The fence is evaluated at kernel submission to maintain global order and prevent deadlock.
-        /// Drivers may delay fence updates until the end of the encoder. Drivers may also wait on fences at the beginning of an encoder. It is therefore illegal to wait on a fence after it has been updated in the same encoder.
+        /// Prevents further GPU work until `fence` is reached.
+        ///
+        /// The fence is evaluated at kernel submission to maintain global order and prevent
+        /// deadlock. Drivers may delay fence updates until the end of the encoder, and may wait on
+        /// fences at the beginning of an encoder, so waiting on a fence after updating it in the
+        /// same encoder is illegal.
+        ///
+        /// Availability: macOS 10.13+, iOS 10.0+
         #[unsafe(method(waitForFence:))]
         #[unsafe(method_family = none)]
         fn wait_for_fence(
@@ -206,8 +240,9 @@ extern_protocol!(
             fence: &ProtocolObject<dyn MTLFence>,
         );
 
-        /// Copies tile access counters within specified region into provided buffer.
-        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
+        /// Copies the tile access counters within `region` into `counters_buffer`.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+; deprecated in macOS 26.4, Mac Catalyst 26.4, iOS 26.4, tvOS 26.4
         #[optional]
         #[deprecated(note = "access counters are no longer supported in Metal")]
         #[unsafe(method(getTextureAccessCounters:region:mipLevel:slice:resetCounters:countersBuffer:countersBufferOffset:))]
@@ -223,23 +258,9 @@ extern_protocol!(
             counters_buffer_offset: usize,
         );
 
-        #[cfg(not(any(target_os = "macos", target_abi = "macabi")))]
-        #[deprecated(note = "access counters are no longer supported in Metal")]
-        #[unsafe(method(getTextureAccessCounters:region:mipLevel:slice:resetCounters:countersBuffer:countersBufferOffset:))]
-        #[unsafe(method_family = none)]
-        fn get_texture_access_counters(
-            &self,
-            texture: &ProtocolObject<dyn MTLTexture>,
-            region: MTLRegion,
-            mip_level: usize,
-            slice: usize,
-            reset_counters: bool,
-            counters_buffer: &ProtocolObject<dyn MTLBuffer>,
-            counters_buffer_offset: usize,
-        );
-
-        /// Resets tile access counters within specified region.
-        #[cfg(any(target_os = "macos", target_abi = "macabi"))]
+        /// Resets the tile access counters within `region`.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+; deprecated in macOS 26.4, Mac Catalyst 26.4, iOS 26.4, tvOS 26.4
         #[optional]
         #[deprecated(note = "access counters are no longer supported in Metal")]
         #[unsafe(method(resetTextureAccessCounters:region:mipLevel:slice:))]
@@ -252,19 +273,9 @@ extern_protocol!(
             slice: usize,
         );
 
-        #[cfg(not(any(target_os = "macos", target_abi = "macabi")))]
-        #[deprecated(note = "access counters are no longer supported in Metal")]
-        #[unsafe(method(resetTextureAccessCounters:region:mipLevel:slice:))]
-        #[unsafe(method_family = none)]
-        fn reset_texture_access_counters(
-            &self,
-            texture: &ProtocolObject<dyn MTLTexture>,
-            region: MTLRegion,
-            mip_level: usize,
-            slice: usize,
-        );
-
-        /// Optimizes the texture data to ensure the best possible performance when accessing content on the GPU at the expense of CPU-access performance.
+        /// Optimizes the texture data for GPU access, at the expense of CPU-access performance.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(optimizeContentsForGPUAccess:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_gpu_access(
@@ -272,7 +283,9 @@ extern_protocol!(
             texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Optimizes a subset of the texture data to ensure the best possible performance when accessing content on the GPU at the expense of CPU-access performance.
+        /// Optimizes one slice and mipmap level of the texture data for GPU access, at the expense of CPU-access performance.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(optimizeContentsForGPUAccess:slice:level:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_gpu_access_slice_level(
@@ -282,7 +295,9 @@ extern_protocol!(
             level: usize,
         );
 
-        /// Optimizes the texture data to ensure the best possible performance when accessing content on the CPU at the expense of GPU-access performance.
+        /// Optimizes the texture data for CPU access, at the expense of GPU-access performance.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(optimizeContentsForCPUAccess:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_cpu_access(
@@ -290,7 +305,9 @@ extern_protocol!(
             texture: &ProtocolObject<dyn MTLTexture>,
         );
 
-        /// Optimizes a subset of the texture data to ensure the best possible performance when accessing content on the CPU at the expense of GPU-access performance.
+        /// Optimizes one slice and mipmap level of the texture data for CPU access, at the expense of GPU-access performance.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+
         #[unsafe(method(optimizeContentsForCPUAccess:slice:level:))]
         #[unsafe(method_family = none)]
         fn optimize_contents_for_cpu_access_slice_level(
@@ -300,20 +317,20 @@ extern_protocol!(
             level: usize,
         );
 
-        /// Sample hardware counters at this point in the blit encoder and
-        /// store the counter sample into the sample buffer at the specified index.
-        /// @param sampleBuffer The sample buffer to sample into
-        /// @param sampleIndex The index into the counter buffer to write the sample.
-        /// @param barrier Insert a barrier before taking the sample.  Passing
-        /// YES will ensure that all work encoded before this operation in the encoder is
-        /// complete but does not isolate the work with respect to other encoders.  Passing
-        /// NO will allow the sample to be taken concurrently with other operations in this
-        /// encoder.
-        /// In general, passing YES will lead to more repeatable counter results but
-        /// may negatively impact performance.  Passing NO will generally be higher performance
-        /// but counter results may not be repeatable.
-        /// On devices where MTLCounterSamplingPointAtBlitBoundary is unsupported,
-        /// this method is not available and will generate an error if called.
+        /// Samples hardware counters at this point in the blit encoder and stores the sample into
+        /// `sample_buffer` at `sample_index`.
+        ///
+        /// When `barrier` is `true`, Metal inserts a barrier before taking the sample, so all work
+        /// encoded before it in this encoder completes first (work in other encoders is not
+        /// isolated). This gives more repeatable counter results but may reduce performance.
+        /// When `barrier` is `false`, the sample may be taken concurrently with other operations in
+        /// this encoder.
+        ///
+        /// On devices that don't support
+        /// [`MTLCounterSamplingPoint::AtBlitBoundary`](crate::MTLCounterSamplingPoint::AtBlitBoundary),
+        /// this method is unavailable and generates an error if called.
+        ///
+        /// Availability: macOS 10.15+, iOS 14.0+
         #[unsafe(method(sampleCountersInBuffer:atSampleIndex:withBarrier:))]
         #[unsafe(method_family = none)]
         fn sample_counters_in_buffer(
@@ -323,57 +340,68 @@ extern_protocol!(
             barrier: bool,
         );
 
-        /// Encodes a command to copy data from a slice of one tensor into a slice of another tensor.
+        /// Encodes a command to copy a slice of the data plane of one tensor into a slice of the
+        /// data plane of another tensor.
         ///
-        /// This command applies reshapes if `sourceTensor` and `destinationTensor` are not aliasable.
-        /// - Parameters:
-        ///    - sourceTensor: A tensor instance that this command copies data from.
-        ///    - sourceOrigin: An array of offsets, in elements, to the first element of the slice of `sourceTensor` that this command copies data from.
-        ///    - sourceDimensions: An array of sizes, in elements, of the slice `sourceTensor` that this command copies data from.
-        ///    - destinationTensor: A tensor instance that this command copies data to.
-        ///    - destinationOrigin: An array of offsets, in elements, to the first element of the slice of `destinationTensor` that this command copies data to.
-        ///    - destinationDimensions: An array of sizes, in elements, of the slice of `destinationTensor` that this command copies data to.
+        /// If `source_tensor` and `destination_tensor` are not aliasable, this command applies a
+        /// reshape. The first dimension of every origin and dimensions argument must be byte
+        /// aligned.
+        ///
+        /// `source_origin` holds the per-dimension offsets, in elements, of the first element to
+        /// copy from `source_tensor`, and `source_dimensions` the per-dimension sizes, in elements,
+        /// of the slice to copy. `destination_origin` and `destination_dimensions` describe the
+        /// slice of `destination_tensor` to write in the same way.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(copyFromTensor:sourceOrigin:sourceDimensions:toTensor:destinationOrigin:destinationDimensions:))]
         #[unsafe(method_family = none)]
         fn copy_between_tensors(
             &self,
             source_tensor: &ProtocolObject<dyn MTLTensor>,
-            source_origin: &crate::tensor::MTLTensorExtents,
-            source_dimensions: &crate::tensor::MTLTensorExtents,
+            source_origin: &MTLTensorExtents,
+            source_dimensions: &MTLTensorExtents,
             destination_tensor: &ProtocolObject<dyn MTLTensor>,
-            destination_origin: &crate::tensor::MTLTensorExtents,
-            destination_dimensions: &crate::tensor::MTLTensorExtents,
+            destination_origin: &MTLTensorExtents,
+            destination_dimensions: &MTLTensorExtents,
         );
 
-        /// Copies a slice of one tensor plane into a slice of another tensor
-        /// plane.
+        /// Encodes a command to copy a slice of one plane of a tensor into a slice of one plane of
+        /// another tensor.
         ///
-        /// Origins and dimensions for auxiliary planes use that plane's block
-        /// coordinates. The first dimension of each origin and dimension must
-        /// be byte aligned.
+        /// If `source_tensor` and `destination_tensor` are not aliasable, this command applies a
+        /// reshape. For auxiliary planes, specify origins and dimensions in plane coordinates by
+        /// applying that plane's block factors. The first dimension of every origin and dimensions
+        /// argument must be byte aligned.
+        ///
+        /// The origins and dimensions are per-dimension offsets and sizes, in elements, as in
+        /// [`copy_between_tensors`](Self::copy_between_tensors); `source_plane` and
+        /// `destination_plane` select the planes to copy from and to.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(copyFromTensor:sourceOrigin:sourceDimensions:sourcePlane:toTensor:destinationOrigin:destinationDimensions:destinationPlane:))]
         #[unsafe(method_family = none)]
         fn copy_between_tensor_planes(
             &self,
             source_tensor: &ProtocolObject<dyn MTLTensor>,
-            source_origin: &crate::tensor::MTLTensorExtents,
-            source_dimensions: &crate::tensor::MTLTensorExtents,
+            source_origin: &MTLTensorExtents,
+            source_dimensions: &MTLTensorExtents,
             source_plane: MTLTensorPlaneType,
             destination_tensor: &ProtocolObject<dyn MTLTensor>,
-            destination_origin: &crate::tensor::MTLTensorExtents,
-            destination_dimensions: &crate::tensor::MTLTensorExtents,
+            destination_origin: &MTLTensorExtents,
+            destination_dimensions: &MTLTensorExtents,
             destination_plane: MTLTensorPlaneType,
         );
     }
 );
 
+/// Range-based blit commands for [`MTLBlitCommandEncoder`].
 pub trait MTLBlitCommandEncoderExt: MTLBlitCommandEncoder + Message {
-    /// Fill a buffer with a fixed value in each byte.
+    /// Fills the bytes of `buffer` in `range` with `value`.
     ///
     /// # Panics
     ///
     /// Panics if `range.start` exceeds `range.end`.
-    fn fill_buffer_range_value(
+    fn fill_buffer(
         &self,
         buffer: &ProtocolObject<dyn MTLBuffer>,
         range: Range<usize>,
@@ -387,7 +415,9 @@ pub trait MTLBlitCommandEncoderExt: MTLBlitCommandEncoder + Message {
         }
     }
 
-    /// Reset commands in an indirect command buffer using the GPU.
+    /// Resets the commands in `range` of an indirect command buffer using the GPU.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     ///
     /// # Panics
     ///
@@ -409,7 +439,10 @@ pub trait MTLBlitCommandEncoderExt: MTLBlitCommandEncoder + Message {
         }
     }
 
-    /// Copy a region of commands from one indirect command buffer into another.
+    /// Copies the commands in `source_range` of `source` into `destination`, starting at
+    /// `destination_index`, using the GPU.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     ///
     /// # Panics
     ///
@@ -435,7 +468,10 @@ pub trait MTLBlitCommandEncoderExt: MTLBlitCommandEncoder + Message {
         }
     }
 
-    /// Attempt to improve the performance of a range of commands within an indirect command buffer.
+    /// Encodes a command that can improve the performance of the commands in `range` of an
+    /// indirect command buffer.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
     ///
     /// # Panics
     ///
@@ -457,11 +493,14 @@ pub trait MTLBlitCommandEncoderExt: MTLBlitCommandEncoder + Message {
         }
     }
 
-    /// Resolves raw counter samples into a destination buffer.
+    /// Resolves the raw counter samples in `range` of `sample_buffer` into `destination_buffer`.
     ///
-    /// Samples that encountered an error are set to `MTLCounterErrorValue`.
-    /// `destination_offset` must be a multiple of the minimum constant-buffer
+    /// Samples that encountered an error during resolve are set to
+    /// [`MTL_COUNTER_ERROR_VALUE`](crate::MTL_COUNTER_ERROR_VALUE). `destination_offset` is the
+    /// byte offset to begin writing at and must be a multiple of the minimum constant buffer
     /// alignment.
+    ///
+    /// Availability: macOS 10.15+, iOS 14.0+
     ///
     /// # Panics
     ///

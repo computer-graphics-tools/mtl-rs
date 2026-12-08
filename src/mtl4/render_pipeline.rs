@@ -10,6 +10,8 @@ use crate::*;
 
 /// Enumerates possible behaviors of how a pipeline maps its logical outputs to its color attachments.
 ///
+/// Availability: macOS 26.0+, iOS 26.0+
+///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4logicaltophysicalcolorattachmentmappingstate?language=objc)
 // NS_ENUM
 #[repr(transparent)]
@@ -23,8 +25,10 @@ impl MTL4LogicalToPhysicalColorAttachmentMappingState {
     pub const IDENTITY: Self = Self(0);
     /// Deduces the color attachment mapping by inheriting it from the color attachment map of the current encoder.
     ///
-    /// Use this setting to indicate Metal should inherit the mapping from the ``colorAttachmentMap`` property of the current
-    /// ``MTL4RenderCommandEncoder`` or ``MTLRenderCommandEncoder`` in use at draw time.
+    /// This setting instructs the pipeline state to inherit the color attachment map of the current
+    /// render encoder:
+    /// - For an [`MTL4RenderCommandEncoder`], call its [`MTL4RenderCommandEncoder::set_color_attachment_map`] method.
+    /// - For an [`MTLRenderCommandEncoder`], call its [`MTLRenderCommandEncoder::set_color_attachment_map`] method.
     #[doc(alias = "MTL4LogicalToPhysicalColorAttachmentMappingStateInherited")]
     pub const INHERITED: Self = Self(1);
 }
@@ -38,7 +42,11 @@ unsafe impl RefEncode for MTL4LogicalToPhysicalColorAttachmentMappingState {
 }
 
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinecolorattachmentdescriptor?language=objc)
+    /// Groups together properties of a color attachment for an MTL4 render pipeline.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinecolorattachmentdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTL4RenderPipelineColorAttachmentDescriptor;
@@ -60,12 +68,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
     extern_methods!(
         /// Configures the pixel format.
         ///
-        /// This property defaults to ``MTLPixelFormatInvalid``.
+        /// This property defaults to [`MTLPixelFormat::INVALID`].
         #[unsafe(method(pixelFormat))]
         #[unsafe(method_family = none)]
         pub fn pixel_format(&self) -> MTLPixelFormat;
 
-        /// Setter for [`pixelFormat`][Self::pixelFormat].
+        /// Setter for [`pixel_format`][Self::pixel_format].
         #[unsafe(method(setPixelFormat:))]
         #[unsafe(method_family = none)]
         pub fn set_pixel_format(
@@ -75,12 +83,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configure the blend state for color attachments the pipeline state uses.
         ///
-        /// This property's default value is ``MTL4BlendStateDisabled``.
+        /// This property's default value is [`MTL4BlendState::DISABLED`].
         #[unsafe(method(blendingState))]
         #[unsafe(method_family = none)]
         pub fn blending_state(&self) -> MTL4BlendState;
 
-        /// Setter for [`blendingState`][Self::blendingState].
+        /// Setter for [`blending_state`][Self::blending_state].
         #[unsafe(method(setBlendingState:))]
         #[unsafe(method_family = none)]
         pub fn set_blending_state(
@@ -90,12 +98,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the source RGB blend factor.
         ///
-        /// This property defaults to ``MTLBlendFactorOne``.
+        /// This property defaults to [`MTLBlendFactor::ONE`].
         #[unsafe(method(sourceRGBBlendFactor))]
         #[unsafe(method_family = none)]
         pub fn source_rgb_blend_factor(&self) -> MTLBlendFactor;
 
-        /// Setter for [`sourceRGBBlendFactor`][Self::sourceRGBBlendFactor].
+        /// Setter for [`source_rgb_blend_factor`][Self::source_rgb_blend_factor].
         #[unsafe(method(setSourceRGBBlendFactor:))]
         #[unsafe(method_family = none)]
         pub fn set_source_rgb_blend_factor(
@@ -105,12 +113,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the destination RGB blend factor.
         ///
-        /// This property defaults to ``MTLBlendFactorZero``.
+        /// This property defaults to [`MTLBlendFactor::ZERO`].
         #[unsafe(method(destinationRGBBlendFactor))]
         #[unsafe(method_family = none)]
         pub fn destination_rgb_blend_factor(&self) -> MTLBlendFactor;
 
-        /// Setter for [`destinationRGBBlendFactor`][Self::destinationRGBBlendFactor].
+        /// Setter for [`destination_rgb_blend_factor`][Self::destination_rgb_blend_factor].
         #[unsafe(method(setDestinationRGBBlendFactor:))]
         #[unsafe(method_family = none)]
         pub fn set_destination_rgb_blend_factor(
@@ -120,12 +128,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the RGB blend operation.
         ///
-        /// This property defaults to ``MTLBlendOperationAdd``.
+        /// This property defaults to [`MTLBlendOperation::ADD`].
         #[unsafe(method(rgbBlendOperation))]
         #[unsafe(method_family = none)]
         pub fn rgb_blend_operation(&self) -> MTLBlendOperation;
 
-        /// Setter for [`rgbBlendOperation`][Self::rgbBlendOperation].
+        /// Setter for [`rgb_blend_operation`][Self::rgb_blend_operation].
         #[unsafe(method(setRgbBlendOperation:))]
         #[unsafe(method_family = none)]
         pub fn set_rgb_blend_operation(
@@ -135,12 +143,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the source-alpha blend factor.
         ///
-        /// This property defaults to ``MTLBlendFactorOne``.
+        /// This property defaults to [`MTLBlendFactor::ONE`].
         #[unsafe(method(sourceAlphaBlendFactor))]
         #[unsafe(method_family = none)]
         pub fn source_alpha_blend_factor(&self) -> MTLBlendFactor;
 
-        /// Setter for [`sourceAlphaBlendFactor`][Self::sourceAlphaBlendFactor].
+        /// Setter for [`source_alpha_blend_factor`][Self::source_alpha_blend_factor].
         #[unsafe(method(setSourceAlphaBlendFactor:))]
         #[unsafe(method_family = none)]
         pub fn set_source_alpha_blend_factor(
@@ -150,12 +158,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the destination-alpha blend factor.
         ///
-        /// This property defaults to ``MTLBlendFactorZero``.
+        /// This property defaults to [`MTLBlendFactor::ZERO`].
         #[unsafe(method(destinationAlphaBlendFactor))]
         #[unsafe(method_family = none)]
         pub fn destination_alpha_blend_factor(&self) -> MTLBlendFactor;
 
-        /// Setter for [`destinationAlphaBlendFactor`][Self::destinationAlphaBlendFactor].
+        /// Setter for [`destination_alpha_blend_factor`][Self::destination_alpha_blend_factor].
         #[unsafe(method(setDestinationAlphaBlendFactor:))]
         #[unsafe(method_family = none)]
         pub fn set_destination_alpha_blend_factor(
@@ -165,12 +173,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the alpha blending operation.
         ///
-        /// This property defaults to ``MTLBlendOperationAdd``.
+        /// This property defaults to [`MTLBlendOperation::ADD`].
         #[unsafe(method(alphaBlendOperation))]
         #[unsafe(method_family = none)]
         pub fn alpha_blend_operation(&self) -> MTLBlendOperation;
 
-        /// Setter for [`alphaBlendOperation`][Self::alphaBlendOperation].
+        /// Setter for [`alpha_blend_operation`][Self::alpha_blend_operation].
         #[unsafe(method(setAlphaBlendOperation:))]
         #[unsafe(method_family = none)]
         pub fn set_alpha_blend_operation(
@@ -180,12 +188,12 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
         /// Configures the color write mask.
         ///
-        /// This property defaults to ``MTLColorWriteMaskAll``.
+        /// This property defaults to [`MTLColorWriteMask::All`].
         #[unsafe(method(writeMask))]
         #[unsafe(method_family = none)]
         pub fn write_mask(&self) -> MTLColorWriteMask;
 
-        /// Setter for [`writeMask`][Self::writeMask].
+        /// Setter for [`write_mask`][Self::write_mask].
         #[unsafe(method(setWriteMask:))]
         #[unsafe(method_family = none)]
         pub fn set_write_mask(
@@ -200,36 +208,15 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
     );
 }
 
-impl MTL4RenderPipelineColorAttachmentDescriptorArray {
-    /// Accesses the color attachment at `attachment_index`.
-    pub fn get(
-        &self,
-        attachment_index: usize,
-    ) -> Retained<MTL4RenderPipelineColorAttachmentDescriptor> {
-        unsafe { msg_send![self, objectAtIndexedSubscript: attachment_index] }
-    }
-    /// Sets `attachment` as the descriptor of the attachment at `attachment_index` within the array.
-    ///
-    /// This method offers copy semantics. You can safely pass `None` at any legal index, which resets that
-    /// attachment descriptor's state to its default values.
-    pub fn set(
-        &self,
-        attachment_index: usize,
-        attachment: Option<&MTL4RenderPipelineColorAttachmentDescriptor>,
-    ) {
-        unsafe {
-            let _: () = msg_send![self, setObject: attachment, atIndexedSubscript: attachment_index];
-        }
-    }
-}
-
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPipelineColorAttachmentDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -238,6 +225,8 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
 
 extern_class!(
     /// An array of color attachment descriptions for a render pipeline.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinecolorattachmentdescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
@@ -264,15 +253,39 @@ impl MTL4RenderPipelineColorAttachmentDescriptorArray {
         #[unsafe(method_family = none)]
         pub fn reset(&self);
     );
+
+    /// Accesses the color attachment at `attachment_index`.
+    pub fn get(
+        &self,
+        attachment_index: usize,
+    ) -> Retained<MTL4RenderPipelineColorAttachmentDescriptor> {
+        unsafe { msg_send![self, objectAtIndexedSubscript: attachment_index] }
+    }
+
+    /// Sets `attachment` as the descriptor of the attachment at `attachment_index` within the array.
+    ///
+    /// This method offers copy semantics. You can safely pass `None` at any legal index, which resets that
+    /// attachment descriptor's state to its default values.
+    pub fn set(
+        &self,
+        attachment_index: usize,
+        attachment: Option<&MTL4RenderPipelineColorAttachmentDescriptor>,
+    ) {
+        unsafe {
+            let _: () = msg_send![self, setObject: attachment, atIndexedSubscript: attachment_index];
+        }
+    }
 }
 
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPipelineColorAttachmentDescriptorArray {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -281,6 +294,8 @@ impl MTL4RenderPipelineColorAttachmentDescriptorArray {
 
 extern_class!(
     /// Allows you to specify additional binary functions to link to each stage of a render pipeline.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinebinaryfunctionsdescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -308,7 +323,7 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         pub fn reset(&self);
     );
 
-    /// Provides additional binary vertex shader functions.
+    /// Provides an array of binary functions representing additional binary vertex shader functions.
     pub fn vertex_additional_binary_functions(
         &self
     ) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
@@ -317,7 +332,9 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
-    /// Sets additional binary vertex shader functions with copy semantics.
+    /// Setter for [`vertex_additional_binary_functions`][Self::vertex_additional_binary_functions].
+    ///
+    /// The array is copied when set.
     pub fn set_vertex_additional_binary_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -328,7 +345,7 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         }
     }
 
-    /// Provides additional binary fragment shader functions.
+    /// Provides an array of binary functions representing additional binary fragment shader functions.
     pub fn fragment_additional_binary_functions(
         &self
     ) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
@@ -337,7 +354,9 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
-    /// Sets additional binary fragment shader functions with copy semantics.
+    /// Setter for [`fragment_additional_binary_functions`][Self::fragment_additional_binary_functions].
+    ///
+    /// The array is copied when set.
     pub fn set_fragment_additional_binary_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -348,14 +367,16 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         }
     }
 
-    /// Provides additional binary tile shader functions.
+    /// Provides an array of binary functions representing additional binary tile shader functions.
     pub fn tile_additional_binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTL4BinaryFunction>>>> =
             unsafe { msg_send![self, tileAdditionalBinaryFunctions] };
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
-    /// Sets additional binary tile shader functions with copy semantics.
+    /// Setter for [`tile_additional_binary_functions`][Self::tile_additional_binary_functions].
+    ///
+    /// The array is copied when set.
     pub fn set_tile_additional_binary_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -366,7 +387,7 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         }
     }
 
-    /// Provides additional binary object shader functions.
+    /// Provides an array of binary functions representing additional binary object shader functions.
     pub fn object_additional_binary_functions(
         &self
     ) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
@@ -375,7 +396,9 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
-    /// Sets additional binary object shader functions with copy semantics.
+    /// Setter for [`object_additional_binary_functions`][Self::object_additional_binary_functions].
+    ///
+    /// The array is copied when set.
     pub fn set_object_additional_binary_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -386,14 +409,16 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         }
     }
 
-    /// Provides additional binary mesh shader functions.
+    /// Provides an array of binary functions representing additional binary mesh shader functions.
     pub fn mesh_additional_binary_functions(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTL4BinaryFunction>>]>> {
         let functions: Option<Retained<NSArray<ProtocolObject<dyn MTL4BinaryFunction>>>> =
             unsafe { msg_send![self, meshAdditionalBinaryFunctions] };
         functions.map(|functions| functions.to_vec().into_boxed_slice())
     }
 
-    /// Sets additional binary mesh shader functions with copy semantics.
+    /// Setter for [`mesh_additional_binary_functions`][Self::mesh_additional_binary_functions].
+    ///
+    /// The array is copied when set.
     pub fn set_mesh_additional_binary_functions(
         &self,
         functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
@@ -408,10 +433,12 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPipelineBinaryFunctionsDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -421,8 +448,10 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
 extern_class!(
     /// Groups together properties to create a render pipeline state object.
     ///
-    /// Compared to ``MTLRenderPipelineDescriptor``, this interface doesn't offer a mechanism to hint to Metal mutability of
+    /// Compared to [`MTLRenderPipelineDescriptor`], this interface doesn't offer a mechanism to hint to Metal mutability of
     /// vertex and fragment buffers. Additionally, using this descriptor, you don't specify binary archives.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4renderpipelinedescriptor?language=objc)
     #[unsafe(super(MTL4PipelineDescriptor, NSObject))]
@@ -449,7 +478,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn vertex_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`vertexFunctionDescriptor`][Self::vertexFunctionDescriptor].
+        /// Setter for [`vertex_function_descriptor`][Self::vertex_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setVertexFunctionDescriptor:))]
@@ -461,13 +490,13 @@ impl MTL4RenderPipelineDescriptor {
 
         /// Assigns the shader function that this pipeline executes for each fragment.
         ///
-        /// When you don't specify a fragment function, you need to disable rasterization by setting property
-        /// ``rasterizationEnabled`` to false.
+        /// When you don't specify a fragment function, you need to disable rasterization by calling
+        /// [`set_rasterization_enabled(false)`][Self::set_rasterization_enabled].
         #[unsafe(method(fragmentFunctionDescriptor))]
         #[unsafe(method_family = none)]
         pub fn fragment_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`fragmentFunctionDescriptor`][Self::fragmentFunctionDescriptor].
+        /// Setter for [`fragment_function_descriptor`][Self::fragment_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setFragmentFunctionDescriptor:))]
@@ -485,7 +514,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn vertex_descriptor(&self) -> Option<Retained<MTLVertexDescriptor>>;
 
-        /// Setter for [`vertexDescriptor`][Self::vertexDescriptor].
+        /// Setter for [`vertex_descriptor`][Self::vertex_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setVertexDescriptor:))]
@@ -500,7 +529,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn raster_sample_count(&self) -> usize;
 
-        /// Setter for [`rasterSampleCount`][Self::rasterSampleCount].
+        /// Setter for [`raster_sample_count`][Self::raster_sample_count].
         #[unsafe(method(setRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_raster_sample_count(
@@ -513,7 +542,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn alpha_to_coverage_state(&self) -> MTL4AlphaToCoverageState;
 
-        /// Setter for [`alphaToCoverageState`][Self::alphaToCoverageState].
+        /// Setter for [`alpha_to_coverage_state`][Self::alpha_to_coverage_state].
         #[unsafe(method(setAlphaToCoverageState:))]
         #[unsafe(method_family = none)]
         pub fn set_alpha_to_coverage_state(
@@ -526,7 +555,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn alpha_to_one_state(&self) -> MTL4AlphaToOneState;
 
-        /// Setter for [`alphaToOneState`][Self::alphaToOneState].
+        /// Setter for [`alpha_to_one_state`][Self::alpha_to_one_state].
         #[unsafe(method(setAlphaToOneState:))]
         #[unsafe(method_family = none)]
         pub fn set_alpha_to_one_state(
@@ -536,18 +565,13 @@ impl MTL4RenderPipelineDescriptor {
 
         /// Determines whether the pipeline rasterizes primitives.
         ///
-        /// By default, this value is
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/true>, specifying that this pipeline
-        /// rasterizes primitives. Set this property to
-        /// <doc
-        /// ://com.apple.documentation/documentation/swift/false> when you
-        /// don't provide a fragment shader function via function ``fragmentFunctionDescriptor``.
+        /// Defaults to `true`. Set it to `false` when you don't provide a fragment shader function through
+        /// [`fragment_function_descriptor`][Self::fragment_function_descriptor].
         #[unsafe(method(isRasterizationEnabled))]
         #[unsafe(method_family = none)]
         pub fn is_rasterization_enabled(&self) -> bool;
 
-        /// Setter for [`isRasterizationEnabled`][Self::isRasterizationEnabled].
+        /// Setter for [`is_rasterization_enabled`][Self::is_rasterization_enabled].
         #[unsafe(method(setRasterizationEnabled:))]
         #[unsafe(method_family = none)]
         pub fn set_rasterization_enabled(
@@ -555,15 +579,15 @@ impl MTL4RenderPipelineDescriptor {
             rasterization_enabled: bool,
         );
 
-        /// Determines the maximum value that can you can pass as the pipeline's amplification count.
+        /// Determines the maximum value you can pass as the pipeline's amplification count.
         ///
-        /// This property controls the maximum count you pass to ``MTL4RenderCommandEncoder/setVertexAmplificationCount:viewMappings:``
+        /// This property controls the maximum count you pass to [`MTL4RenderCommandEncoderExt::set_vertex_amplification_count`]
         /// when using vertex amplification with this pipeline.
         #[unsafe(method(maxVertexAmplificationCount))]
         #[unsafe(method_family = none)]
         pub fn max_vertex_amplification_count(&self) -> usize;
 
-        /// Setter for [`maxVertexAmplificationCount`][Self::maxVertexAmplificationCount].
+        /// Setter for [`max_vertex_amplification_count`][Self::max_vertex_amplification_count].
         #[unsafe(method(setMaxVertexAmplificationCount:))]
         #[unsafe(method_family = none)]
         pub fn set_max_vertex_amplification_count(
@@ -581,7 +605,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn input_primitive_topology(&self) -> MTLPrimitiveTopologyClass;
 
-        /// Setter for [`inputPrimitiveTopology`][Self::inputPrimitiveTopology].
+        /// Setter for [`input_primitive_topology`][Self::input_primitive_topology].
         #[unsafe(method(setInputPrimitiveTopology:))]
         #[unsafe(method_family = none)]
         pub fn set_input_primitive_topology(
@@ -596,9 +620,10 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn vertex_static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`vertexStaticLinkingDescriptor`][Self::vertexStaticLinkingDescriptor].
+        /// Setter for [`vertex_static_linking_descriptor`][Self::vertex_static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setVertexStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_vertex_static_linking_descriptor(
@@ -613,9 +638,10 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn fragment_static_linking_descriptor(&self) -> Retained<MTL4StaticLinkingDescriptor>;
 
-        /// Setter for [`fragmentStaticLinkingDescriptor`][Self::fragmentStaticLinkingDescriptor].
+        /// Setter for [`fragment_static_linking_descriptor`][Self::fragment_static_linking_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// Passing `None` resets it to a default descriptor.
         #[unsafe(method(setFragmentStaticLinkingDescriptor:))]
         #[unsafe(method_family = none)]
         pub fn set_fragment_static_linking_descriptor(
@@ -629,7 +655,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_vertex_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportVertexBinaryLinking`][Self::supportVertexBinaryLinking].
+        /// Setter for [`support_vertex_binary_linking`][Self::support_vertex_binary_linking].
         #[unsafe(method(setSupportVertexBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_vertex_binary_linking(
@@ -643,7 +669,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_fragment_binary_linking(&self) -> bool;
 
-        /// Setter for [`supportFragmentBinaryLinking`][Self::supportFragmentBinaryLinking].
+        /// Setter for [`support_fragment_binary_linking`][Self::support_fragment_binary_linking].
         #[unsafe(method(setSupportFragmentBinaryLinking:))]
         #[unsafe(method_family = none)]
         pub fn set_support_fragment_binary_linking(
@@ -653,13 +679,13 @@ impl MTL4RenderPipelineDescriptor {
 
         /// Configures a logical-to-physical rendering remap state.
         ///
-        /// Use this property to assign how a ``MTL4RenderCommandEncoder`` instance maps the output of your fragment shader to
+        /// Use this property to assign how a [`MTL4RenderCommandEncoder`] instance maps the output of your fragment shader to
         /// physical color attachments.
         #[unsafe(method(colorAttachmentMappingState))]
         #[unsafe(method_family = none)]
         pub fn color_attachment_mapping_state(&self) -> MTL4LogicalToPhysicalColorAttachmentMappingState;
 
-        /// Setter for [`colorAttachmentMappingState`][Self::colorAttachmentMappingState].
+        /// Setter for [`color_attachment_mapping_state`][Self::color_attachment_mapping_state].
         #[unsafe(method(setColorAttachmentMappingState:))]
         #[unsafe(method_family = none)]
         pub fn set_color_attachment_mapping_state(
@@ -672,7 +698,7 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn support_indirect_command_buffers(&self) -> MTL4IndirectCommandBufferSupportState;
 
-        /// Setter for [`supportIndirectCommandBuffers`][Self::supportIndirectCommandBuffers].
+        /// Setter for [`support_indirect_command_buffers`][Self::support_indirect_command_buffers].
         #[unsafe(method(setSupportIndirectCommandBuffers:))]
         #[unsafe(method_family = none)]
         pub fn set_support_indirect_command_buffers(
@@ -690,10 +716,12 @@ impl MTL4RenderPipelineDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4RenderPipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

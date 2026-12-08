@@ -1,10 +1,16 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Type of mapping operation for sparse texture (from `MTLSparseTextureMappingMode`).
+/// The type of mapping operation for a sparse texture.
+///
+/// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+, tvOS 16.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlsparsetexturemappingmode?language=objc)
 #[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLSparseTextureMappingMode {
+    /// Maps memory pages to the region.
     Map = 0,
+    /// Unmaps memory pages from the region.
     Unmap = 1,
 }
 

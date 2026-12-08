@@ -1,10 +1,16 @@
 use objc2::encode::{Encode, Encoding, RefEncode};
 use objc2_foundation::NSErrorDomain;
 
-/// Enumeration of kinds of errors that committing an array of command buffers instances can produce.
+use crate::util::weak_symbol;
+
+/// Error codes that committing command buffers to an [`MTL4CommandQueue`](crate::MTL4CommandQueue) can produce.
+///
+/// These codes belong to the domain that [`mtl4_command_queue_error_domain`] returns.
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4commandqueueerror?language=objc)
-/// NS_ENUM
+///
+/// Availability: macOS 26.0+, iOS 26.0+
+// NS_ENUM
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MTL4CommandQueueError(pub isize);
@@ -22,8 +28,10 @@ impl MTL4CommandQueueError {
     #[doc(alias = "MTL4CommandQueueErrorOutOfMemory")]
     pub const OUT_OF_MEMORY: Self = Self(3);
     /// Indicates the physical removal of the GPU before the command buffer completed.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+; deprecated in macOS 27.0, iOS 27.0
     #[doc(alias = "MTL4CommandQueueErrorDeviceRemoved")]
-    #[deprecated(note = "this error cannot occur on Apple Silicon")]
+    #[deprecated(note = "this error cannot occur on Apple silicon")]
     pub const DEVICE_REMOVED: Self = Self(4);
     /// Indicates that the system revokes GPU access because it’s responsible for too many timeouts or hangs.
     #[doc(alias = "MTL4CommandQueueErrorAccessRevoked")]
@@ -41,12 +49,9 @@ unsafe impl RefEncode for MTL4CommandQueueError {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-unsafe extern "C" {
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4commandqueueerrordomain?language=objc)
-    static MTL4CommandQueueErrorDomain: &'static NSErrorDomain;
-}
-
-/// Returns the error domain for Metal 4 command-queue failures.
-pub fn mtl4_command_queue_error_domain() -> String {
-    unsafe { MTL4CommandQueueErrorDomain }.to_string()
+/// Returns the error domain for Metal 4 command-queue failures, or `None` when the running OS predates it.
+///
+/// Availability: macOS 26.0+, iOS 26.0+
+pub fn mtl4_command_queue_error_domain() -> Option<String> {
+    unsafe { weak_symbol::<&&NSErrorDomain>(c"MTL4CommandQueueErrorDomain") }.map(|domain| domain.to_string())
 }

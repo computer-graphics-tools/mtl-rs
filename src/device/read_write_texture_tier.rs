@@ -1,12 +1,21 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Support level for read-write texture formats (ported from `MTLReadWriteTextureTier`).
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLReadWriteTextureTier {
-    None = 0,
-    Tier1 = 1,
-    Tier2 = 2,
+/// The support level for read-write texture formats.
+///
+/// Availability: macOS 10.13+, iOS 11.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlreadwritetexturetier?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLReadWriteTextureTier(pub u64);
+
+impl MTLReadWriteTextureTier {
+    /// No read-write texture support.
+    pub const NONE: Self = Self(0);
+    /// Tier 1 read-write texture support.
+    pub const TIER1: Self = Self(1);
+    /// Tier 2 read-write texture support.
+    pub const TIER2: Self = Self(2);
 }
 
 unsafe impl Encode for MTLReadWriteTextureTier {

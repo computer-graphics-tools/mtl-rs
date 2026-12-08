@@ -5,6 +5,8 @@ use crate::{MTLTensorDataType, MTLTensorExtents, MTLTensorPlaneType};
 extern_class!(
     /// An auxiliary plane that a shader's tensor argument requires.
     ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorauxiliaryplanetype?language=objc)
+    ///
     /// Availability: macOS 27.0+, iOS 27.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
@@ -18,7 +20,7 @@ impl MTLTensorAuxiliaryPlaneType {
         #[unsafe(method_family = none)]
         pub fn data_type(&self) -> MTLTensorDataType;
 
-        /// The number of data-plane elements that correspond to one element in this plane.
+        /// The number of data plane elements that correspond to one element in this plane.
         #[unsafe(method(blockFactors))]
         #[unsafe(method_family = none)]
         pub fn block_factors(&self) -> Retained<MTLTensorExtents>;

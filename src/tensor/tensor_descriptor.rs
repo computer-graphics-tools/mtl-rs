@@ -11,7 +11,9 @@ use crate::{MTLCPUCacheMode, MTLHazardTrackingMode, MTLResourceOptions, MTLStora
 extern_class!(
     /// A configuration type for creating new tensor instances.
     ///
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensordescriptor?language=objc)
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensordescriptor?language=objc)
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLTensorDescriptor;
@@ -33,12 +35,24 @@ impl MTLTensorDescriptor {
     extern_methods!(
         /// An array of sizes, in elements, one for each dimension of the tensors you create with this descriptor.
         ///
-        /// The default value of this property is a rank one extents with size one.
+        /// Every element needs to be greater than `0`.
+        ///
+        /// When [`data_type`](Self::data_type) is [`MTLTensorDataType::INT2`], [`MTLTensorDataType::UINT2`],
+        /// [`MTLTensorDataType::INT4`], [`MTLTensorDataType::UINT4`], [`MTLTensorDataType::METAL_FLOAT4_E2M1`],
+        /// [`MTLTensorDataType::METAL_FLOAT8_E4M3`], [`MTLTensorDataType::METAL_FLOAT8_E5M2`], or
+        /// [`MTLTensorDataType::METAL_FLOAT8_UE8M0`]:
+        /// - The first dimension needs to be a multiple of 32 elements.
+        /// - The extents need at least one dimension.
+        ///
+        /// If the tensor has auxiliary planes, each dimension needs to be evenly divisible by its
+        /// corresponding block factor.
+        ///
+        /// The default value is a rank one extents with size one.
         #[unsafe(method(dimensions))]
         #[unsafe(method_family = none)]
         pub fn dimensions(&self) -> Retained<MTLTensorExtents>;
 
-        /// Setter for [`dimensions`][Self::dimensions].
+        /// Sets [`dimensions`](Self::dimensions); the descriptor copies the extents.
         #[unsafe(method(setDimensions:))]
         #[unsafe(method_family = none)]
         pub fn set_dimensions(
@@ -46,18 +60,28 @@ impl MTLTensorDescriptor {
             dimensions: &MTLTensorExtents,
         );
 
-        /// An array of strides, in elements, one for each dimension in the tensors you create with this descriptor, if applicable.
+        /// An array of strides, in elements, one for each dimension of this tensor, if applicable.
         ///
-        /// This property only applies to tensors you create from a buffer, otherwise it is nil. You are responsible for ensuring `strides` meets the following requirements:
-        /// - Elements of `strides`are in monotonically non-decreasing order.
-        /// - The first element of `strides` is one.
-        /// - For any `i` larger than zero, `strides[i]` is greater than or equal to `strides[i-1] * dimensions[i-1]`.
-        /// - If `usage` contains `TensorUsage::MACHINE_LEARNING`, the second element of `strides` is aligned to 64 bytes, and for any `i` larger than one, `strides[i]` is equal to `strides[i-1] * dimensions[i-1]`.
+        /// The first stride needs to be exactly `1`, because it is the innermost dimension.
+        /// When [`usage`](Self::usage) includes [`MTLTensorUsage::MACHINE_LEARNING`]:
+        /// - The second stride needs to be a multiple of 64 bytes.
+        /// - The remaining strides need to equal the previous stride multiplied by the size of
+        ///   the previous dimension: `strides[i] = strides[i - 1] * dimensions[i - 1]`.
+        ///
+        /// When [`data_type`](Self::data_type) is [`MTLTensorDataType::INT2`], [`MTLTensorDataType::UINT2`],
+        /// [`MTLTensorDataType::INT4`], [`MTLTensorDataType::UINT4`], [`MTLTensorDataType::METAL_FLOAT4_E2M1`],
+        /// [`MTLTensorDataType::METAL_FLOAT8_E4M3`], [`MTLTensorDataType::METAL_FLOAT8_E5M2`], or
+        /// [`MTLTensorDataType::METAL_FLOAT8_UE8M0`], every stride except the first needs to be a
+        /// multiple of 128 bytes.
+        ///
+        /// Strides that are multiples of 128 can improve runtime performance even when not required.
+        ///
+        /// Only set this property when creating tensors from a buffer; otherwise it is `None`.
         #[unsafe(method(strides))]
         #[unsafe(method_family = none)]
         pub fn strides(&self) -> Option<Retained<MTLTensorExtents>>;
 
-        /// Setter for [`strides`][Self::strides].
+        /// Sets [`strides`](Self::strides); the descriptor copies the extents.
         #[unsafe(method(setStrides:))]
         #[unsafe(method_family = none)]
         pub fn set_strides(
@@ -65,14 +89,15 @@ impl MTLTensorDescriptor {
             strides: Option<&MTLTensorExtents>,
         );
 
-        /// A data format for the tensors you create with this descriptor.
+        /// The data format of all elements in the data plane.
         ///
-        /// The default value of this property is `TensorDataType::Float32`.
+        /// The default value is [`MTLTensorDataType::FLOAT32`].
+        /// [`MTLTensorDataType::METAL_FLOAT8_UE8M0`] is not a valid data type for this property.
         #[unsafe(method(dataType))]
         #[unsafe(method_family = none)]
         pub fn data_type(&self) -> MTLTensorDataType;
 
-        /// Setter for [`dataType`][Self::dataType].
+        /// Sets [`data_type`](Self::data_type).
         #[unsafe(method(setDataType:))]
         #[unsafe(method_family = none)]
         pub fn set_data_type(
@@ -82,12 +107,12 @@ impl MTLTensorDescriptor {
 
         /// A set of contexts in which you can use tensors you create with this descriptor.
         ///
-        /// The default value for this property is a bitwise OR of: `TensorUsage::RENDER | TensorUsage::COMPUTE`.
+        /// The default value is [`MTLTensorUsage::RENDER`] `|` [`MTLTensorUsage::COMPUTE`].
         #[unsafe(method(usage))]
         #[unsafe(method_family = none)]
         pub fn usage(&self) -> MTLTensorUsage;
 
-        /// Setter for [`usage`][Self::usage].
+        /// Sets [`usage`](Self::usage).
         #[unsafe(method(setUsage:))]
         #[unsafe(method_family = none)]
         pub fn set_usage(
@@ -95,15 +120,23 @@ impl MTLTensorDescriptor {
             usage: MTLTensorUsage,
         );
 
-        /// The auxiliary-plane configurations for tensors created with this descriptor.
+        /// The auxiliary plane configurations for this tensor.
         ///
-        /// `None` creates a single-plane tensor. Multi-plane tensors do not support machine
-        /// learning usage, data-plane element types larger than one byte, or rank-zero extents.
+        /// Set a populated [`MTLTensorAuxiliaryPlaneDescriptorMap`] to create a multi-plane tensor.
+        /// When `None`, the tensor has only a data plane. The default value is `None`.
+        ///
+        /// Multi-plane tensors do not support [`MTLTensorUsage::MACHINE_LEARNING`] (use
+        /// [`MTLTensorUsage::COMPUTE`] or [`MTLTensorUsage::RENDER`]), data plane types larger
+        /// than one byte, or rank zero.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(auxiliaryPlanes))]
         #[unsafe(method_family = none)]
         pub fn auxiliary_planes(&self) -> Option<Retained<MTLTensorAuxiliaryPlaneDescriptorMap>>;
 
-        /// Setter for [`auxiliary_planes`][Self::auxiliary_planes].
+        /// Sets [`auxiliary_planes`](Self::auxiliary_planes); the descriptor retains the map.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
         #[unsafe(method(setAuxiliaryPlanes:))]
         #[unsafe(method_family = none)]
         pub fn set_auxiliary_planes(
@@ -111,12 +144,14 @@ impl MTLTensorDescriptor {
             auxiliary_planes: Option<&MTLTensorAuxiliaryPlaneDescriptorMap>,
         );
 
-        /// A packed set of the `storageMode`, `cpuCacheMode` and `hazardTrackingMode` properties.
+        /// A packed set of the [`storage_mode`](Self::storage_mode),
+        /// [`cpu_cache_mode`](Self::cpu_cache_mode), and
+        /// [`hazard_tracking_mode`](Self::hazard_tracking_mode) properties.
         #[unsafe(method(resourceOptions))]
         #[unsafe(method_family = none)]
         pub fn resource_options(&self) -> MTLResourceOptions;
 
-        /// Setter for [`resourceOptions`][Self::resourceOptions].
+        /// Sets [`resource_options`](Self::resource_options).
         #[unsafe(method(setResourceOptions:))]
         #[unsafe(method_family = none)]
         pub fn set_resource_options(
@@ -126,12 +161,12 @@ impl MTLTensorDescriptor {
 
         /// A value that configures the cache mode of CPU mapping of tensors you create with this descriptor.
         ///
-        /// The default value of this property is `CpuCacheMode::DefaultCache`.
+        /// The default value is [`MTLCPUCacheMode::DEFAULT_CACHE`].
         #[unsafe(method(cpuCacheMode))]
         #[unsafe(method_family = none)]
         pub fn cpu_cache_mode(&self) -> MTLCPUCacheMode;
 
-        /// Setter for [`cpuCacheMode`][Self::cpuCacheMode].
+        /// Sets [`cpu_cache_mode`](Self::cpu_cache_mode).
         #[unsafe(method(setCpuCacheMode:))]
         #[unsafe(method_family = none)]
         pub fn set_cpu_cache_mode(
@@ -141,12 +176,12 @@ impl MTLTensorDescriptor {
 
         /// A value that configures the memory location and access permissions of tensors you create with this descriptor.
         ///
-        /// The default value of this property defaults to `StorageMode::Shared`.
+        /// The default value is [`MTLStorageMode::SHARED`].
         #[unsafe(method(storageMode))]
         #[unsafe(method_family = none)]
         pub fn storage_mode(&self) -> MTLStorageMode;
 
-        /// Setter for [`storageMode`][Self::storageMode].
+        /// Sets [`storage_mode`](Self::storage_mode).
         #[unsafe(method(setStorageMode:))]
         #[unsafe(method_family = none)]
         pub fn set_storage_mode(
@@ -156,12 +191,12 @@ impl MTLTensorDescriptor {
 
         /// A value that configures the hazard tracking of tensors you create with this descriptor.
         ///
-        /// The default value of this property is `HazardTrackingMode::Default`.
+        /// The default value is [`MTLHazardTrackingMode::DEFAULT`].
         #[unsafe(method(hazardTrackingMode))]
         #[unsafe(method_family = none)]
         pub fn hazard_tracking_mode(&self) -> MTLHazardTrackingMode;
 
-        /// Setter for [`hazardTrackingMode`][Self::hazardTrackingMode].
+        /// Sets [`hazard_tracking_mode`](Self::hazard_tracking_mode).
         #[unsafe(method(setHazardTrackingMode:))]
         #[unsafe(method_family = none)]
         pub fn set_hazard_tracking_mode(
@@ -174,51 +209,52 @@ impl MTLTensorDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLTensorDescriptor {
     extern_methods!(
+        /// Initializes an allocated tensor descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a tensor descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
 }
 
-#[allow(unused)]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::tensor::MTLTensorExtents;
 
     fn make_extents(vals: &[isize]) -> Retained<MTLTensorExtents> {
-        // Safety: We pass a correct pointer or null based on rank.
-        MTLTensorExtents::new_with_rank_values(vals.len(), Some(vals)).expect("init extents")
+        MTLTensorExtents::with_values(vals).expect("init extents")
     }
 
     #[test]
     fn tensor_descriptor_round_trip() {
-        let desc = unsafe { MTLTensorDescriptor::new() };
+        let desc = MTLTensorDescriptor::new();
 
         // dimensions
         let dims_in = make_extents(&[2, 3, 4]);
         desc.set_dimensions(&dims_in);
         let dims_out = desc.dimensions();
         assert_eq!(dims_out.rank(), 3);
-        assert_eq!(dims_out.extent_at_dimension_index(0), 2);
-        assert_eq!(dims_out.extent_at_dimension_index(1), 3);
-        assert_eq!(dims_out.extent_at_dimension_index(2), 4);
+        assert_eq!(dims_out.extent(0), 2);
+        assert_eq!(dims_out.extent(1), 3);
+        assert_eq!(dims_out.extent(2), 4);
 
         // strides
         let strides_in = make_extents(&[1, 2, 6]);
         desc.set_strides(Some(&strides_in));
         let strides_out = desc.strides().expect("strides set");
         assert_eq!(strides_out.rank(), 3);
-        assert_eq!(strides_out.extent_at_dimension_index(0), 1);
-        assert_eq!(strides_out.extent_at_dimension_index(1), 2);
-        assert_eq!(strides_out.extent_at_dimension_index(2), 6);
+        assert_eq!(strides_out.extent(0), 1);
+        assert_eq!(strides_out.extent(1), 2);
+        assert_eq!(strides_out.extent(2), 6);
 
         // data type
-        desc.set_data_type(MTLTensorDataType::Float16);
-        assert_eq!(desc.data_type(), MTLTensorDataType::Float16);
+        desc.set_data_type(MTLTensorDataType::FLOAT16);
+        assert_eq!(desc.data_type(), MTLTensorDataType::FLOAT16);
 
         // usage
         let usage = MTLTensorUsage::COMPUTE | MTLTensorUsage::RENDER;
@@ -228,16 +264,16 @@ mod tests {
         assert!(usage_out.contains(MTLTensorUsage::RENDER));
 
         // cpu cache mode
-        desc.set_cpu_cache_mode(MTLCPUCacheMode::WriteCombined);
-        assert_eq!(desc.cpu_cache_mode(), MTLCPUCacheMode::WriteCombined);
+        desc.set_cpu_cache_mode(MTLCPUCacheMode::WRITE_COMBINED);
+        assert_eq!(desc.cpu_cache_mode(), MTLCPUCacheMode::WRITE_COMBINED);
 
         // storage mode
-        desc.set_storage_mode(MTLStorageMode::Private);
-        assert_eq!(desc.storage_mode(), MTLStorageMode::Private);
+        desc.set_storage_mode(MTLStorageMode::PRIVATE);
+        assert_eq!(desc.storage_mode(), MTLStorageMode::PRIVATE);
 
         // hazard tracking
-        desc.set_hazard_tracking_mode(MTLHazardTrackingMode::Untracked);
-        assert_eq!(desc.hazard_tracking_mode(), MTLHazardTrackingMode::Untracked);
+        desc.set_hazard_tracking_mode(MTLHazardTrackingMode::UNTRACKED);
+        assert_eq!(desc.hazard_tracking_mode(), MTLHazardTrackingMode::UNTRACKED);
 
         // resource options should reflect the above modes
         let ro = desc.resource_options();

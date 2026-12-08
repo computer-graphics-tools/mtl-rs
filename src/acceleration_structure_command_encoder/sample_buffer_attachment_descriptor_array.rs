@@ -5,16 +5,14 @@ use objc2::{
 };
 use objc2_foundation::NSObjectProtocol;
 
-use super::MTLAccelerationStructurePassSampleBufferAttachmentDescriptor;
+use crate::MTLAccelerationStructurePassSampleBufferAttachmentDescriptor;
 
 extern_class!(
-    /// Array of acceleration structure pass sample buffer attachment descriptors.
+    /// Array of sample buffer attachments of an acceleration structure pass descriptor.
     ///
     /// Availability: macOS 13.0+, iOS 16.0+
     ///
-    /// This array uses copy semantics. It is safe to set the attachment state
-    /// at any legal index to `None`, which resets that attachment descriptor's
-    /// state to default values.
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructurepasssamplebufferattachmentdescriptorarray?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray;
@@ -32,10 +30,11 @@ impl MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray {
     ) -> Retained<MTLAccelerationStructurePassSampleBufferAttachmentDescriptor> {
         unsafe { msg_send![self, objectAtIndexedSubscript: attachment_index] }
     }
+
     /// Sets the attachment descriptor at `attachment_index`.
     ///
-    /// This always uses copy semantics. It is safe to pass `None` at any legal index, which resets that
-    /// attachment descriptor's state to default values.
+    /// This always uses copy semantics. It is safe to set the attachment state at any legal index to `None`,
+    /// which resets that attachment descriptor state to default values.
     pub fn set(
         &self,
         attachment_index: usize,
@@ -47,12 +46,15 @@ impl MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray {
     }
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray {
     extern_methods!(
+        /// Initializes an allocated instance.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

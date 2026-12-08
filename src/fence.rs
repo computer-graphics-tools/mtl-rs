@@ -4,7 +4,9 @@ use objc2_foundation::{NSObjectProtocol, NSString};
 use crate::MTLDevice;
 
 extern_protocol!(
-    /// Apple's documentation: `https://developer.apple.com/documentation/metal/mtlfence?language=objc`
+    /// A memory fence that captures, tracks, and manages resource dependencies across command encoders.
+    ///
+    /// Availability: macOS 10.13+, iOS 10.0+
     ///
     /// # Thread safety
     ///
@@ -14,13 +16,14 @@ extern_protocol!(
     ///
     /// The `Send` and `Sync` bounds rely on this guarantee.
     pub unsafe trait MTLFence: NSObjectProtocol + Send + Sync {
+        /// The device this resource was created against.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]
         fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>;
     }
 );
 
-/// Rust-native label access for a Metal fence.
+/// Rust-native label access for [`MTLFence`].
 pub trait MTLFenceExt: MTLFence + Message {
     /// A string to help identify this object.
     fn label(&self) -> Option<String>
@@ -31,7 +34,7 @@ pub trait MTLFenceExt: MTLFence + Message {
         label.map(|label| label.to_string())
     }
 
-    /// Sets the optional label, copying it into the fence.
+    /// Sets the string that helps identify this object.
     fn set_label(
         &self,
         label: Option<&str>,

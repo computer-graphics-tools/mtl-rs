@@ -1,19 +1,24 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Options for `set_purgeable_state` call (from `MTLPurgeableState`).
+/// Options for [`MTLResource::set_purgeable_state`](crate::MTLResource::set_purgeable_state) and
+/// [`MTLHeap::set_purgeable_state`](crate::MTLHeap::set_purgeable_state) (from `MTLPurgeableState`).
 ///
 /// Availability: macOS 10.11+, iOS 8.0+
-#[repr(usize)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLPurgeableState {
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlpurgeablestate?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLPurgeableState(pub usize);
+
+impl MTLPurgeableState {
     /// The purgeability state is not changed.
-    KeepCurrent = 1,
+    pub const KEEP_CURRENT: Self = Self(1);
     /// The contents of this resource may not be discarded.
-    NonVolatile = 2,
+    pub const NON_VOLATILE: Self = Self(2);
     /// The contents of this resource may be discarded.
-    Volatile = 3,
+    pub const VOLATILE: Self = Self(3);
     /// The contents of this resource are discarded.
-    Empty = 4,
+    pub const EMPTY: Self = Self(4);
 }
 
 unsafe impl Encode for MTLPurgeableState {

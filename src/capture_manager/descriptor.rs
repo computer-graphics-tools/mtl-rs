@@ -7,7 +7,9 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol, NSURL};
 
-use crate::{MTLCaptureScope, MTLCommandQueue, MTLDevice, capture_manager::MTLCaptureDestination};
+use crate::{
+    MTLCaptureScope, MTLCommandQueue, MTLDevice, MetalError, capture_manager::MTLCaptureDestination, util::file_url,
+};
 
 /// A Metal object that can be captured by [`MTLCaptureDescriptor`].
 #[derive(Clone, Debug)]
@@ -34,7 +36,8 @@ fn protocol_object_as_any<P: ?Sized + 'static>(object: &ProtocolObject<P>) -> &A
     <ProtocolObject<P> as AsRef<AnyObject>>::as_ref(object)
 }
 
-/// The descriptor contains a capture object outside Metal's supported target kinds.
+/// The error returned when a capture descriptor holds an object that is not a device, command
+/// queue, or capture scope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UnknownMTLCaptureTarget;
 
@@ -79,11 +82,12 @@ extern_conformance!(
 
 impl MTLCaptureDescriptor {
     extern_methods!(
-        /// The destination where you want the GPU trace to be captured to.
+        /// The destination you want the GPU trace to be captured to.
         #[unsafe(method(destination))]
         #[unsafe(method_family = none)]
         pub fn destination(&self) -> MTLCaptureDestination;
 
+        /// Sets the destination you want the GPU trace to be captured to.
         #[unsafe(method(setDestination:))]
         #[unsafe(method_family = none)]
         pub fn set_destination(
@@ -92,10 +96,14 @@ impl MTLCaptureDescriptor {
         );
     );
 
-    /// Returns the Metal object that is captured.
+    /// The object that is captured.
     ///
-    /// An error means the property was populated outside this API with an
-    /// object that does not conform to one of Metal's three supported target protocols.
+    /// Returns `None` if no object is set.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UnknownMTLCaptureTarget`] if the property was populated outside this API with an
+    /// object that is not a device, command queue, or capture scope.
     pub fn capture_object(&self) -> Result<Option<MTLCaptureTarget>, UnknownMTLCaptureTarget> {
         let object: Option<Retained<AnyObject>> = unsafe { msg_send![self, captureObject] };
         let Some(object) = object else {
@@ -124,7 +132,7 @@ impl MTLCaptureDescriptor {
         Err(UnknownMTLCaptureTarget)
     }
 
-    /// Sets the Metal object that is captured.
+    /// Sets the object that is captured.
     pub fn set_capture_object(
         &self,
         capture_object: Option<&MTLCaptureTarget>,
@@ -135,31 +143,41 @@ impl MTLCaptureDescriptor {
         }
     }
 
-    /// Filesystem path where the GPU trace document will be captured.
+    /// The file path the GPU trace document will be captured to.
     ///
-    /// Must be specified when destination is `MTLCaptureDestination::GPUTraceDocument`.
+    /// Must be specified when [`destination`](Self::destination) is
+    /// [`MTLCaptureDestination::GPU_TRACE_DOCUMENT`]. Returns `None` if no URL is set or the URL is not a
+    /// file URL.
     pub fn output_path(&self) -> Option<PathBuf> {
         let output_url: Option<Retained<NSURL>> = unsafe { msg_send![self, outputURL] };
         output_url.and_then(|url| url.to_file_path())
     }
 
+    /// Sets the file path the GPU trace document will be captured to.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `output_path` cannot be represented as a file URL.
     pub fn set_output_path(
         &self,
         output_path: Option<&Path>,
-    ) {
-        let output_url = output_path.and_then(NSURL::from_file_path);
+    ) -> Result<(), MetalError> {
+        let output_url = output_path.map(|path| file_url(path, "MTLCaptureDescriptor::set_output_path")).transpose()?;
         unsafe {
             let _: () = msg_send![self, setOutputURL: output_url.as_deref()];
         }
+        Ok(())
     }
 }
 
 impl MTLCaptureDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

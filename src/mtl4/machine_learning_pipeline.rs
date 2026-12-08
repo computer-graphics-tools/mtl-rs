@@ -3,14 +3,16 @@ use core::ops::Range;
 use objc2::{
     Message, extern_class, extern_conformance, extern_methods, extern_protocol, msg_send,
     rc::{Allocated, Retained},
-    runtime::ProtocolObject,
+    runtime::{AnyObject, ProtocolObject},
 };
-use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObject, NSObjectProtocol, NSRange, NSString};
+use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSNull, NSObject, NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::{util::checked_range, *};
 
 extern_class!(
     /// Description for a machine learning pipeline state.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4machinelearningpipelinedescriptor?language=objc)
     #[unsafe(super(MTL4PipelineDescriptor, NSObject))]
@@ -37,7 +39,7 @@ impl MTL4MachineLearningPipelineDescriptor {
         #[unsafe(method_family = none)]
         pub fn machine_learning_function_descriptor(&self) -> Option<Retained<MTL4FunctionDescriptor>>;
 
-        /// Setter for [`machineLearningFunctionDescriptor`][Self::machineLearningFunctionDescriptor].
+        /// Setter for [`machine_learning_function_descriptor`][Self::machine_learning_function_descriptor].
         ///
         /// This is [copied][objc2_foundation::NSCopying::copy] when set.
         #[unsafe(method(setMachineLearningFunctionDescriptor:))]
@@ -47,94 +49,89 @@ impl MTL4MachineLearningPipelineDescriptor {
             machine_learning_function_descriptor: Option<&MTL4FunctionDescriptor>,
         );
 
-        /// Sets the dimension of an input tensor at a buffer index.
+        /// Sets the dimensions of the input tensor at `buffer_index`.
         ///
-        /// - Parameters:
-        /// - dimensions: the dimensions of the tensor.
-        /// - bufferIndex: Index of the tensor to modify.
+        /// When the compiled model declares the input as unranked (unknown rank), any concrete `dimensions` are
+        /// accepted. Otherwise the rank of `dimensions` must equal the model's input rank, and each static (non `-1`)
+        /// dimension must match. Pass `None` to leave the input's dimensions unspecified.
         #[unsafe(method(setInputDimensions:atBufferIndex:))]
         #[unsafe(method_family = none)]
-        pub fn set_input_dimensions_at_buffer_index(
+        pub fn set_input_dimensions(
             &self,
             dimensions: Option<&MTLTensorExtents>,
             buffer_index: isize,
         );
-
-        /// Obtains the dimensions of the input tensor at `bufferIndex` if set, `nil` otherwise.
-        #[unsafe(method(inputDimensionsAtBufferIndex:))]
-        #[unsafe(method_family = none)]
-        pub fn input_dimensions_at_buffer_index(
-            &self,
-            buffer_index: isize,
-        ) -> Option<Retained<MTLTensorExtents>>;
 
         /// Resets the descriptor to its default values.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         pub fn reset(&self);
     );
+
+    /// Obtains the dimensions of the input tensor at `buffer_index`.
+    ///
+    /// Returns `None` if the dimensions are unset or unspecified.
+    ///
+    /// # Panics
+    ///
+    /// Panics if Metal returns an object that is neither [`MTLTensorExtents`] nor `NSNull`.
+    pub fn input_dimensions(
+        &self,
+        buffer_index: isize,
+    ) -> Option<Retained<MTLTensorExtents>> {
+        // Metal hands back the `NSNull` placeholder stored by `set_input_dimensions_with_range`.
+        let dimensions: Option<Retained<AnyObject>> =
+            unsafe { msg_send![self, inputDimensionsAtBufferIndex: buffer_index] };
+        let dimensions = dimensions?;
+        if dimensions.downcast_ref::<NSNull>().is_some() {
+            return None;
+        }
+        Some(dimensions.downcast().expect("inputDimensionsAtBufferIndex: returned neither MTLTensorExtents nor NSNull"))
+    }
+
+    /// Sets the dimensions of multiple input tensors on a range of buffer bindings.
+    ///
+    /// Use this method to specify the dimensions of multiple input tensors at a range of indices in a single call.
+    /// A `None` entry leaves the dimensions of the tensor at that index unspecified.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `range.len()` differs from `dimensions.len()`.
+    pub fn set_input_dimensions_with_range(
+        &self,
+        dimensions: &[Option<&MTLTensorExtents>],
+        range: Range<usize>,
+    ) {
+        let range = checked_range(range, dimensions.len());
+        let null = NSNull::null();
+        let dimensions: Vec<&AnyObject> =
+            dimensions.iter().map(|extents| extents.map_or(null.as_ref(), |extents| extents.as_ref())).collect();
+        let dimensions = NSArray::from_slice(&dimensions);
+        unsafe {
+            let _: () = msg_send![self, setInputDimensions: &*dimensions, withRange: range];
+        }
+    }
 }
 
 /// Methods declared on superclass `NSObject`.
 impl MTL4MachineLearningPipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
 }
 
-impl MTL4MachineLearningPipelineDescriptor {
-    /// Assigns an optional string that helps identify pipeline states you create from this descriptor.
-    pub fn label(&self) -> Option<String> {
-        let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
-        s.map(|v| v.to_string())
-    }
-
-    /// Setter for [`label`][Self::label].
-    pub fn set_label(
-        &self,
-        label: Option<&str>,
-    ) {
-        unsafe {
-            let _: () = msg_send![self, setLabel: label.map(NSString::from_str).as_deref()];
-        }
-    }
-
-    /// Sets the dimensions of multiple input tensors on a range of buffer bindings.
-    ///
-    /// Use this method to specify the dimensions of multiple input tensors at a range of indices in a single call.
-    ///
-    /// You can indicate that any tensors in the range have unspecified dimensions by providing `NSNull` at the their
-    /// corresponding index location in the array.
-    ///
-    /// Important: The range's length property needs to match the number of dimensions you provide. Specifically,
-    /// `range.length` needs to match `dimensions.count`.
-    ///
-    /// Parameters:
-    ///
-    /// - `dimensions`: The tensor extents.
-    /// - `range`: The input range to which `dimensions` applies. Its length must
-    ///   equal the number of provided extents.
-    pub fn set_input_dimensions_with_range(
-        &self,
-        dimensions: &[&MTLTensorExtents],
-        range: Range<usize>,
-    ) {
-        let dimensions = NSArray::from_slice(dimensions);
-        let ns_range = NSRange::from(range);
-        unsafe {
-            let _: () = msg_send![self, setInputDimensions: &*dimensions, withRange: ns_range];
-        }
-    }
-}
-
 extern_class!(
     /// Represents reflection information for a machine learning pipeline state.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4machinelearningpipelinereflection?language=objc)
     #[unsafe(super(NSObject))]
@@ -155,8 +152,6 @@ extern_conformance!(
 );
 
 impl MTL4MachineLearningPipelineReflection {
-    extern_methods!();
-
     /// Describes every input and output of the pipeline.
     pub fn bindings(&self) -> Box<[Retained<ProtocolObject<dyn MTLBinding>>]> {
         let bindings: Retained<NSArray<ProtocolObject<dyn MTLBinding>>> = unsafe { msg_send![self, bindings] };
@@ -167,10 +162,12 @@ impl MTL4MachineLearningPipelineReflection {
 /// Methods declared on superclass `NSObject`.
 impl MTL4MachineLearningPipelineReflection {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -180,7 +177,9 @@ impl MTL4MachineLearningPipelineReflection {
 extern_protocol!(
     /// A pipeline state that you can use with machine-learning encoder instances.
     ///
-    /// See ``MTL4MachineLearningCommandEncoder`` for more information.
+    /// See [`MTL4MachineLearningCommandEncoder`] for more information.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4machinelearningpipelinestate?language=objc)
     ///
@@ -204,8 +203,8 @@ extern_protocol!(
 
         /// Obtain the size of the heap, in bytes, this pipeline requires during the execution.
         ///
-        /// Use this value to allocate a ``MTLHeap`` instance of sufficient size that you can then provide to
-        /// ``MTL4MachineLearningCommandEncoder/dispatchNetworkWithIntermediatesHeap:``.
+        /// Use this value to allocate a [`MTLHeap`] instance of sufficient size that you can then provide to
+        /// [`MTL4MachineLearningCommandEncoder::dispatch_network`].
         ///
         /// Metal uses this heap to store intermediate data as it executes the pipeline. It is your responsibility to provide
         /// a heap at least as large as this property requests.
@@ -215,6 +214,7 @@ extern_protocol!(
     }
 );
 
+/// Rust-native accessors for [`MTL4MachineLearningPipelineState`] that convert Foundation types.
 pub trait MTL4MachineLearningPipelineStateExt: MTL4MachineLearningPipelineState + Message {
     /// Queries the string that helps identify this object.
     fn label(&self) -> Option<String> {
@@ -224,3 +224,17 @@ pub trait MTL4MachineLearningPipelineStateExt: MTL4MachineLearningPipelineState 
 }
 
 impl<T: MTL4MachineLearningPipelineState + Message> MTL4MachineLearningPipelineStateExt for T {}
+
+#[cfg(test)]
+mod tests {
+    use crate::{MTL4MachineLearningPipelineDescriptor, MTLTensorExtents};
+
+    #[test]
+    fn set_input_dimensions_with_range_leaves_none_entries_unspecified() {
+        let descriptor = MTL4MachineLearningPipelineDescriptor::new();
+        let extents = MTLTensorExtents::with_values(&[2, 3]).unwrap();
+        descriptor.set_input_dimensions_with_range(&[Some(&extents), None], 0..2);
+        assert_eq!(descriptor.input_dimensions(0).map(|extents| extents.rank()), Some(2));
+        assert!(descriptor.input_dimensions(1).is_none());
+    }
+}

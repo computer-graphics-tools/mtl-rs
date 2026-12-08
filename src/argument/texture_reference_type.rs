@@ -1,9 +1,11 @@
 use objc2::{extern_class, extern_methods, runtime::NSObject};
 
-use crate::{MTLDataType, MTLType};
+use crate::{MTLBindingAccess, MTLDataType, MTLTextureType, MTLType};
 
 extern_class!(
-    /// Reflection for a texture reference type.
+    /// Reflection for a texture in a struct or array.
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltexturereferencetype?language=objc)
     ///
     /// Availability: macOS 10.13+, iOS 11.0+
     #[unsafe(super(MTLType, NSObject))]
@@ -13,22 +15,22 @@ extern_class!(
 
 impl MTLTextureReferenceType {
     extern_methods!(
-        /// The underlying data type for the texture (half, float, int, or uint).
+        /// The component data type of the texture: half, float, int, or uint.
         #[unsafe(method(textureDataType))]
         #[unsafe(method_family = none)]
         pub fn texture_data_type(&self) -> MTLDataType;
 
-        /// The texture type (1D, 2D, etc.).
+        /// The texture type, such as 1D or 2D.
         #[unsafe(method(textureType))]
         #[unsafe(method_family = none)]
-        pub fn texture_type(&self) -> crate::MTLTextureType;
+        pub fn texture_type(&self) -> MTLTextureType;
 
-        /// Read/write access for the texture.
+        /// The read/write permissions of the texture.
         #[unsafe(method(access))]
         #[unsafe(method_family = none)]
-        pub fn access(&self) -> crate::argument::MTLBindingAccess;
+        pub fn access(&self) -> MTLBindingAccess;
 
-        /// Whether this is a depth texture.
+        /// Whether the texture is a depth texture.
         #[unsafe(method(isDepthTexture))]
         #[unsafe(method_family = none)]
         pub fn is_depth_texture(&self) -> bool;

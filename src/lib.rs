@@ -1,5 +1,48 @@
 //! Rust bindings for Apple's Metal API.
 //!
+//! Metal protocols such as [`MTLDevice`] and [`MTLBuffer`] are Rust traits implemented by
+//! [`ProtocolObject`](objc2::runtime::ProtocolObject), and Metal classes such as [`MTLTextureDescriptor`] are Rust structs. Objects
+//! are held as reference-counted [`Retained`] handles. Names follow Metal, with methods in
+//! `snake_case` and Swift's refined names where they are cleaner.
+//!
+//! Foundation types stay out of the public API: strings are `&str`/[`String`], arrays are slices in
+//! and `Box<[T]>` out, file URLs are [`Path`](std::path::Path)/[`PathBuf`](std::path::PathBuf), data
+//! is `&[u8]`/`Box<[u8]>`, ranges are [`Range<usize>`](core::ops::Range), `NSError` out-parameters
+//! become `Result<T, MetalError>`, and blocks become closures.
+//!
+//! # Extension traits
+//!
+//! Methods that are direct Objective-C calls live on the protocol trait itself, for example
+//! [`MTLBuffer::length`]. Methods that convert Foundation types, report errors, or take closures
+//! live on a companion `Ext` trait with a blanket implementation, for example
+//! [`MTLDeviceExt::new_library_with_source`]. Import both, or use [`prelude`], which re-exports
+//! every `Ext` trait.
+//!
+//! # Example
+//!
+//! ```
+//! use metal::{MTLBuffer, MTLDevice, MTLDeviceExt, MTLResourceOptions};
+//!
+//! let Some(device) = <dyn MTLDevice>::system_default() else {
+//!     return; // No Metal device, for example in a virtual machine.
+//! };
+//! let input = [1.0f32, 2.0, 3.0, 4.0];
+//! let bytes: Vec<u8> = input.iter().flat_map(|value| value.to_ne_bytes()).collect();
+//! let buffer = device
+//!     .new_buffer_with_data(&bytes, MTLResourceOptions::STORAGE_MODE_SHARED)
+//!     .expect("buffer allocation");
+//! assert_eq!(buffer.length(), size_of_val(&input));
+//! println!("{} has unified memory: {}", device.name(), device.has_unified_memory());
+//! ```
+//!
+//! # Availability
+//!
+//! Each item documents the OS versions that introduced it as `Availability: macOS X+, iOS Y+`.
+//! The crate links Metal normally, so calling a method the running OS lacks is an Objective-C
+//! "unrecognized selector" error; check the OS version first with [`objc2::available!`].
+//! Exported C functions and constants that are newer than the oldest supported OS are resolved
+//! at run time and return `None` when the running OS does not provide them.
+//!
 //! # Thread safety
 //!
 //! These bindings use Apple's documented thread-safety guarantees and Swift
@@ -19,12 +62,36 @@
 //! Asynchronous callbacks have a separate contract: their captured state must be
 //! `Send + Sync` even when a callback argument is not a thread-safe object.
 
+// `extern_protocol!` recurses once per method attribute; fully documented large protocols exceed the default 128.
+#![recursion_limit = "256"]
+
 use block2::Block;
+use objc2::rc::Retained;
+use objc2_foundation::NSError;
 
 trait CallbackBlock {
     type Signature: ?Sized;
 
     fn as_block(&self) -> &Block<Self::Signature>;
+}
+
+/// Crate-internal `NSError` bridging; a trait so Foundation types stay out of
+/// [`MetalError`]'s public API.
+trait MetalErrorBridge: Sized {
+    fn invalid_input(
+        operation: &str,
+        description: &str,
+    ) -> Self;
+
+    fn from_nserror(error: Retained<NSError>) -> Self;
+
+    unsafe fn from_unretained(error: *mut NSError) -> Option<Self>;
+
+    unsafe fn result_from_nullable<T: ?Sized>(
+        value: Option<Retained<T>>,
+        error: *mut NSError,
+        operation: &str,
+    ) -> Result<Retained<T>, Self>;
 }
 
 mod acceleration_structure;
@@ -49,7 +116,6 @@ mod counters;
 mod data_type;
 mod depth_stencil;
 mod device;
-mod device_certification;
 mod drawable;
 mod dynamic_library;
 mod error;
@@ -71,6 +137,7 @@ mod library;
 mod linked_functions;
 mod log_state;
 mod mtl4;
+mod new_object_completion_handler;
 mod parallel_render_command_encoder;
 mod pipeline;
 mod pixel_format;
@@ -93,6 +160,10 @@ mod vertex_descriptor;
 mod visible_function_table;
 
 pub mod prelude;
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
 pub use acceleration_structure::*;
 pub use acceleration_structure_command_encoder::*;
 pub use acceleration_structure_types::*;
@@ -115,7 +186,6 @@ pub use counters::*;
 pub use data_type::*;
 pub use depth_stencil::*;
 pub use device::*;
-pub use device_certification::*;
 pub use drawable::*;
 pub use dynamic_library::*;
 pub use error::*;
@@ -137,6 +207,7 @@ pub use library::*;
 pub use linked_functions::*;
 pub use log_state::*;
 pub use mtl4::*;
+pub use new_object_completion_handler::*;
 pub use parallel_render_command_encoder::*;
 pub use pipeline::*;
 pub use pixel_format::*;

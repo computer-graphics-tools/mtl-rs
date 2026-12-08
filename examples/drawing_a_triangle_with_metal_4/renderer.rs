@@ -62,18 +62,17 @@ impl TriangleRenderer {
         // distinct from mtl-rs types, so msg_send is needed for layer setup.
         unsafe {
             let _: () = msg_send![&*metal_layer, setDevice: &*device];
-            let _: () = msg_send![&*metal_layer, setPixelFormat: MTLPixelFormat::BGRA8Unorm];
+            let _: () = msg_send![&*metal_layer, setPixelFormat: MTLPixelFormat::BGRA8_UNORM];
         }
 
         let shader_library = device.new_library_with_source(SHADER_SOURCE, None).map_err(|error| error.to_string())?;
-        let vertex_function = shader_library.new_function_with_name("vertex_shader").ok_or("Missing vertex_shader")?;
-        let fragment_function =
-            shader_library.new_function_with_name("fragment_shader").ok_or("Missing fragment_shader")?;
+        let vertex_function = shader_library.new_function("vertex_shader").ok_or("Missing vertex_shader")?;
+        let fragment_function = shader_library.new_function("fragment_shader").ok_or("Missing fragment_shader")?;
 
         let pipeline_descriptor = MTLRenderPipelineDescriptor::new();
         pipeline_descriptor.set_vertex_function(Some(&vertex_function));
         pipeline_descriptor.set_fragment_function(Some(&fragment_function));
-        pipeline_descriptor.color_attachments().get(0).set_pixel_format(MTLPixelFormat::BGRA8Unorm);
+        pipeline_descriptor.color_attachments().get(0).set_pixel_format(MTLPixelFormat::BGRA8_UNORM);
         let render_pipeline_state = device
             .new_render_pipeline_state_with_descriptor(&pipeline_descriptor)
             .map_err(|error| error.to_string())?;
@@ -113,7 +112,7 @@ impl TriangleRenderer {
         height: u32,
     ) {
         self.viewport_size = [width, height];
-        let pointer = self.viewport_size_buffer.contents().as_ptr() as *mut [u32; 2];
+        let pointer = self.viewport_size_buffer.contents() as *mut [u32; 2];
         unsafe { *pointer = self.viewport_size };
         self.metal_layer.setDrawableSize(CGSize {
             width: width as f64,
@@ -128,13 +127,13 @@ impl TriangleRenderer {
         if self.frame_number > MAX_FRAMES_IN_FLIGHT as u64 {
             let earlier_frame = self.frame_number - MAX_FRAMES_IN_FLIGHT as u64;
             if self.shared_event.signaled_value() < earlier_frame {
-                self.shared_event.wait_until_signaled_value_timeout_ms(earlier_frame, 1000);
+                self.shared_event.wait_until_signaled_value(earlier_frame, 1000);
             }
         }
 
         let vertex_buffer = &self.vertex_buffers[frame_index];
         let rotation_degrees = (self.frame_number % 360) as f32;
-        write_rotating_triangle_vertices(rotation_degrees, vertex_buffer.contents().as_ptr() as *mut VertexData);
+        write_rotating_triangle_vertices(rotation_degrees, vertex_buffer.contents() as *mut VertexData);
 
         // CAMetalLayer/CAMetalDrawable return objc2-metal types; use msg_send
         // to stay in mtl-rs's type system.
@@ -147,18 +146,18 @@ impl TriangleRenderer {
 
         let drawable_texture: Retained<ProtocolObject<dyn MTLTexture>> = unsafe { msg_send![&*drawable, texture] };
 
-        let render_pass_descriptor = MTLRenderPassDescriptor::render_pass_descriptor();
+        let render_pass_descriptor = MTLRenderPassDescriptor::new();
         let color_attachment = render_pass_descriptor.color_attachments().get(0);
 
         color_attachment.set_texture(Some(&drawable_texture));
-        color_attachment.set_load_action(MTLLoadAction::Clear);
+        color_attachment.set_load_action(MTLLoadAction::CLEAR);
         color_attachment.set_clear_color(MTLClearColor {
             red: 0.1,
             green: 0.1,
             blue: 0.15,
             alpha: 1.0,
         });
-        color_attachment.set_store_action(MTLStoreAction::Store);
+        color_attachment.set_store_action(MTLStoreAction::STORE);
 
         let command_buffer = match self.command_queue.command_buffer() {
             Some(command_buffer) => command_buffer,
@@ -186,7 +185,7 @@ impl TriangleRenderer {
         render_command_encoder.end_encoding();
 
         command_buffer.present_drawable(&drawable);
-        command_buffer.encode_signal_event_value(ProtocolObject::from_ref(&*self.shared_event), self.frame_number);
+        command_buffer.encode_signal_event(ProtocolObject::from_ref(&*self.shared_event), self.frame_number);
         command_buffer.commit();
     }
 }

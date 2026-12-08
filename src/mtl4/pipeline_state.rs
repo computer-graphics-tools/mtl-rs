@@ -9,6 +9,8 @@ use crate::*;
 
 /// Option mask for requesting reflection information at pipeline build time.
 ///
+/// Availability: macOS 26.0+, iOS 26.0+
+///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4shaderreflection?language=objc)
 // NS_OPTIONS
 #[repr(transparent)]
@@ -38,6 +40,8 @@ unsafe impl RefEncode for MTL4ShaderReflection {
 
 /// Enumeration for controlling alpha-to-one state of a pipeline state object.
 ///
+/// Availability: macOS 26.0+, iOS 26.0+
+///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4alphatoonestate?language=objc)
 // NS_ENUM
 #[repr(transparent)]
@@ -61,6 +65,8 @@ unsafe impl RefEncode for MTL4AlphaToOneState {
 }
 
 /// Enumeration for controlling alpha-to-coverage state of a pipeline state object.
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4alphatocoveragestate?language=objc)
 // NS_ENUM
@@ -86,6 +92,8 @@ unsafe impl RefEncode for MTL4AlphaToCoverageState {
 
 /// Enumeration for controlling the blend state of a pipeline state object.
 ///
+/// Availability: macOS 26.0+, iOS 26.0+
+///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4blendstate?language=objc)
 // NS_ENUM
 #[repr(transparent)]
@@ -100,7 +108,7 @@ impl MTL4BlendState {
     pub const ENABLED: Self = Self(1);
     /// Defers determining the blending stage.
     ///
-    /// Behaves as ``MTL4BlendStateDisabled`` until you specialize this pipeline value.
+    /// Behaves as [`MTL4BlendState::DISABLED`] until you specialize this pipeline value.
     #[doc(alias = "MTL4BlendStateUnspecialized")]
     pub const UNSPECIALIZED: Self = Self(2);
 }
@@ -113,7 +121,9 @@ unsafe impl RefEncode for MTL4BlendState {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-/// Enumeration for controlling support for ``MTLIndirectCommandBuffer``.
+/// Enumeration for controlling support for [`MTLIndirectCommandBuffer`].
+///
+/// Availability: macOS 26.0+, iOS 26.0+
 ///
 /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4indirectcommandbuffersupportstate?language=objc)
 // NS_ENUM
@@ -140,7 +150,9 @@ unsafe impl RefEncode for MTL4IndirectCommandBufferSupportState {
 extern_class!(
     /// Provides options controlling how to compile a pipeline state.
     ///
-    /// You provide these options through the ``MTL4PipelineDescriptor`` class at compilation time.
+    /// You provide these options through the [`MTL4PipelineDescriptor`] class at compilation time.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelineoptions?language=objc)
     #[unsafe(super(NSObject))]
@@ -167,7 +179,7 @@ impl MTL4PipelineOptions {
         #[unsafe(method_family = none)]
         pub fn shader_validation(&self) -> MTLShaderValidation;
 
-        /// Setter for [`shaderValidation`][Self::shaderValidation].
+        /// Setter for [`shader_validation`][Self::shader_validation].
         #[unsafe(method(setShaderValidation:))]
         #[unsafe(method_family = none)]
         pub fn set_shader_validation(
@@ -180,7 +192,7 @@ impl MTL4PipelineOptions {
         #[unsafe(method_family = none)]
         pub fn shader_reflection(&self) -> MTL4ShaderReflection;
 
-        /// Setter for [`shaderReflection`][Self::shaderReflection].
+        /// Setter for [`shader_reflection`][Self::shader_reflection].
         #[unsafe(method(setShaderReflection:))]
         #[unsafe(method_family = none)]
         pub fn set_shader_reflection(
@@ -193,10 +205,12 @@ impl MTL4PipelineOptions {
 /// Methods declared on superclass `NSObject`.
 impl MTL4PipelineOptions {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -205,6 +219,8 @@ impl MTL4PipelineOptions {
 
 extern_class!(
     /// Base type for descriptors you use for building pipeline state objects.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinedescriptor?language=objc)
     #[unsafe(super(NSObject))]
@@ -264,10 +280,12 @@ impl MTL4PipelineDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4PipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated instance with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

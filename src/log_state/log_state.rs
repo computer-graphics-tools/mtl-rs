@@ -1,10 +1,10 @@
 use objc2::{Message, extern_protocol, msg_send};
 use objc2_foundation::NSObjectProtocol;
 
-use crate::MTLLogHandler;
+use crate::{CallbackBlock, MTLLogHandler};
 
 extern_protocol!(
-    /// Log state for handling GPU log messages.
+    /// The shader logging state of a command queue or command buffer.
     ///
     /// Availability: macOS 15.0+, iOS 18.0+
     ///
@@ -18,9 +18,11 @@ extern_protocol!(
     pub unsafe trait MTLLogState: NSObjectProtocol + Send + Sync {}
 );
 
-#[allow(unused)]
+/// Rust-native handler registration for [`MTLLogState`].
 pub trait MTLLogStateExt: MTLLogState + Message {
-    /// Add a log handler block.
+    /// Adds a handler for log message output.
+    ///
+    /// In the absence of any handlers, log messages go through the default handler.
     fn add_log_handler(
         &self,
         handler: &MTLLogHandler,

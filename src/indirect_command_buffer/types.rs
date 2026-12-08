@@ -1,31 +1,43 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Commands that may be performed indirectly (from `MTLIndirectCommandType`).
+/// A bit field of the commands an indirect command buffer may perform.
 ///
 /// Availability: macOS 10.14+, iOS 12.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindirectcommandtype?language=objc)
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MTLIndirectCommandType(pub usize);
 bitflags::bitflags! {
     impl MTLIndirectCommandType: usize {
-        /// Availability: macOS 10.14+, iOS 12.0+
-        const Draw = 1<<0;
-        /// Availability: macOS 10.14+, iOS 12.0+
-        const DrawIndexed = 1<<1;
-        /// Availability: tvOS 14.5+
-        const DrawPatches = 1<<2;
-        /// Availability: tvOS 14.5+
-        const DrawIndexedPatches = 1<<3;
-        /// Dispatch threadgroups with concurrent execution.
-        /// Availability: macOS 11.0+, iOS 13.0+
-        const ConcurrentDispatch = 1<<5;
-        /// Dispatch threads with concurrent execution.
-        /// Availability: macOS 11.0+, iOS 13.0+
-        const ConcurrentDispatchThreads = 1<<6;
-        /// Availability: macOS 14.0+, iOS 17.0+
-        const DrawMeshThreadgroups = 1<<7;
-        /// Availability: macOS 14.0+, iOS 17.0+
-        const DrawMeshThreads = 1<<8;
+        /// Draws primitives.
+        const DRAW = 1<<0;
+        /// Draws indexed primitives.
+        const DRAW_INDEXED = 1<<1;
+        /// Draws tessellated patches.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+, tvOS 14.5+
+        const DRAW_PATCHES = 1<<2;
+        /// Draws tessellated indexed patches.
+        ///
+        /// Availability: macOS 10.14+, iOS 12.0+, tvOS 14.5+
+        const DRAW_INDEXED_PATCHES = 1<<3;
+        /// Dispatches threadgroups with concurrent execution.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
+        const CONCURRENT_DISPATCH = 1<<5;
+        /// Dispatches threads with concurrent execution.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
+        const CONCURRENT_DISPATCH_THREADS = 1<<6;
+        /// Draws mesh threadgroups.
+        ///
+        /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
+        const DRAW_MESH_THREADGROUPS = 1<<7;
+        /// Draws mesh threads.
+        ///
+        /// Availability: macOS 14.0+, iOS 17.0+, tvOS 18.1+, visionOS 2.1+
+        const DRAW_MESH_THREADS = 1<<8;
     }
 }
 
@@ -37,13 +49,17 @@ unsafe impl RefEncode for MTLIndirectCommandType {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-/// Execution range for indirect command buffer (from `MTLIndirectCommandBufferExecutionRange`).
+/// The data layout for specifying an indirect command buffer execution range.
 ///
 /// Availability: macOS 10.14+, Mac Catalyst 13.0+, iOS 13.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindirectcommandbufferexecutionrange?language=objc)
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MTLIndirectCommandBufferExecutionRange {
+    /// The index of the first command to execute.
     pub location: u32,
+    /// The number of commands to execute.
     pub length: u32,
 }
 
@@ -75,7 +91,7 @@ unsafe impl RefEncode for MTLIndirectCommandBufferExecutionRange {
 mod tests {
     use core::mem::{align_of, size_of};
 
-    use super::*;
+    use crate::MTLIndirectCommandBufferExecutionRange;
 
     #[test]
     fn execution_range_matches_metal_layout() {

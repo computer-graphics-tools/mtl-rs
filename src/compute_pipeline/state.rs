@@ -2,22 +2,26 @@ use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolO
 use objc2_foundation::{NSArray, NSString};
 
 use crate::{
-    MTL4BinaryFunction, MTLAllocation, MTLDevice, MTLFunction, MTLFunctionHandle, MTLIntersectionFunctionTable,
-    MTLIntersectionFunctionTableDescriptor, MTLResourceID, MTLShaderValidation, MTLSize, MTLVisibleFunctionTable,
-    MTLVisibleFunctionTableDescriptor, MetalError,
+    MTL4BinaryFunction, MTLAllocation, MTLComputePipelineReflection, MTLDevice, MTLForwardProgressUsage, MTLFunction,
+    MTLFunctionHandle, MTLIntersectionFunctionTable, MTLIntersectionFunctionTableDescriptor, MTLResourceID,
+    MTLShaderValidation, MTLSize, MTLVisibleFunctionTable, MTLVisibleFunctionTableDescriptor, MetalError,
+    MetalErrorBridge,
 };
 
 extern_protocol!(
     /// A handle to compiled code for a compute function.
     ///
+    /// A compute pipeline state is a single compute function. It can only be used with the device that it was
+    /// created against.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlcomputepipelinestate?language=objc)
+    ///
     /// # Safety
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLComputePipelineState` protocol.
-    #[expect(
-        clippy::missing_safety_doc,
-        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
-    )]
     ///
     /// # Thread safety
     ///
@@ -26,8 +30,12 @@ extern_protocol!(
     /// > `protocol MTLComputePipelineState : MTLAllocation, Sendable`
     ///
     /// The `Send` and `Sync` bounds rely on this guarantee.
+    #[expect(
+        clippy::missing_safety_doc,
+        reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
+    )]
     pub unsafe trait MTLComputePipelineState: MTLAllocation + Send + Sync {
-        /// The device this resource was created against.
+        /// The device this resource was created against. This resource can only be used with this device.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]
         fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>>;
@@ -37,44 +45,62 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn max_total_threads_per_threadgroup(&self) -> usize;
 
-        /// For most efficient execution, the threadgroup size should be a multiple of this.
+        /// For most efficient execution, the threadgroup size should be a multiple of this when executing the
+        /// kernel.
         #[unsafe(method(threadExecutionWidth))]
         #[unsafe(method_family = none)]
         fn thread_execution_width(&self) -> usize;
 
         /// The length in bytes of threadgroup memory that is statically allocated.
+        ///
+        /// Availability: macOS 10.13+, iOS 11.0+
         #[unsafe(method(staticThreadgroupMemoryLength))]
         #[unsafe(method_family = none)]
         fn static_threadgroup_memory_length(&self) -> usize;
 
-        /// Handle of the GPU resource suitable for storing in an Argument Buffer
+        /// Handle of the GPU resource suitable for storing in an argument buffer.
+        ///
+        /// Availability: macOS 13.0+, iOS 16.0+
         #[unsafe(method(gpuResourceID))]
         #[unsafe(method_family = none)]
         fn gpu_resource_id(&self) -> MTLResourceID;
 
-        /// Provides access to this compute pipeline's reflection.
-        /// Reflection is `None` if you create the pipeline state directly from the `MTLDevice` protocol.
+        /// The compute pipeline's reflection information, if available.
+        ///
+        /// `None` by default to reduce memory footprint. To create reflection, build the pipeline with an
+        /// [`MTL4Compiler`](crate::MTL4Compiler) from an [`MTL4PipelineDescriptor`](crate::MTL4PipelineDescriptor)
+        /// whose [`MTL4PipelineOptions`](crate::MTL4PipelineOptions) configure shader reflection. Always `None`
+        /// for pipeline states created from an [`MTLDevice`].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(reflection))]
         #[unsafe(method_family = none)]
-        fn reflection(&self) -> Option<Retained<super::MTLComputePipelineReflection>>;
+        fn reflection(&self) -> Option<Retained<MTLComputePipelineReflection>>;
 
-        /// Allocate a visible function table for the pipeline with the provided descriptor.
+        /// Allocates a visible function table for the pipeline with the provided descriptor.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(newVisibleFunctionTableWithDescriptor:))]
         #[unsafe(method_family = new)]
-        fn new_visible_function_table_with_descriptor(
+        fn new_visible_function_table(
             &self,
             descriptor: &MTLVisibleFunctionTableDescriptor,
         ) -> Option<Retained<ProtocolObject<dyn MTLVisibleFunctionTable>>>;
 
-        /// Allocate an intersection function table for the pipeline with the provided descriptor.
+        /// Allocates an intersection function table for the pipeline with the provided descriptor.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(newIntersectionFunctionTableWithDescriptor:))]
         #[unsafe(method_family = new)]
-        fn new_intersection_function_table_with_descriptor(
+        fn new_intersection_function_table(
             &self,
             descriptor: &MTLIntersectionFunctionTableDescriptor,
         ) -> Option<Retained<ProtocolObject<dyn MTLIntersectionFunctionTable>>>;
 
-        /// Returns a handle for a binary function linked into this pipeline.
+        /// Returns the function handle for a function this pipeline links at the binary level, or `None` if
+        /// `function` matches no function in this pipeline state.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(functionHandleWithBinaryFunction:))]
         #[unsafe(method_family = none)]
         fn function_handle_with_binary_function(
@@ -82,7 +108,9 @@ extern_protocol!(
             function: &ProtocolObject<dyn MTL4BinaryFunction>,
         ) -> Option<Retained<ProtocolObject<dyn MTLFunctionHandle>>>;
 
-        /// Returns the length, in bytes, of imageblock memory for the given dimensions.
+        /// Returns the imageblock memory length for the given imageblock dimensions.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
         #[unsafe(method(imageblockMemoryLengthForDimensions:))]
         #[unsafe(method_family = none)]
         fn imageblock_memory_length_for_dimensions(
@@ -90,12 +118,17 @@ extern_protocol!(
             imageblock_dimensions: MTLSize,
         ) -> usize;
 
-        /// Whether this pipeline state can be used through an indirect command buffer.
+        /// Whether this pipeline state is usable through an indirect command buffer.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
         #[unsafe(method(supportIndirectCommandBuffers))]
         #[unsafe(method_family = none)]
         fn support_indirect_command_buffers(&self) -> bool;
 
-        /// Returns a handle for a function linked into this pipeline.
+        /// Returns the function handle for `function` from the pipeline state, or `None` if the pipeline does
+        /// not contain it.
+        ///
+        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
         #[unsafe(method(functionHandleWithFunction:))]
         #[unsafe(method_family = none)]
         fn function_handle_with_function(
@@ -103,34 +136,75 @@ extern_protocol!(
             function: &ProtocolObject<dyn MTLFunction>,
         ) -> Option<Retained<ProtocolObject<dyn MTLFunctionHandle>>>;
 
-        /// The shader-validation mode used to create this pipeline.
+        /// The current state of Metal Shader Validation for the pipeline.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(shaderValidation))]
         #[unsafe(method_family = none)]
         fn shader_validation(&self) -> MTLShaderValidation;
 
         /// The required size of every compute threadgroup.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(requiredThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         fn required_threads_per_threadgroup(&self) -> MTLSize;
+
+        /// The recommended number of threadgroups per grid for a persistent kernel dispatched with
+        /// `threads_per_threadgroup`.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(recommendedPersistentThreadgroupsPerGridForThreadsPerThreadgroup:))]
+        #[unsafe(method_family = none)]
+        fn recommended_persistent_threadgroups_per_grid_for_threads_per_threadgroup(
+            &self,
+            threads_per_threadgroup: MTLSize,
+        ) -> usize;
+
+        /// The forward progress guarantee the pipeline was created with.
+        ///
+        /// Availability: macOS 27.0+, iOS 27.0+
+        #[unsafe(method(forwardProgressUsage))]
+        #[unsafe(method_family = none)]
+        fn forward_progress_usage(&self) -> MTLForwardProgressUsage;
     }
 );
 
+/// Methods of [`MTLComputePipelineState`] that convert Foundation types to Rust types.
 pub trait MTLComputePipelineStateExt: MTLComputePipelineState + Message {
+    /// A string to help identify this object.
+    ///
+    /// Availability: macOS 10.13+, iOS 11.0+
     fn label(&self) -> Option<String>;
 
-    /// Returns a handle to the named function in this pipeline, for use with function tables.
+    /// Returns the function handle for a function this pipeline links at the Metal IR level by `name`, or
+    /// `None` if no function in this pipeline state matches the name.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     fn function_handle_with_name(
         &self,
         name: &str,
     ) -> Option<Retained<ProtocolObject<dyn MTLFunctionHandle>>>;
 
-    /// Creates a pipeline state by adding MTL4 binary functions.
+    /// Allocates a new compute pipeline state by adding binary functions to this pipeline state.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the pipeline state.
     fn new_compute_pipeline_state_with_binary_functions(
         &self,
         additional_binary_functions: &[&ProtocolObject<dyn MTL4BinaryFunction>],
     ) -> Result<Retained<ProtocolObject<dyn MTLComputePipelineState>>, MetalError>;
 
-    /// Creates a pipeline state by adding legacy binary functions.
+    /// Allocates a new compute pipeline state by adding binary functions to this pipeline state.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// # Errors
+    ///
+    /// Returns the error Metal reports when it cannot create the pipeline state.
     fn new_compute_pipeline_state_with_additional_binary_functions(
         &self,
         functions: &[&ProtocolObject<dyn MTLFunction>],

@@ -5,12 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::MTLBlitPassSampleBufferAttachmentDescriptorArray;
+use crate::MTLBlitPassSampleBufferAttachmentDescriptorArray;
 
 extern_class!(
-    /// MTLBlitPassDescriptor represents a collection of attachments to be used to create a concrete blit command encoder.
+    /// A collection of attachments used to create a concrete blit command encoder.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlblitpassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLBlitPassDescriptor;
@@ -30,11 +32,6 @@ extern_conformance!(
 
 impl MTLBlitPassDescriptor {
     extern_methods!(
-        /// Create an autoreleased default frame buffer descriptor.
-        #[unsafe(method(blitPassDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn blit_pass_descriptor() -> Retained<MTLBlitPassDescriptor>;
-
         /// An array of sample buffers and associated sample indices.
         #[unsafe(method(sampleBufferAttachments))]
         #[unsafe(method_family = none)]
@@ -44,10 +41,12 @@ impl MTLBlitPassDescriptor {
 
 impl MTLBlitPassDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated blit pass descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a default blit pass descriptor.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

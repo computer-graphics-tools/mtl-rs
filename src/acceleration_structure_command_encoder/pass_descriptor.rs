@@ -5,13 +5,14 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use super::MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray;
+use crate::MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray;
 
 extern_class!(
-    /// Pass descriptor representing a collection of attachments used to create
-    /// a concrete acceleration structure encoder.
+    /// A collection of attachments to be used to create a concrete acceleration structure encoder.
     ///
     /// Availability: macOS 13.0+, iOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlaccelerationstructurepassdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLAccelerationStructurePassDescriptor;
@@ -31,12 +32,6 @@ extern_conformance!(
 
 impl MTLAccelerationStructurePassDescriptor {
     extern_methods!(
-        /// Create a default acceleration structure pass descriptor (autoreleased
-        /// in Objective-C terms).
-        #[unsafe(method(accelerationStructurePassDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn acceleration_structure_pass_descriptor() -> Retained<MTLAccelerationStructurePassDescriptor>;
-
         /// An array of sample buffers and associated sample indices.
         #[unsafe(method(sampleBufferAttachments))]
         #[unsafe(method_family = none)]
@@ -46,12 +41,15 @@ impl MTLAccelerationStructurePassDescriptor {
     );
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLAccelerationStructurePassDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

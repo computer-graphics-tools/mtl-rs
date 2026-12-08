@@ -8,9 +8,11 @@ use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSSt
 use crate::{MTLBinaryArchive, MTLFunctionConstantValues, MTLFunctionOptions};
 
 extern_class!(
-    /// Descriptor for locating and specializing a visible function.
+    /// Describes a function to create from a library.
     ///
     /// Availability: macOS 11.0+, iOS 14.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlfunctiondescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLFunctionDescriptor;
@@ -30,17 +32,12 @@ extern_conformance!(
 
 impl MTLFunctionDescriptor {
     extern_methods!(
-        /// Create an autoreleased function descriptor.
-        #[unsafe(method(functionDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn function_descriptor() -> Retained<MTLFunctionDescriptor>;
-
-        /// Options for creating the Function.
+        /// The options to use for the new function.
         #[unsafe(method(options))]
         #[unsafe(method_family = none)]
         pub fn options(&self) -> MTLFunctionOptions;
 
-        /// Setter for [`options`][Self::options].
+        /// Sets [`options`][Self::options].
         #[unsafe(method(setOptions:))]
         #[unsafe(method_family = none)]
         pub fn set_options(
@@ -48,44 +45,40 @@ impl MTLFunctionDescriptor {
             options: MTLFunctionOptions,
         );
 
-        /// The set of constant values assigned to the function constants. Compilation fails if you do not provide valid
-        /// constant values for all required function constants.
+        /// The constant values assigned to the function constants.
+        ///
+        /// Compilation fails if valid constant values are not provided for all required function constants.
         #[unsafe(method(constantValues))]
         #[unsafe(method_family = none)]
         pub fn constant_values(&self) -> Option<Retained<MTLFunctionConstantValues>>;
 
+        /// Sets [`constant_values`][Self::constant_values]; the values are copied.
         #[unsafe(method(setConstantValues:))]
         #[unsafe(method_family = none)]
         pub fn set_constant_values(
             &self,
             values: Option<&MTLFunctionConstantValues>,
         );
-    );
-}
 
-/// Methods declared on superclass `NSObject`.
-impl MTLFunctionDescriptor {
-    extern_methods!(
+        /// Initializes an allocated descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
-}
 
-#[allow(unused)]
-impl MTLFunctionDescriptor {
-    /// The name of the visible function to find.
-    fn name(&self) -> Option<String> {
-        let s: Option<Retained<NSString>> = unsafe { msg_send![self, name] };
-        s.map(|v| v.to_string())
+    /// The name of the `visible` function to find.
+    pub fn name(&self) -> Option<String> {
+        let name: Option<Retained<NSString>> = unsafe { msg_send![self, name] };
+        name.map(|name| name.to_string())
     }
 
-    /// Setter for [`name`][Self::name].
-    fn set_name(
+    /// Sets [`name`][Self::name].
+    pub fn set_name(
         &self,
         name: Option<&str>,
     ) {
@@ -94,14 +87,14 @@ impl MTLFunctionDescriptor {
         }
     }
 
-    /// An optional new name for a visible function to allow reuse with different specializations.
-    fn specialized_name(&self) -> Option<String> {
-        let s: Option<Retained<NSString>> = unsafe { msg_send![self, specializedName] };
-        s.map(|v| v.to_string())
+    /// An optional new name for a `visible` function to allow reuse with different specializations.
+    pub fn specialized_name(&self) -> Option<String> {
+        let name: Option<Retained<NSString>> = unsafe { msg_send![self, specializedName] };
+        name.map(|name| name.to_string())
     }
 
-    /// Setter for [`specialized_name`][Self::specialized_name].
-    fn set_specialized_name(
+    /// Sets [`specialized_name`][Self::specialized_name].
+    pub fn set_specialized_name(
         &self,
         specialized_name: Option<&str>,
     ) {
@@ -113,14 +106,18 @@ impl MTLFunctionDescriptor {
         }
     }
 
-    /// Binary archives to be searched for precompiled functions during the compilation of this function.
+    /// The binary archives to search for precompiled functions during the compilation of this function.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn binary_archives(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLBinaryArchive>>]>> {
-        let array: Option<Retained<NSArray<ProtocolObject<dyn MTLBinaryArchive>>>> =
+        let archives: Option<Retained<NSArray<ProtocolObject<dyn MTLBinaryArchive>>>> =
             unsafe { msg_send![self, binaryArchives] };
-        array.map(|a| a.to_vec().into_boxed_slice())
+        archives.map(|archives| archives.to_vec().into_boxed_slice())
     }
 
-    /// Setter for [`binary_archives`][Self::binary_archives].
+    /// Sets [`binary_archives`][Self::binary_archives].
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn set_binary_archives(
         &self,
         archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,

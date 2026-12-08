@@ -6,6 +6,6 @@ mod stencil_operation;
 
 pub use compare_function::MTLCompareFunction;
 pub use depth_stencil_descriptor::MTLDepthStencilDescriptor;
-pub use state::MTLDepthStencilState;
+pub use state::{MTLDepthStencilState, MTLDepthStencilStateExt};
 pub use stencil_descriptor::MTLStencilDescriptor;
 pub use stencil_operation::MTLStencilOperation;

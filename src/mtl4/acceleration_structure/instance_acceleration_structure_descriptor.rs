@@ -4,19 +4,25 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{
+    MTL4AccelerationStructureDescriptor, MTL4BufferRange, MTLAccelerationStructureDescriptor,
+    MTLAccelerationStructureInstanceDescriptorType, MTLMatrixLayout, MTLTransformType,
+};
 
 extern_class!(
     /// Descriptor for an instance acceleration structure.
     ///
-    /// An instance acceleration structure references other acceleration structures, and provides the ability to
-    /// "instantiate" them multiple times, each one with potentially a different transformation matrix.
+    /// An instance acceleration structure references other acceleration structures, and provides the ability
+    /// to "instantiate" them multiple times, each one with potentially a different transformation matrix.
     ///
-    /// You specify the properties of the instances in the acceleration structure this descriptor builds by providing a
-    /// buffer of `structs` via its ``instanceDescriptorBuffer`` property.
+    /// You specify the properties of the instances in the acceleration structure this descriptor builds by
+    /// providing a buffer of structs via its
+    /// [`instance_descriptor_buffer`][Self::instance_descriptor_buffer] property.
     ///
-    /// Use a ``MTLResidencySet`` to mark residency of all buffers and acceleration structures this descriptor references
-    /// when you build this acceleration structure.
+    /// Use a [`MTLResidencySet`](crate::MTLResidencySet) to mark residency of all buffers and acceleration
+    /// structures this descriptor references when you build this acceleration structure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4instanceaccelerationstructuredescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureDescriptor, MTLAccelerationStructureDescriptor, NSObject))]
@@ -38,17 +44,19 @@ extern_conformance!(
 
 impl MTL4InstanceAccelerationStructureDescriptor {
     extern_methods!(
-        /// Assigns a reference to a buffer containing instance descriptors for acceleration structures to reference.
+        /// Assigns a reference to a buffer containing instance descriptors for acceleration structures to
+        /// reference.
         ///
-        /// This buffer conceptually represents an array of instance data. The specific format for the structs that comprise
-        /// each entry depends on the value of the  ``instanceDescriptorType`` property.
+        /// This buffer conceptually represents an array of instance data. The specific format for the structs
+        /// that comprise each entry depends on the value of the
+        /// [`instance_descriptor_type`][Self::instance_descriptor_type] property.
         ///
         /// You are responsible for ensuring the buffer address the range contains is not zero.
         #[unsafe(method(instanceDescriptorBuffer))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`instanceDescriptorBuffer`][Self::instanceDescriptorBuffer].
+        /// Sets [`instance_descriptor_buffer`][Self::instance_descriptor_buffer].
         #[unsafe(method(setInstanceDescriptorBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_buffer(
@@ -58,15 +66,15 @@ impl MTL4InstanceAccelerationStructureDescriptor {
 
         /// Sets the stride, in bytes, between instance descriptors the instance descriptor buffer references.
         ///
-        /// You are responsible for ensuring this stride is at least the size of the structure type corresponding to the instance
-        /// descriptor type and a multiple of 4 bytes.
+        /// You are responsible for ensuring this stride is at least the size of the structure type
+        /// corresponding to the instance descriptor type and a multiple of 4 bytes.
         ///
         /// Defaults to `0`, indicating the instance descriptors are tightly packed.
         #[unsafe(method(instanceDescriptorStride))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_stride(&self) -> usize;
 
-        /// Setter for [`instanceDescriptorStride`][Self::instanceDescriptorStride].
+        /// Sets [`instance_descriptor_stride`][Self::instance_descriptor_stride].
         #[unsafe(method(setInstanceDescriptorStride:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_stride(
@@ -79,7 +87,7 @@ impl MTL4InstanceAccelerationStructureDescriptor {
         #[unsafe(method_family = none)]
         pub fn instance_count(&self) -> usize;
 
-        /// Setter for [`instanceCount`][Self::instanceCount].
+        /// Sets [`instance_count`][Self::instance_count].
         #[unsafe(method(setInstanceCount:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_count(
@@ -89,15 +97,20 @@ impl MTL4InstanceAccelerationStructureDescriptor {
 
         /// Sets the type of instance descriptor that the instance descriptor buffer references.
         ///
-        /// This value determines the layout Metal expects for the structs the instance descriptor buffer contains.
+        /// This value determines the layout Metal expects for the structs the instance descriptor buffer
+        /// contains.
         ///
-        /// Defaults to `MTLAccelerationStructureInstanceDescriptorTypeIndirect`. Valid values for this property are
-        /// `MTLAccelerationStructureInstanceDescriptorTypeIndirect` or `MTLAccelerationStructureInstanceDescriptorTypeIndirectMotion`.
+        /// Defaults to
+        /// [`MTLAccelerationStructureInstanceDescriptorType::Indirect`](crate::MTLAccelerationStructureInstanceDescriptorType::Indirect).
+        /// Valid values for this property are
+        /// [`MTLAccelerationStructureInstanceDescriptorType::Indirect`](crate::MTLAccelerationStructureInstanceDescriptorType::Indirect)
+        /// or
+        /// [`MTLAccelerationStructureInstanceDescriptorType::IndirectMotion`](crate::MTLAccelerationStructureInstanceDescriptorType::IndirectMotion).
         #[unsafe(method(instanceDescriptorType))]
         #[unsafe(method_family = none)]
         pub fn instance_descriptor_type(&self) -> MTLAccelerationStructureInstanceDescriptorType;
 
-        /// Setter for [`instanceDescriptorType`][Self::instanceDescriptorType].
+        /// Sets [`instance_descriptor_type`][Self::instance_descriptor_type].
         #[unsafe(method(setInstanceDescriptorType:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_descriptor_type(
@@ -111,12 +124,13 @@ impl MTL4InstanceAccelerationStructureDescriptor {
         /// Each instance can have a different number of keyframes that you configure via individual instance
         /// descriptors.
         ///
-        /// You are responsible for ensuring the buffer address the range references is not zero when using motion instance descriptors.
+        /// You are responsible for ensuring the buffer address the range references is not zero when using
+        /// motion instance descriptors.
         #[unsafe(method(motionTransformBuffer))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`motionTransformBuffer`][Self::motionTransformBuffer].
+        /// Sets [`motion_transform_buffer`][Self::motion_transform_buffer].
         #[unsafe(method(setMotionTransformBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_buffer(
@@ -129,7 +143,7 @@ impl MTL4InstanceAccelerationStructureDescriptor {
         #[unsafe(method_family = none)]
         pub fn motion_transform_count(&self) -> usize;
 
-        /// Setter for [`motionTransformCount`][Self::motionTransformCount].
+        /// Sets [`motion_transform_count`][Self::motion_transform_count].
         #[unsafe(method(setMotionTransformCount:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_count(
@@ -137,17 +151,19 @@ impl MTL4InstanceAccelerationStructureDescriptor {
             motion_transform_count: usize,
         );
 
-        /// Specifies the layout for the transformation matrices in the instance descriptor buffer and the motion transformation matrix buffer.
+        /// Specifies the layout for the transformation matrices in the instance descriptor buffer and the
+        /// motion transformation matrix buffer.
         ///
-        /// Metal interprets the value of this property as the layout for the buffers that both ``instanceDescriptorBuffer`` and
-        /// ``motionTransformBuffer`` reference.
+        /// Metal interprets the value of this property as the layout for the buffers that both
+        /// [`instance_descriptor_buffer`][Self::instance_descriptor_buffer] and
+        /// [`motion_transform_buffer`][Self::motion_transform_buffer] reference.
         ///
-        /// Defaults to `MTLMatrixLayoutColumnMajor`.
+        /// Defaults to [`MTLMatrixLayout::ColumnMajor`](crate::MTLMatrixLayout::ColumnMajor).
         #[unsafe(method(instanceTransformationMatrixLayout))]
         #[unsafe(method_family = none)]
         pub fn instance_transformation_matrix_layout(&self) -> MTLMatrixLayout;
 
-        /// Setter for [`instanceTransformationMatrixLayout`][Self::instanceTransformationMatrixLayout].
+        /// Sets [`instance_transformation_matrix_layout`][Self::instance_transformation_matrix_layout].
         #[unsafe(method(setInstanceTransformationMatrixLayout:))]
         #[unsafe(method_family = none)]
         pub fn set_instance_transformation_matrix_layout(
@@ -157,13 +173,15 @@ impl MTL4InstanceAccelerationStructureDescriptor {
 
         /// Controls the type of motion transforms, either as a matrix or individual components.
         ///
-        /// Defaults to `MTLTransformTypePackedFloat4x3`. Using a `MTLTransformTypeComponent` allows you to represent the
-        /// rotation by a quaternion (instead as of part of the matrix), allowing for correct motion interpolation.
+        /// Defaults to [`MTLTransformType::PackedFloat4x3`](crate::MTLTransformType::PackedFloat4x3). Using a
+        /// [`MTLTransformType::Component`](crate::MTLTransformType::Component) allows you to represent the
+        /// rotation by a quaternion (instead as of part of the matrix), allowing for correct motion
+        /// interpolation.
         #[unsafe(method(motionTransformType))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_type(&self) -> MTLTransformType;
 
-        /// Setter for [`motionTransformType`][Self::motionTransformType].
+        /// Sets [`motion_transform_type`][Self::motion_transform_type].
         #[unsafe(method(setMotionTransformType:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_type(
@@ -173,12 +191,13 @@ impl MTL4InstanceAccelerationStructureDescriptor {
 
         /// Specify the stride for motion transform.
         ///
-        /// Defaults to `0`, indicating that transforms are tightly packed according to the motion transform type.
+        /// Defaults to `0`, indicating that transforms are tightly packed according to the motion transform
+        /// type.
         #[unsafe(method(motionTransformStride))]
         #[unsafe(method_family = none)]
         pub fn motion_transform_stride(&self) -> usize;
 
-        /// Setter for [`motionTransformStride`][Self::motionTransformStride].
+        /// Sets [`motion_transform_stride`][Self::motion_transform_stride].
         #[unsafe(method(setMotionTransformStride:))]
         #[unsafe(method_family = none)]
         pub fn set_motion_transform_stride(
@@ -191,10 +210,12 @@ impl MTL4InstanceAccelerationStructureDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4InstanceAccelerationStructureDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

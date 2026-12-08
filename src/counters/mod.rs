@@ -5,7 +5,6 @@ mod descriptor;
 mod error;
 mod results;
 mod sample_buffer;
-mod types;
 
 pub use common::{MTLCommonCounter, MTLCommonCounterSet};
 pub use counter::{MTLCounter, MTLCounterExt};

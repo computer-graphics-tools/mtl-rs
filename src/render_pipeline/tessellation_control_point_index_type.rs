@@ -1,16 +1,25 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Tessellation control point index type (from `MTLTessellationControlPointIndexType`).
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLTessellationControlPointIndexType {
-    None = 0,
-    UInt16 = 1,
-    UInt32 = 2,
+/// The type of the control point indices for an indexed tessellation draw.
+///
+/// Availability: macOS 10.12+, iOS 10.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltessellationcontrolpointindextype?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLTessellationControlPointIndexType(pub usize);
+
+impl MTLTessellationControlPointIndexType {
+    /// No control point index buffer; used with non-indexed patch draws.
+    pub const NONE: Self = Self(0);
+    /// 16-bit unsigned integer indices.
+    pub const UINT16: Self = Self(1);
+    /// 32-bit unsigned integer indices.
+    pub const UINT32: Self = Self(2);
 }
 
 unsafe impl Encode for MTLTessellationControlPointIndexType {
-    const ENCODING: Encoding = u64::ENCODING;
+    const ENCODING: Encoding = usize::ENCODING;
 }
 
 unsafe impl RefEncode for MTLTessellationControlPointIndexType {

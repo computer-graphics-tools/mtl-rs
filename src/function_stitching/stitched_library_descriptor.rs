@@ -9,9 +9,11 @@ use super::{MTLFunctionStitchingGraph, MTLStitchedLibraryOptions};
 use crate::{MTLBinaryArchive, library::MTLFunction};
 
 extern_class!(
-    /// Container for the graphs and functions needed to create stitched functions.
+    /// A container for the graphs and functions needed to create the stitched functions the graphs describe.
     ///
     /// Availability: macOS 12.0+, iOS 15.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlstitchedlibrarydescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLStitchedLibraryDescriptor;
@@ -31,14 +33,14 @@ extern_conformance!(
 
 impl MTLStitchedLibraryDescriptor {
     extern_methods!(
-        /// Options for creating the stitched library.
+        /// The options to use for the new library.
         ///
         /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(options))]
         #[unsafe(method_family = none)]
         pub fn options(&self) -> MTLStitchedLibraryOptions;
 
-        /// Setter for [`options`][Self::options].
+        /// Sets [`options`][Self::options].
         ///
         /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setOptions:))]
@@ -47,13 +49,25 @@ impl MTLStitchedLibraryDescriptor {
             &self,
             options: MTLStitchedLibraryOptions,
         );
+
+        /// Initializes an allocated descriptor with default values.
+        #[unsafe(method(init))]
+        #[unsafe(method_family = init)]
+        pub fn init(this: Allocated<Self>) -> Retained<Self>;
+
+        /// Creates a descriptor with default values.
+        #[unsafe(method(new))]
+        #[unsafe(method_family = new)]
+        pub fn new() -> Retained<Self>;
     );
 
+    /// The graphs describing the stitched functions.
     pub fn function_graphs(&self) -> Box<[Retained<MTLFunctionStitchingGraph>]> {
         let function_graphs: Retained<NSArray<MTLFunctionStitchingGraph>> = unsafe { msg_send![self, functionGraphs] };
         function_graphs.to_vec().into_boxed_slice()
     }
 
+    /// Sets [`function_graphs`][Self::function_graphs].
     pub fn set_function_graphs(
         &self,
         function_graphs: &[&MTLFunctionStitchingGraph],
@@ -64,12 +78,13 @@ impl MTLStitchedLibraryDescriptor {
         }
     }
 
-    /// Functions referenced by the graphs.
+    /// The functions the graphs call.
     pub fn functions(&self) -> Box<[Retained<ProtocolObject<dyn MTLFunction>>]> {
         let functions: Retained<NSArray<ProtocolObject<dyn MTLFunction>>> = unsafe { msg_send![self, functions] };
         functions.to_vec().into_boxed_slice()
     }
 
+    /// Sets [`functions`][Self::functions].
     pub fn set_functions(
         &self,
         functions: &[&ProtocolObject<dyn MTLFunction>],
@@ -80,7 +95,8 @@ impl MTLStitchedLibraryDescriptor {
         }
     }
 
-    /// Binary archives to be searched for precompiled stitched libraries during compilation.
+    /// The binary archives to search for precompiled stitched libraries during the compilation of this
+    /// library.
     ///
     /// Availability: macOS 15.0+, iOS 18.0+
     pub fn binary_archives(&self) -> Box<[Retained<ProtocolObject<dyn MTLBinaryArchive>>]> {
@@ -89,6 +105,8 @@ impl MTLStitchedLibraryDescriptor {
         binary_archives.to_vec().into_boxed_slice()
     }
 
+    /// Sets [`binary_archives`][Self::binary_archives].
+    ///
     /// Availability: macOS 15.0+, iOS 18.0+
     pub fn set_binary_archives(
         &self,
@@ -99,17 +117,4 @@ impl MTLStitchedLibraryDescriptor {
             let _: () = msg_send![self, setBinaryArchives: &*binary_archives];
         }
     }
-}
-
-/// Methods declared on superclass `NSObject`.
-impl MTLStitchedLibraryDescriptor {
-    extern_methods!(
-        #[unsafe(method(init))]
-        #[unsafe(method_family = init)]
-        pub fn init(this: Allocated<Self>) -> Retained<Self>;
-
-        #[unsafe(method(new))]
-        #[unsafe(method_family = new)]
-        pub fn new() -> Retained<Self>;
-    );
 }

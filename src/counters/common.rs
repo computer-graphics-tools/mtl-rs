@@ -1,111 +1,99 @@
 use objc2_foundation::NSString;
 
-/// A common counter name that has similar meaning across Metal implementations.
+use crate::util::weak_symbol;
+
+/// A common counter that, when present, is expected to have a similar meaning across implementations.
+///
+/// Availability: macOS 10.15+, iOS 14.0+
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MTLCommonCounter {
+    /// The GPU time when the sample is taken.
     Timestamp,
+    /// The number of patches input to the tessellator.
     TessellationInputPatches,
+    /// The number of times the vertex shader was invoked.
     VertexInvocations,
+    /// The number of times the post-tessellation vertex shader was invoked.
     PostTessellationVertexInvocations,
+    /// The number of primitives passed to the clipper.
     ClipperInvocations,
+    /// The number of primitives output from the clipper.
     ClipperPrimitivesOut,
+    /// The number of times the fragment shader was invoked.
     FragmentInvocations,
+    /// The number of fragments that passed depth, stencil, and scissor tests.
     FragmentsPassed,
+    /// The number of times the compute kernel was invoked.
     ComputeKernelInvocations,
+    /// The total number of cycles.
     TotalCycles,
+    /// The number of cycles the vertex shader was running.
     VertexCycles,
+    /// The number of cycles spent in the tessellator.
     TessellationCycles,
+    /// The number of cycles the post-tessellation vertex shader was running.
     PostTessellationVertexCycles,
+    /// The number of cycles the fragment shader was running.
     FragmentCycles,
+    /// The number of cycles spent writing to the render targets.
     RenderTargetWriteCycles,
 }
 
 impl MTLCommonCounter {
-    /// Returns Metal's platform-defined string for this counter.
-    pub fn name(self) -> String {
-        let name = unsafe {
-            match self {
-                Self::Timestamp => MTL_COMMON_COUNTER_TIMESTAMP,
-                Self::TessellationInputPatches => MTL_COMMON_COUNTER_TESSELLATION_INPUT_PATCHES,
-                Self::VertexInvocations => MTL_COMMON_COUNTER_VERTEX_INVOCATIONS,
-                Self::PostTessellationVertexInvocations => MTL_COMMON_COUNTER_POST_TESSELLATION_VERTEX_INVOCATIONS,
-                Self::ClipperInvocations => MTL_COMMON_COUNTER_CLIPPER_INVOCATIONS,
-                Self::ClipperPrimitivesOut => MTL_COMMON_COUNTER_CLIPPER_PRIMITIVES_OUT,
-                Self::FragmentInvocations => MTL_COMMON_COUNTER_FRAGMENT_INVOCATIONS,
-                Self::FragmentsPassed => MTL_COMMON_COUNTER_FRAGMENTS_PASSED,
-                Self::ComputeKernelInvocations => MTL_COMMON_COUNTER_COMPUTE_KERNEL_INVOCATIONS,
-                Self::TotalCycles => MTL_COMMON_COUNTER_TOTAL_CYCLES,
-                Self::VertexCycles => MTL_COMMON_COUNTER_VERTEX_CYCLES,
-                Self::TessellationCycles => MTL_COMMON_COUNTER_TESSELLATION_CYCLES,
-                Self::PostTessellationVertexCycles => MTL_COMMON_COUNTER_POST_TESSELLATION_VERTEX_CYCLES,
-                Self::FragmentCycles => MTL_COMMON_COUNTER_FRAGMENT_CYCLES,
-                Self::RenderTargetWriteCycles => MTL_COMMON_COUNTER_RENDER_TARGET_WRITE_CYCLES,
-            }
+    /// Returns Metal's name string for this counter, as reported by
+    /// [`MTLCounterExt::name`](crate::MTLCounterExt::name), or `None` when the running OS predates it.
+    pub fn name(self) -> Option<String> {
+        let symbol = match self {
+            Self::Timestamp => c"MTLCommonCounterTimestamp",
+            Self::TessellationInputPatches => c"MTLCommonCounterTessellationInputPatches",
+            Self::VertexInvocations => c"MTLCommonCounterVertexInvocations",
+            Self::PostTessellationVertexInvocations => c"MTLCommonCounterPostTessellationVertexInvocations",
+            Self::ClipperInvocations => c"MTLCommonCounterClipperInvocations",
+            Self::ClipperPrimitivesOut => c"MTLCommonCounterClipperPrimitivesOut",
+            Self::FragmentInvocations => c"MTLCommonCounterFragmentInvocations",
+            Self::FragmentsPassed => c"MTLCommonCounterFragmentsPassed",
+            Self::ComputeKernelInvocations => c"MTLCommonCounterComputeKernelInvocations",
+            Self::TotalCycles => c"MTLCommonCounterTotalCycles",
+            Self::VertexCycles => c"MTLCommonCounterVertexCycles",
+            Self::TessellationCycles => c"MTLCommonCounterTessellationCycles",
+            Self::PostTessellationVertexCycles => c"MTLCommonCounterPostTessellationVertexCycles",
+            Self::FragmentCycles => c"MTLCommonCounterFragmentCycles",
+            Self::RenderTargetWriteCycles => c"MTLCommonCounterRenderTargetWriteCycles",
         };
-        name.to_string()
+        unsafe { weak_symbol::<&&NSString>(symbol) }.map(|name| name.to_string())
     }
 }
 
-/// A common counter-set name.
+/// A common counter set name.
+///
+/// Each common counter set has a defined result structure type. Implementations may omit some of
+/// the counters from these sets.
+///
+/// Availability: macOS 10.15+, iOS 14.0+
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MTLCommonCounterSet {
+    /// A counter set containing only the timestamp; see [`MTLCounterResultTimestamp`](crate::MTLCounterResultTimestamp).
     Timestamp,
+    /// A counter set containing utilization per stage; see
+    /// [`MTLCounterResultStageUtilization`](crate::MTLCounterResultStageUtilization).
     StageUtilization,
+    /// A counter set containing various statistics; see
+    /// [`MTLCounterResultStatistic`](crate::MTLCounterResultStatistic).
     Statistic,
 }
 
 impl MTLCommonCounterSet {
-    /// Returns Metal's platform-defined string for this counter set.
-    pub fn name(self) -> String {
-        let name = unsafe {
-            match self {
-                Self::Timestamp => MTL_COMMON_COUNTER_SET_TIMESTAMP,
-                Self::StageUtilization => MTL_COMMON_COUNTER_SET_STAGE_UTILIZATION,
-                Self::Statistic => MTL_COMMON_COUNTER_SET_STATISTIC,
-            }
+    /// Returns Metal's name string for this counter set, as reported by
+    /// [`MTLCounterSetExt::name`](crate::MTLCounterSetExt::name), or `None` when the running OS
+    /// predates it.
+    pub fn name(self) -> Option<String> {
+        let symbol = match self {
+            Self::Timestamp => c"MTLCommonCounterSetTimestamp",
+            Self::StageUtilization => c"MTLCommonCounterSetStageUtilization",
+            Self::Statistic => c"MTLCommonCounterSetStatistic",
         };
-        name.to_string()
+        unsafe { weak_symbol::<&&NSString>(symbol) }.map(|name| name.to_string())
     }
-}
-
-unsafe extern "C" {
-    #[link_name = "MTLCommonCounterTimestamp"]
-    static MTL_COMMON_COUNTER_TIMESTAMP: &'static NSString;
-    #[link_name = "MTLCommonCounterTessellationInputPatches"]
-    static MTL_COMMON_COUNTER_TESSELLATION_INPUT_PATCHES: &'static NSString;
-    #[link_name = "MTLCommonCounterVertexInvocations"]
-    static MTL_COMMON_COUNTER_VERTEX_INVOCATIONS: &'static NSString;
-    #[link_name = "MTLCommonCounterPostTessellationVertexInvocations"]
-    static MTL_COMMON_COUNTER_POST_TESSELLATION_VERTEX_INVOCATIONS: &'static NSString;
-    #[link_name = "MTLCommonCounterClipperInvocations"]
-    static MTL_COMMON_COUNTER_CLIPPER_INVOCATIONS: &'static NSString;
-    #[link_name = "MTLCommonCounterClipperPrimitivesOut"]
-    static MTL_COMMON_COUNTER_CLIPPER_PRIMITIVES_OUT: &'static NSString;
-    #[link_name = "MTLCommonCounterFragmentInvocations"]
-    static MTL_COMMON_COUNTER_FRAGMENT_INVOCATIONS: &'static NSString;
-    #[link_name = "MTLCommonCounterFragmentsPassed"]
-    static MTL_COMMON_COUNTER_FRAGMENTS_PASSED: &'static NSString;
-    #[link_name = "MTLCommonCounterComputeKernelInvocations"]
-    static MTL_COMMON_COUNTER_COMPUTE_KERNEL_INVOCATIONS: &'static NSString;
-    #[link_name = "MTLCommonCounterTotalCycles"]
-    static MTL_COMMON_COUNTER_TOTAL_CYCLES: &'static NSString;
-    #[link_name = "MTLCommonCounterVertexCycles"]
-    static MTL_COMMON_COUNTER_VERTEX_CYCLES: &'static NSString;
-    #[link_name = "MTLCommonCounterTessellationCycles"]
-    static MTL_COMMON_COUNTER_TESSELLATION_CYCLES: &'static NSString;
-    #[link_name = "MTLCommonCounterPostTessellationVertexCycles"]
-    static MTL_COMMON_COUNTER_POST_TESSELLATION_VERTEX_CYCLES: &'static NSString;
-    #[link_name = "MTLCommonCounterFragmentCycles"]
-    static MTL_COMMON_COUNTER_FRAGMENT_CYCLES: &'static NSString;
-    #[link_name = "MTLCommonCounterRenderTargetWriteCycles"]
-    static MTL_COMMON_COUNTER_RENDER_TARGET_WRITE_CYCLES: &'static NSString;
-
-    #[link_name = "MTLCommonCounterSetTimestamp"]
-    static MTL_COMMON_COUNTER_SET_TIMESTAMP: &'static NSString;
-    #[link_name = "MTLCommonCounterSetStageUtilization"]
-    static MTL_COMMON_COUNTER_SET_STAGE_UTILIZATION: &'static NSString;
-    #[link_name = "MTLCommonCounterSetStatistic"]
-    static MTL_COMMON_COUNTER_SET_STATISTIC: &'static NSString;
 }

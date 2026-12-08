@@ -4,16 +4,18 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol};
 
-use crate::*;
+use crate::{MTL4AccelerationStructureGeometryDescriptor, MTL4BufferRange};
 
 extern_class!(
     /// Describes bounding-box geometry suitable for ray tracing.
     ///
-    /// You use bounding boxes to implement procedural geometry for ray tracing, such as spheres or any other shape
-    /// you define by using intersection functions.
+    /// You use bounding boxes to implement procedural geometry for ray tracing, such as spheres or any other
+    /// shape you define by using intersection functions.
     ///
-    /// Use a ``MTLResidencySet`` to mark residency of all buffers this descriptor references when you build this
-    /// acceleration structure.
+    /// Use a [`MTLResidencySet`](crate::MTLResidencySet) to mark residency of all buffers this descriptor
+    /// references when you build this acceleration structure.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4accelerationstructureboundingboxgeometrydescriptor?language=objc)
     #[unsafe(super(MTL4AccelerationStructureGeometryDescriptor, NSObject))]
@@ -35,14 +37,15 @@ extern_conformance!(
 
 impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
     extern_methods!(
-        /// References a buffer containing bounding box data in `MTLAxisAlignedBoundingBoxes` format.
+        /// References a buffer containing bounding box data in
+        /// [`MTLAxisAlignedBoundingBox`](crate::MTLAxisAlignedBoundingBox) values format.
         ///
         /// You are responsible for ensuring the buffer address of the range is not zero.
         #[unsafe(method(boundingBoxBuffer))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_buffer(&self) -> MTL4BufferRange;
 
-        /// Setter for [`boundingBoxBuffer`][Self::boundingBoxBuffer].
+        /// Sets [`bounding_box_buffer`][Self::bounding_box_buffer].
         #[unsafe(method(setBoundingBoxBuffer:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_buffer(
@@ -50,7 +53,8 @@ impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_buffer: MTL4BufferRange,
         );
 
-        /// Assigns the stride, in bytes, between bounding boxes in the bounding box buffer `boundingBoxBuffer` references.
+        /// Assigns the stride, in bytes, between bounding boxes in the bounding box buffer
+        /// [`bounding_box_buffer`][Self::bounding_box_buffer] references.
         ///
         /// You are responsible for ensuring this stride is at least 24 bytes and a multiple of 4 bytes.
         ///
@@ -59,7 +63,7 @@ impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
         #[unsafe(method_family = none)]
         pub fn bounding_box_stride(&self) -> usize;
 
-        /// Setter for [`boundingBoxStride`][Self::boundingBoxStride].
+        /// Sets [`bounding_box_stride`][Self::bounding_box_stride].
         #[unsafe(method(setBoundingBoxStride:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_stride(
@@ -67,12 +71,13 @@ impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
             bounding_box_stride: usize,
         );
 
-        /// Describes the number of bounding boxes the `boundingBoxBuffer` contains.
+        /// Describes the number of bounding boxes the [`bounding_box_buffer`][Self::bounding_box_buffer]
+        /// contains.
         #[unsafe(method(boundingBoxCount))]
         #[unsafe(method_family = none)]
         pub fn bounding_box_count(&self) -> usize;
 
-        /// Setter for [`boundingBoxCount`][Self::boundingBoxCount].
+        /// Sets [`bounding_box_count`][Self::bounding_box_count].
         #[unsafe(method(setBoundingBoxCount:))]
         #[unsafe(method_family = none)]
         pub fn set_bounding_box_count(
@@ -85,10 +90,12 @@ impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTL4AccelerationStructureBoundingBoxGeometryDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

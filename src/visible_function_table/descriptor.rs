@@ -6,7 +6,11 @@ use objc2::{
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
 extern_class!(
-    /// Apple's documentation: `https://developer.apple.com/documentation/metal/mtlvisiblefunctiontabledescriptor?language=objc`
+    /// Describes a visible function table to create.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvisiblefunctiontabledescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLVisibleFunctionTableDescriptor;
@@ -26,17 +30,12 @@ extern_conformance!(
 
 impl MTLVisibleFunctionTableDescriptor {
     extern_methods!(
-        /// Create an autoreleased visible function table descriptor
-        #[unsafe(method(visibleFunctionTableDescriptor))]
-        #[unsafe(method_family = none)]
-        pub fn visible_function_table_descriptor() -> Retained<MTLVisibleFunctionTableDescriptor>;
-
         /// The number of functions in the table.
         #[unsafe(method(functionCount))]
         #[unsafe(method_family = none)]
         pub fn function_count(&self) -> usize;
 
-        /// Setter for [`function_count`][Self::function_count].
+        /// Sets [`function_count`][Self::function_count].
         #[unsafe(method(setFunctionCount:))]
         #[unsafe(method_family = none)]
         pub fn set_function_count(
@@ -49,10 +48,12 @@ impl MTLVisibleFunctionTableDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLVisibleFunctionTableDescriptor {
     extern_methods!(
+        /// Initializes an allocated instance with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an instance with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

@@ -6,13 +6,16 @@ use objc2::{
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSString};
 
 use crate::{
-    MTLBinaryArchive as BinaryArchive, MTLFunction, MTLLinkedFunctions, MTLPipelineBufferDescriptorArray,
+    MTLBinaryArchive, MTLDynamicLibrary, MTLFunction, MTLLinkedFunctions, MTLPipelineBufferDescriptorArray,
     MTLShaderValidation, MTLSize, MTLTileRenderPipelineColorAttachmentDescriptorArray,
-    dynamic_library::MTLDynamicLibrary as DynamicLibrary,
 };
 
 extern_class!(
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtltilerenderpipelinedescriptor?language=objc)
+    /// The configuration used to create a tile shader [`MTLRenderPipelineState`](crate::MTLRenderPipelineState).
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+, tvOS 14.5+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltilerenderpipelinedescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLTileRenderPipelineDescriptor;
@@ -34,14 +37,14 @@ impl MTLTileRenderPipelineDescriptor {
     extern_methods!(
         /// The kernel or fragment function that serves as the tile shader for this pipeline.
         ///
-        /// Both kernel-based and fragment-based tile pipelines dispatches will barrier against previous
-        /// draws and other dispatches. Kernel-based pipelines will wait until all prior access to the tile completes.
-        /// Fragment-based pipelines will only wait until all prior access to the fragment's location completes.
+        /// Both kernel-based and fragment-based tile pipeline dispatches barrier against previous draws and
+        /// other dispatches. Kernel-based pipelines wait until all prior access to the tile completes;
+        /// fragment-based pipelines only wait until all prior access to the fragment's location completes.
         #[unsafe(method(tileFunction))]
         #[unsafe(method_family = none)]
-        pub fn tile_function(&self) -> Retained<ProtocolObject<dyn MTLFunction>>;
+        pub fn tile_function(&self) -> Option<Retained<ProtocolObject<dyn MTLFunction>>>;
 
-        /// Setter for [`tileFunction`][Self::tileFunction].
+        /// Setter for [`tile_function`][Self::tile_function].
         #[unsafe(method(setTileFunction:))]
         #[unsafe(method_family = none)]
         pub fn set_tile_function(
@@ -49,11 +52,12 @@ impl MTLTileRenderPipelineDescriptor {
             tile_function: &ProtocolObject<dyn MTLFunction>,
         );
 
+        /// The number of samples for each pixel.
         #[unsafe(method(rasterSampleCount))]
         #[unsafe(method_family = none)]
         pub fn raster_sample_count(&self) -> usize;
 
-        /// Setter for [`rasterSampleCount`][Self::rasterSampleCount].
+        /// Setter for [`raster_sample_count`][Self::raster_sample_count].
         #[unsafe(method(setRasterSampleCount:))]
         #[unsafe(method_family = none)]
         pub fn set_raster_sample_count(
@@ -61,18 +65,19 @@ impl MTLTileRenderPipelineDescriptor {
             raster_sample_count: usize,
         );
 
+        /// The color attachments of the render pass in which this pipeline is used.
         #[unsafe(method(colorAttachments))]
         #[unsafe(method_family = none)]
         pub fn color_attachments(&self) -> Retained<MTLTileRenderPipelineColorAttachmentDescriptorArray>;
 
-        /// Whether all threadgroups associated with this pipeline will cover tiles entirely.
+        /// Whether all threadgroups associated with this pipeline cover tiles entirely.
         ///
         /// Metal can optimize code generation for this case.
         #[unsafe(method(threadgroupSizeMatchesTileSize))]
         #[unsafe(method_family = none)]
         pub fn threadgroup_size_matches_tile_size(&self) -> bool;
 
-        /// Setter for [`threadgroupSizeMatchesTileSize`][Self::threadgroupSizeMatchesTileSize].
+        /// Setter for [`threadgroup_size_matches_tile_size`][Self::threadgroup_size_matches_tile_size].
         #[unsafe(method(setThreadgroupSizeMatchesTileSize:))]
         #[unsafe(method_family = none)]
         pub fn set_threadgroup_size_matches_tile_size(
@@ -80,16 +85,23 @@ impl MTLTileRenderPipelineDescriptor {
             threadgroup_size_matches_tile_size: bool,
         );
 
+        /// The mutability of the buffers the tile function uses.
+        ///
+        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 11.0+
         #[unsafe(method(tileBuffers))]
         #[unsafe(method_family = none)]
         pub fn tile_buffers(&self) -> Retained<MTLPipelineBufferDescriptorArray>;
 
-        /// Optional property. Set the maxTotalThreadsPerThreadgroup. If it is not set, returns zero.
+        /// The maximum total number of threads in a threadgroup, or zero if not set.
+        ///
+        /// Availability: macOS 10.15+, iOS 12.0+
         #[unsafe(method(maxTotalThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn max_total_threads_per_threadgroup(&self) -> usize;
 
-        /// Setter for [`maxTotalThreadsPerThreadgroup`][Self::maxTotalThreadsPerThreadgroup].
+        /// Setter for [`max_total_threads_per_threadgroup`][Self::max_total_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 10.15+, iOS 12.0+
         #[unsafe(method(setMaxTotalThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_max_total_threads_per_threadgroup(
@@ -97,16 +109,18 @@ impl MTLTileRenderPipelineDescriptor {
             max_total_threads_per_threadgroup: usize,
         );
 
-        /// The set of functions to be linked with the pipeline state and accessed from the tile function.
+        /// The set of functions linked with the pipeline state and accessed from the tile function.
         ///
-        /// See: MTLLinkedFunctions
+        /// Availability: macOS 12.0+, iOS 15.0+
         #[unsafe(method(linkedFunctions))]
         #[unsafe(method_family = none)]
         pub fn linked_functions(&self) -> Retained<MTLLinkedFunctions>;
 
-        /// Setter for [`linkedFunctions`][Self::linkedFunctions].
+        /// Setter for [`linked_functions`][Self::linked_functions].
         ///
-        /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+        /// The value is copied; `None` resets it to an empty set.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+
         #[unsafe(method(setLinkedFunctions:))]
         #[unsafe(method_family = none)]
         pub fn set_linked_functions(
@@ -114,12 +128,16 @@ impl MTLTileRenderPipelineDescriptor {
             linked_functions: Option<&MTLLinkedFunctions>,
         );
 
-        /// This flag makes this pipeline support creating a new pipeline by adding binary functions.
+        /// Whether the pipeline supports creating a new pipeline by adding binary functions.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(supportAddingBinaryFunctions))]
         #[unsafe(method_family = none)]
         pub fn support_adding_binary_functions(&self) -> bool;
 
-        /// Setter for [`supportAddingBinaryFunctions`][Self::supportAddingBinaryFunctions].
+        /// Setter for [`support_adding_binary_functions`][Self::support_adding_binary_functions].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setSupportAddingBinaryFunctions:))]
         #[unsafe(method_family = none)]
         pub fn set_support_adding_binary_functions(
@@ -127,12 +145,16 @@ impl MTLTileRenderPipelineDescriptor {
             support_adding_binary_functions: bool,
         );
 
-        /// The maximum depth of the call stack in stack frames from the tile function. Defaults to 1 additional stack frame.
+        /// The maximum call stack depth, in stack frames, of the tile function. Defaults to 1 additional frame.
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(maxCallStackDepth))]
         #[unsafe(method_family = none)]
         pub fn max_call_stack_depth(&self) -> usize;
 
-        /// Setter for [`maxCallStackDepth`][Self::maxCallStackDepth].
+        /// Setter for [`max_call_stack_depth`][Self::max_call_stack_depth].
+        ///
+        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
         #[unsafe(method(setMaxCallStackDepth:))]
         #[unsafe(method_family = none)]
         pub fn set_max_call_stack_depth(
@@ -140,18 +162,24 @@ impl MTLTileRenderPipelineDescriptor {
             max_call_stack_depth: usize,
         );
 
+        /// Restores all tile pipeline descriptor properties to their default values.
         #[unsafe(method(reset))]
         #[unsafe(method_family = none)]
         pub fn reset(&self);
 
-        /// Toggle that determines whether Metal Shader Validation should be enabled or disabled for the pipeline.
+        /// Whether Metal Shader Validation is enabled or disabled for the pipeline.
         ///
-        /// The value can be overridden using `MTL_SHADER_VALIDATION_ENABLE_PIPELINES` or `MTL_SHADER_VALIDATION_DISABLE_PIPELINES` Environment Variables.
+        /// The `MTL_SHADER_VALIDATION_ENABLE_PIPELINES` and `MTL_SHADER_VALIDATION_DISABLE_PIPELINES`
+        /// environment variables can override this value.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(shaderValidation))]
         #[unsafe(method_family = none)]
         pub fn shader_validation(&self) -> MTLShaderValidation;
 
-        /// Setter for [`shaderValidation`][Self::shaderValidation].
+        /// Setter for [`shader_validation`][Self::shader_validation].
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setShaderValidation:))]
         #[unsafe(method_family = none)]
         pub fn set_shader_validation(
@@ -159,14 +187,19 @@ impl MTLTileRenderPipelineDescriptor {
             shader_validation: MTLShaderValidation,
         );
 
-        /// Sets the required threads-per-threadgroup during tile dispatches. The `threadsPerTile` argument of any tile dispatch must match to this value if it is set.
-        /// Optional, unless the pipeline is going to use CooperativeTensors in which case this must be set.
-        /// Setting this to a size of 0 in every dimension disables this property
+        /// The required threads per threadgroup during tile dispatches.
+        ///
+        /// When set, the `threads_per_tile` argument of every tile dispatch must match this value. A size of 0
+        /// in every dimension disables the requirement.
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(requiredThreadsPerThreadgroup))]
         #[unsafe(method_family = none)]
         pub fn required_threads_per_threadgroup(&self) -> MTLSize;
 
-        /// Setter for [`requiredThreadsPerThreadgroup`][Self::requiredThreadsPerThreadgroup].
+        /// Setter for [`required_threads_per_threadgroup`][Self::required_threads_per_threadgroup].
+        ///
+        /// Availability: macOS 26.0+, iOS 26.0+
         #[unsafe(method(setRequiredThreadsPerThreadgroup:))]
         #[unsafe(method_family = none)]
         pub fn set_required_threads_per_threadgroup(
@@ -177,13 +210,13 @@ impl MTLTileRenderPipelineDescriptor {
 }
 
 impl MTLTileRenderPipelineDescriptor {
-    /// The optional descriptor label.
+    /// A string to help identify the created object.
     pub fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|s| s.to_string())
     }
 
-    /// Sets the descriptor label.
+    /// Setter for [`label`][Self::label].
     pub fn set_label(
         &self,
         label: Option<&str>,
@@ -193,67 +226,66 @@ impl MTLTileRenderPipelineDescriptor {
         }
     }
 
-    /// The set of MTLBinaryArchive to search for compiled code when creating the pipeline state.
+    /// The binary archives to search for compiled code when creating the pipeline state.
     ///
-    /// Accelerate pipeline state creation by providing archives of compiled code such that no compilation needs to happen on the fast path.
+    /// Providing archives of compiled code lets pipeline state creation skip compilation on the fast path.
     ///
-    /// See: [`crate::MTLBinaryArchive`]
-    #[expect(
-        clippy::type_complexity,
-        reason = "faithfully represents a nullable NSArray of MTLBinaryArchive protocol objects"
-    )]
-    pub fn binary_archives(&self) -> Option<Box<[Retained<ProtocolObject<dyn BinaryArchive>>]>> {
-        let array: Option<Retained<NSArray<ProtocolObject<dyn BinaryArchive>>>> =
+    /// Availability: macOS 11.0+, iOS 14.0+
+    pub fn binary_archives(&self) -> Option<Box<[Retained<ProtocolObject<dyn MTLBinaryArchive>>]>> {
+        let archives: Option<Retained<NSArray<ProtocolObject<dyn MTLBinaryArchive>>>> =
             unsafe { msg_send![self, binaryArchives] };
-        array.map(|arr| arr.to_vec().into_boxed_slice())
+        archives.map(|archives| archives.to_vec().into_boxed_slice())
     }
 
     /// Setter for [`binary_archives`][Self::binary_archives].
     ///
-    /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+    /// Availability: macOS 11.0+, iOS 14.0+
     pub fn set_binary_archives(
         &self,
-        binary_archives: Option<&[&ProtocolObject<dyn BinaryArchive>]>,
+        archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
     ) {
-        let binary_archives = binary_archives.map(NSArray::from_slice);
+        let archives = archives.map(NSArray::from_slice);
         unsafe {
-            let _: () = msg_send![self, setBinaryArchives: binary_archives.as_deref()];
+            let _: () = msg_send![self, setBinaryArchives: archives.as_deref()];
         }
     }
 
-    /// The set of MTLDynamicLibrary to use to resolve external symbols before considering symbols from dependent MTLDynamicLibrary.
+    /// The dynamic libraries used to resolve external symbols before the dependent libraries.
     ///
-    /// Typical workflows use the libraries property of MTLCompileOptions to record dependent libraries at compile time without having to use preloadedLibraries.
-    /// This property can be used to override symbols from dependent libraries for experimentation or evaluating alternative implementations.
-    /// It can also be used to provide dynamic libraries that are dynamically created (for example, from source) that have no stable installName that can be used to automatically load from the file system.
+    /// Typical workflows record dependent libraries at compile time through the compile options instead. Use this
+    /// to override symbols from dependent libraries, or to provide dynamically created libraries that have no
+    /// stable install name to load from the file system.
     ///
-    /// See: [`crate::MTLDynamicLibrary`]
-    pub fn preloaded_libraries(&self) -> Box<[Retained<ProtocolObject<dyn DynamicLibrary>>]> {
-        let array: Retained<NSArray<ProtocolObject<dyn DynamicLibrary>>> =
+    /// Availability: macOS 12.0+, iOS 15.0+
+    pub fn preloaded_libraries(&self) -> Box<[Retained<ProtocolObject<dyn MTLDynamicLibrary>>]> {
+        let libraries: Retained<NSArray<ProtocolObject<dyn MTLDynamicLibrary>>> =
             unsafe { msg_send![self, preloadedLibraries] };
-        array.to_vec().into_boxed_slice()
+        libraries.to_vec().into_boxed_slice()
     }
 
     /// Setter for [`preloaded_libraries`][Self::preloaded_libraries].
     ///
-    /// This is [copied][objc2_foundation::NSCopying::copy] when set.
+    /// Availability: macOS 12.0+, iOS 15.0+
     pub fn set_preloaded_libraries(
         &self,
-        preloaded_libraries: &[&ProtocolObject<dyn DynamicLibrary>],
+        libraries: &[&ProtocolObject<dyn MTLDynamicLibrary>],
     ) {
-        let preloaded_libraries = NSArray::from_slice(preloaded_libraries);
+        let libraries = NSArray::from_slice(libraries);
         unsafe {
-            let _: () = msg_send![self, setPreloadedLibraries: &*preloaded_libraries];
+            let _: () = msg_send![self, setPreloadedLibraries: &*libraries];
         }
     }
 }
 
+/// Methods declared on superclass `NSObject`.
 impl MTLTileRenderPipelineDescriptor {
     extern_methods!(
+        /// Initializes a newly allocated tile render pipeline descriptor with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a tile render pipeline descriptor with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;

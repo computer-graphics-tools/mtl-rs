@@ -1,16 +1,18 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Read/write permissions for resource bindings.
+/// The read/write permissions of a binding.
 ///
-/// Mirrors `MTLBindingAccess` from Metal.
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbindingaccess?language=objc)
+///
+/// Availability: macOS 10.11+, iOS 8.0+
 #[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MTLBindingAccess {
-    /// Read-only access.
+    /// The function only reads the binding.
     ReadOnly = 0,
-    /// Read and write access.
+    /// The function reads and writes the binding.
     ReadWrite = 1,
-    /// Write-only access.
+    /// The function only writes the binding.
     WriteOnly = 2,
 }
 
@@ -22,7 +24,8 @@ unsafe impl RefEncode for MTLBindingAccess {
     const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
 }
 
-/// Deprecated alias for `MTLBindingAccess`.
+/// Deprecated alias for [`MTLBindingAccess`].
 ///
-/// In Metal headers, `MTLArgumentAccess` is deprecated in favor of `MTLBindingAccess`.
+/// Availability: macOS 10.11+, iOS 8.0+; deprecated in macOS 14.0, iOS 17.0
+#[deprecated(note = "use MTLBindingAccess")]
 pub type MTLArgumentAccess = MTLBindingAccess;

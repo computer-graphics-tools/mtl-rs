@@ -1,10 +1,10 @@
 use objc2::{Message, extern_protocol, msg_send};
 use objc2_foundation::NSObjectProtocol;
 
-use crate::MTLDrawablePresentedHandler;
+use crate::{CallbackBlock, MTLDrawablePresentedHandler};
 
 extern_protocol!(
-    /// All "drawable" objects (such as those coming from CAMetalLayer) are expected to conform to this protocol.
+    /// The protocol that all drawable objects, such as those coming from `CAMetalLayer`, conform to.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
@@ -17,12 +17,12 @@ extern_protocol!(
         reason = "extern_protocol does not attach this safety section to its generated unsafe trait"
     )]
     pub unsafe trait MTLDrawable: NSObjectProtocol {
-        /// Present this drawable immediately.
+        /// Presents this drawable as soon as possible.
         #[unsafe(method(present))]
         #[unsafe(method_family = none)]
         fn present(&self);
 
-        /// Present this drawable at a specific host time.
+        /// Presents this drawable at the given host time, in seconds.
         #[unsafe(method(presentAtTime:))]
         #[unsafe(method_family = none)]
         fn present_at_time(
@@ -30,10 +30,10 @@ extern_protocol!(
             presentation_time: f64,
         );
 
-        /// Present this drawable while setting a minimum duration in seconds
-        /// before allowing this drawable to appear on the display.
+        /// Presents this drawable while setting a minimum duration, in seconds, before allowing this
+        /// drawable to appear on the display.
         ///
-        /// Availability: macOS 10.15.4+, iOS 10.3+, Mac Catalyst 13.4+
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 10.3+
         #[unsafe(method(presentAfterMinimumDuration:))]
         #[unsafe(method_family = none)]
         fn present_after_minimum_duration(
@@ -41,30 +41,32 @@ extern_protocol!(
             duration: f64,
         );
 
-        /// The host time that this drawable was presented on screen.
-        /// Returns 0 if a frame has not been presented or has been skipped.
+        /// The host time, in seconds, that this drawable was presented on screen.
         ///
-        /// Availability: macOS 10.15.4+, iOS 10.3+, Mac Catalyst 13.4+
+        /// Returns zero if a frame has not been presented or has been skipped.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 10.3+
         #[unsafe(method(presentedTime))]
         #[unsafe(method_family = none)]
         fn presented_time(&self) -> f64;
 
-        /// The monotonically incremented ID for all drawable objects created
-        /// from the same CAMetalLayer object. The value starts from 0.
+        /// The monotonically incremented ID for all drawable objects created from the same
+        /// `CAMetalLayer` object.
         ///
-        /// Availability: macOS 10.15.4+, iOS 10.3+, Mac Catalyst 13.4+
+        /// The value starts from 0.
+        ///
+        /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 10.3+
         #[unsafe(method(drawableID))]
         #[unsafe(method_family = none)]
         fn drawable_id(&self) -> usize;
     }
 );
 
-/// Safe convenience methods for [`MTLDrawable`].
+/// Rust-native handler registration for [`MTLDrawable`].
 pub trait MTLDrawableExt: MTLDrawable + Message {
-    /// Registers a sendable block that Metal invokes after presenting this
-    /// drawable on screen.
+    /// Adds a handler to be called when this drawable is presented on screen.
     ///
-    /// Availability: macOS 10.15.4+, iOS 10.3+, Mac Catalyst 13.4+
+    /// Availability: macOS 10.15.4+, Mac Catalyst 13.4+, iOS 10.3+
     fn add_presented_handler(
         &self,
         handler: &MTLDrawablePresentedHandler,

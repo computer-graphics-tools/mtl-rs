@@ -1,11 +1,19 @@
 use objc2::{Encode, Encoding, RefEncode};
 
-/// Support level for argument buffers (ported from `MTLArgumentBuffersTier`).
-#[repr(u64)]
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub enum MTLArgumentBuffersTier {
-    Tier1 = 0,
-    Tier2 = 1,
+/// The support level for argument buffers.
+///
+/// Availability: macOS 10.13+, iOS 11.0+
+///
+/// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlargumentbufferstier?language=objc)
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MTLArgumentBuffersTier(pub u64);
+
+impl MTLArgumentBuffersTier {
+    /// Tier 1 argument buffer support.
+    pub const TIER1: Self = Self(0);
+    /// Tier 2 argument buffer support.
+    pub const TIER2: Self = Self(1);
 }
 
 unsafe impl Encode for MTLArgumentBuffersTier {

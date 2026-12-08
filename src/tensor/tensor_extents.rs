@@ -1,15 +1,21 @@
 use objc2::{
-    __framework_prelude::*,
-    extern_class, extern_conformance, extern_methods, msg_send,
+    ClassType, extern_class, extern_conformance, extern_methods, msg_send,
     rc::{Allocated, Retained},
     runtime::NSObject,
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
+/// The largest rank a tensor can have.
+pub const MTL_TENSOR_MAX_RANK: usize = 16;
+
 extern_class!(
-    /// A container for tensor rank and extents per dimension.
+    /// An integer array that holds per-dimension values such as tensor sizes, strides, or block factors.
     ///
-    /// [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorextents?language=objc)
+    /// Supports a rank between `0` and [`MTL_TENSOR_MAX_RANK`].
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltensorextents?language=objc)
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLTensorExtents;
@@ -29,20 +35,18 @@ unsafe impl CopyingHelper for MTLTensorExtents {
 
 impl MTLTensorExtents {
     extern_methods!(
-        /// Obtains the rank of the tensor.
-        ///
-        /// The rank represents the number of dimensions.
+        /// The number of values in the extents object.
         #[unsafe(method(rank))]
         #[unsafe(method_family = none)]
         pub fn rank(&self) -> usize;
 
-        /// Returns the extent at an index.
+        /// Returns the value at the specified dimension index.
         ///
-        /// Parameter `dimensionIndex`: the index of the dimension. The first dimension is the innermost dimension.
-        /// Returns: the extent at `dimensionIndex`. Returns -1 if `dimensionIndex` is greater than or equal to `rank`.
+        /// The first index corresponds to the innermost dimension. Returns `-1` if
+        /// `dimension_index` is greater than or equal to [`rank`](Self::rank).
         #[unsafe(method(extentAtDimensionIndex:))]
         #[unsafe(method_family = none)]
-        pub fn extent_at_dimension_index(
+        pub fn extent(
             &self,
             dimension_index: usize,
         ) -> isize;
@@ -52,10 +56,12 @@ impl MTLTensorExtents {
 /// Methods declared on superclass `NSObject`.
 impl MTLTensorExtents {
     extern_methods!(
+        /// Initializes an allocated extents object with default values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates an extents object with default values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
@@ -63,30 +69,21 @@ impl MTLTensorExtents {
 }
 
 impl MTLTensorExtents {
-    /// Creates a new tensor extents with the rank and extent values you provide.
+    /// Creates an extents object with the values you provide, one per dimension.
     ///
-    /// Zero rank extents represent scalars. `values` can only be `nil`if `rank` is 0.
-    /// - Parameters:
-    ///   - rank: the number of dimensions.
-    ///   - values: an array of length `rank` that specifies the size of each dimension. The first dimension is the innermost dimension.
-    /// - Returns: Tensor extents with the rank and extent values you provide. Returns `nil` if `rank` exceeds 0 and `values` is nil or if `rank` exceeds ``MTL_TENSOR_MAX_RANK``.
-    pub fn new_with_rank_values(
-        rank: usize,
-        values: Option<&[isize]>,
-    ) -> Option<Retained<Self>> {
-        let values_ptr: *const isize = match values {
-            Some(v) => {
-                debug_assert_eq!(v.len(), rank);
-                v.as_ptr()
-            },
-            None => {
-                debug_assert_eq!(rank, 0);
-                core::ptr::null()
-            },
+    /// The rank is `values.len()`; an empty slice creates a scalar (rank-zero) extents.
+    /// The first element corresponds to the innermost dimension.
+    ///
+    /// Returns `None` if the rank exceeds [`MTL_TENSOR_MAX_RANK`].
+    pub fn with_values(values: &[isize]) -> Option<Retained<Self>> {
+        let values_ptr: *const isize = if values.is_empty() {
+            core::ptr::null()
+        } else {
+            values.as_ptr()
         };
         unsafe {
             let this: Allocated<Self> = msg_send![Self::class(), alloc];
-            msg_send![this, initWithRank: rank, values: values_ptr]
+            msg_send![this, initWithRank: values.len(), values: values_ptr]
         }
     }
 }

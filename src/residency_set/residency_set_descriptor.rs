@@ -6,9 +6,11 @@ use objc2::{
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol, NSString};
 
 extern_class!(
-    /// Specifies the parameters for `ResidencySet` creation.
+    /// Specifies the parameters for [`MTLResidencySet`](crate::MTLResidencySet) creation.
     ///
-    /// Apple's documentation: `https://developer.apple.com/documentation/metal/mtlresidencysetdescriptor?language=objc`
+    /// Availability: macOS 15.0+, iOS 18.0+
+    ///
+    /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresidencysetdescriptor?language=objc)
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLResidencySetDescriptor;
@@ -28,12 +30,18 @@ extern_conformance!(
 
 impl MTLResidencySetDescriptor {
     extern_methods!(
-        /// If non-zero, defines the number of allocations for which to initialize the internal arrays. Defaults to zero.
+        /// If non-zero, defines the number of allocations for which to initialize the internal arrays.
+        ///
+        /// Defaults to zero.
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(initialCapacity))]
         #[unsafe(method_family = none)]
         pub fn initial_capacity(&self) -> usize;
 
-        /// Setter for [`initial_capacity`][Self::initial_capacity].
+        /// Setter for [`initial_capacity`](Self::initial_capacity).
+        ///
+        /// Availability: macOS 15.0+, iOS 18.0+
         #[unsafe(method(setInitialCapacity:))]
         #[unsafe(method_family = none)]
         pub fn set_initial_capacity(
@@ -46,26 +54,31 @@ impl MTLResidencySetDescriptor {
 /// Methods declared on superclass `NSObject`.
 impl MTLResidencySetDescriptor {
     extern_methods!(
+        /// Initializes an allocated descriptor with default property values.
         #[unsafe(method(init))]
         #[unsafe(method_family = init)]
         pub fn init(this: Allocated<Self>) -> Retained<Self>;
 
+        /// Creates a descriptor with default property values.
         #[unsafe(method(new))]
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
 }
 
-#[allow(unused)]
 impl MTLResidencySetDescriptor {
-    /// Optional label for the residency set.
-    fn label(&self) -> Option<String> {
+    /// An optional label for the residency set.
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
+    pub fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|s| s.to_string())
     }
 
-    /// Setter for the [`label`][Self::label].
-    fn set_label(
+    /// Setter for [`label`](Self::label); `None` clears it.
+    ///
+    /// Availability: macOS 15.0+, iOS 18.0+
+    pub fn set_label(
         &self,
         label: Option<&str>,
     ) {
