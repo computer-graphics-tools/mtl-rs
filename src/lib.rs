@@ -70,11 +70,10 @@
 //! Encoders read a bound [`MTL4ArgumentTable`] on the CPU at every draw and dispatch,
 //! so do not rebind a table while another thread encodes with it.
 //!
-//! Methods that change unsynchronized CPU-side state take a lock on the object, so
-//! concurrent calls on the same object run one at a time: the [`MTLResidencySetExt`]
-//! methods, the [`MTLBufferExt`] debug markers, the [`MTL4ArgumentTableExt`] binders,
-//! [`MTL4CommandAllocatorExt::reset`] and [`MTLIndirectCommandBufferExt::reset`]. The
-//! binders also panic on a slot index outside the table's descriptor.
+//! The [`MTLResidencySetExt`] methods and the [`MTLBufferExt`] debug markers race inside
+//! Metal when called concurrently, so they take the object's `@synchronized` lock and
+//! concurrent calls on the same object run one at a time. The [`MTL4ArgumentTableExt`]
+//! binders panic on a slot index outside the table's descriptor.
 //!
 //! GPU-side rules stay with the caller, because breaking them corrupts only what
 //! the GPU reads: reset an allocator only after its command buffers complete, and

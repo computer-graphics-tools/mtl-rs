@@ -15,7 +15,7 @@ cargo run --example drawing_a_triangle_with_metal_4
 
 ```toml
 [dependencies]
-mtl-rs = "0.5.3"
+mtl-rs = "0.5.4"
 ```
 
 The library is named `metal`:

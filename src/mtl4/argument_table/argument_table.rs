@@ -1,12 +1,7 @@
-use std::sync::MutexGuard;
-
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSObjectProtocol, NSString};
 
-use crate::{
-    util::{argument_table_descriptor, lock_object},
-    *,
-};
+use crate::{util::argument_table_descriptor, *};
 
 extern_protocol!(
     /// Manages and provides resource bindings for buffers, textures, sampler states, and other Metal resources.
@@ -21,10 +16,9 @@ extern_protocol!(
     ///
     /// > `protocol MTL4ArgumentTable : NSObjectProtocol`
     ///
-    /// It is `Send + Sync` so tables can be shared between threads. Binders on the same table take a
-    /// lock, so concurrent binds run one at a time. Encoders read the bound table on the CPU at every
-    /// draw, dispatch and execute call without that lock: rebinding a table while another thread
-    /// encodes with it is a documented gap that the type system does not prevent.
+    /// It is `Send + Sync` so tables can be shared between threads. Encoders read the bound table on the
+    /// CPU at every draw, dispatch and execute call, so rebinding a table while another thread encodes
+    /// with it is a documented gap that the type system does not prevent.
     pub unsafe trait MTL4ArgumentTable: NSObjectProtocol + Send + Sync {
         /// The device from which you created this argument table.
         #[unsafe(method(device))]
@@ -50,7 +44,7 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
         gpu_address: MTLGPUAddress,
         binding_index: usize,
     ) {
-        let _guard = lock_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
+        check_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
         let _: () = unsafe { msg_send![self, setAddress: gpu_address, atIndex: binding_index] };
     }
 
@@ -69,7 +63,7 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
         stride: usize,
         binding_index: usize,
     ) {
-        let _guard = lock_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
+        check_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
         assert!(
             argument_table_descriptor(self).support_attribute_strides(),
             "argument table descriptor does not support attribute strides"
@@ -90,7 +84,7 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
         resource_id: MTLResourceID,
         binding_index: usize,
     ) {
-        let _guard = lock_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
+        check_slot(self, MTL4ArgumentTableDescriptor::max_buffer_bind_count, binding_index);
         let _: () = unsafe { msg_send![self, setResource: resource_id, atBufferIndex: binding_index] };
     }
 
@@ -106,7 +100,7 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
         resource_id: MTLResourceID,
         binding_index: usize,
     ) {
-        let _guard = lock_slot(self, MTL4ArgumentTableDescriptor::max_texture_bind_count, binding_index);
+        check_slot(self, MTL4ArgumentTableDescriptor::max_texture_bind_count, binding_index);
         let _: () = unsafe { msg_send![self, setTexture: resource_id, atIndex: binding_index] };
     }
 
@@ -122,7 +116,7 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
         resource_id: MTLResourceID,
         binding_index: usize,
     ) {
-        let _guard = lock_slot(self, MTL4ArgumentTableDescriptor::max_sampler_state_bind_count, binding_index);
+        check_slot(self, MTL4ArgumentTableDescriptor::max_sampler_state_bind_count, binding_index);
         let _: () = unsafe { msg_send![self, setSamplerState: resource_id, atIndex: binding_index] };
     }
 
@@ -137,16 +131,14 @@ pub trait MTL4ArgumentTableExt: MTL4ArgumentTable + Message {
 
 impl<T: MTL4ArgumentTable + Message> MTL4ArgumentTableExt for T {}
 
-/// Locks `table` and panics unless `binding_index` is below the slot count `limit` reads from its descriptor.
-fn lock_slot<T: Message + ?Sized>(
+/// Panics unless `binding_index` is below the slot count `limit` reads from its descriptor.
+fn check_slot<T: Message + ?Sized>(
     table: &T,
     limit: fn(&MTL4ArgumentTableDescriptor) -> usize,
     binding_index: usize,
-) -> MutexGuard<'static, ()> {
-    let guard = lock_object(table);
+) {
     let slot_count = limit(argument_table_descriptor(table));
     assert!(binding_index < slot_count, "binding index {binding_index} out of range for {slot_count} slots");
-    guard
 }
 
 #[cfg(test)]

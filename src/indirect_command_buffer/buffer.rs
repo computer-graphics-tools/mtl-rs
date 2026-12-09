@@ -3,9 +3,7 @@ use core::ops::Range;
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::NSRange;
 
-use crate::{
-    MTLIndirectComputeCommand, MTLIndirectRenderCommand, MTLResource, types::MTLResourceID, util::lock_object,
-};
+use crate::{MTLIndirectComputeCommand, MTLIndirectRenderCommand, MTLResource, types::MTLResourceID};
 
 extern_protocol!(
     /// A buffer of render or compute commands that the CPU or GPU encodes for later execution.
@@ -19,8 +17,8 @@ extern_protocol!(
     /// `Send + Sync` through [`MTLAllocation`](crate::MTLAllocation). Apple supports encoding commands
     /// [from multiple CPU threads at once](https://developer.apple.com/documentation/metal/creating-an-indirect-command-buffer):
     /// encoding distinct indices from different threads is fine, but encoding the same index from two threads
-    /// at once is a race that leaves the GPU an undefined command. [`reset`](MTLIndirectCommandBufferExt::reset)
-    /// takes a lock, so concurrent resets of the same buffer run one at a time.
+    /// at once is a race that leaves the GPU an undefined command. The same applies to
+    /// [`reset`](MTLIndirectCommandBufferExt::reset) on a range another thread encodes or resets.
     pub unsafe trait MTLIndirectCommandBuffer: MTLResource {
         /// The number of commands the buffer can hold.
         #[unsafe(method(size))]
@@ -89,7 +87,6 @@ pub trait MTLIndirectCommandBufferExt: MTLIndirectCommandBuffer + Message {
     {
         assert!(range.end <= self.size(), "range out of bounds");
         let range = NSRange::from(range);
-        let _guard = lock_object(self);
         let _: () = unsafe { msg_send![self, resetWithRange: range] };
     }
 }

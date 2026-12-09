@@ -12,14 +12,13 @@ use core::{
     ops::Range,
     ptr::{self, NonNull},
 };
-use std::{
-    path::Path,
-    sync::{Mutex, MutexGuard, PoisonError},
-};
+use std::path::Path;
 
 use objc2::{
     Message,
-    ffi::{OBJC_ASSOCIATION_RETAIN, objc_getAssociatedObject, objc_setAssociatedObject},
+    ffi::{
+        OBJC_ASSOCIATION_RETAIN, objc_getAssociatedObject, objc_setAssociatedObject, objc_sync_enter, objc_sync_exit,
+    },
     rc::Retained,
     runtime::AnyObject,
 };
@@ -27,17 +26,27 @@ use objc2_foundation::{NSRange, NSURL};
 
 use crate::{MTL4ArgumentTableDescriptor, MetalError, MetalErrorBridge};
 
+/// Holds the object's `@synchronized` lock until dropped.
+///
+/// The guard is not `Send`, because the Objective-C runtime requires the unlocking thread to be
+/// the one that locked.
+pub struct ObjectLock<'a>(&'a AnyObject);
+
+impl Drop for ObjectLock<'_> {
+    fn drop(&mut self) {
+        unsafe { objc_sync_exit(ptr::from_ref(self.0).cast_mut()) };
+    }
+}
+
 /// Serializes calls into a Metal object whose methods Apple documents as not thread-safe.
 ///
-/// Locks one of a fixed set of mutexes picked by the object's address, so no per-object state is
-/// needed. Hold the guard for the whole Metal call, and never lock a second object while holding it.
-pub fn lock_object<T: Message + ?Sized>(object: &T) -> MutexGuard<'static, ()> {
-    const STRIPE_COUNT: usize = 64;
-    static STRIPES: [Mutex<()>; STRIPE_COUNT] = [const { Mutex::new(()) }; STRIPE_COUNT];
-    // Objective-C objects are 16-byte aligned, so the low four address bits are always zero.
-    let stripe = (ptr::from_ref(object).addr() >> 4) % STRIPE_COUNT;
-    // The mutex guards no data, so a panic while another caller held it left nothing inconsistent.
-    STRIPES[stripe].lock().unwrap_or_else(PoisonError::into_inner)
+/// Takes the per-object recursive lock that `@synchronized` uses, so unrelated objects never
+/// contend and a thread that already holds it can take it again.
+pub fn lock_object<T: Message + ?Sized>(object: &T) -> ObjectLock<'_> {
+    let object = unsafe { &*ptr::from_ref(object).cast::<AnyObject>() };
+    // `objc_sync_enter` fails only for nil, which a reference cannot be.
+    unsafe { objc_sync_enter(ptr::from_ref(object).cast_mut()) };
+    ObjectLock(object)
 }
 
 /// Key under which the crate's argument table constructor makes each table retain a copy of its

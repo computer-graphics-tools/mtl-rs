@@ -1,7 +1,7 @@
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSObjectProtocol, NSString};
 
-use crate::{util::lock_object, *};
+use crate::*;
 
 extern_protocol!(
     /// Manages the memory backing the encoding of GPU commands into command buffers.
@@ -35,7 +35,7 @@ extern_protocol!(
     }
 );
 
-/// The label and the serialized [`reset`](Self::reset) of an [`MTL4CommandAllocator`].
+/// The label and [`reset`](Self::reset) of an [`MTL4CommandAllocator`].
 pub trait MTL4CommandAllocatorExt: MTL4CommandAllocator + Message {
     /// Provides the optional label you specify at creation time for debug purposes.
     fn label(&self) -> Option<String> {
@@ -49,7 +49,6 @@ pub trait MTL4CommandAllocatorExt: MTL4CommandAllocator + Message {
     /// memory heaps to encode new GPU commands. Call it only after every command buffer with memory from this
     /// allocator has completed on the GPU; otherwise the GPU reads commands that new encoding overwrites.
     fn reset(&self) {
-        let _guard = lock_object(self);
         let _: () = unsafe { msg_send![self, reset] };
     }
 }
