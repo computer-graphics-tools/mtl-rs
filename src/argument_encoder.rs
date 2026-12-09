@@ -1,4 +1,4 @@
-use core::{ffi::c_void, ops::Range, ptr::NonNull};
+use core::{ffi::c_void, ops::Range};
 
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSObjectProtocol, NSString};
@@ -7,7 +7,7 @@ use crate::{
     MTLAccelerationStructure, MTLBuffer, MTLComputePipelineState, MTLDepthStencilState, MTLDevice,
     MTLIndirectCommandBuffer, MTLIntersectionFunctionTable, MTLRenderPipelineState, MTLSamplerState, MTLTexture,
     MTLVisibleFunctionTable,
-    util::{checked_range, opt_ref_slice_as_ptr},
+    util::{associated_object, checked_range, opt_ref_slice_as_ptr, retain_associated},
 };
 
 /// The attribute stride to pass for binding points that do not use dynamic strides.
@@ -47,130 +47,6 @@ extern_protocol!(
         #[unsafe(method_family = none)]
         fn alignment(&self) -> usize;
 
-        /// Sets the destination buffer and offset at which the arguments will be encoded.
-        ///
-        /// # Safety
-        ///
-        /// `argument_buffer` must have CPU-accessible contents, and
-        /// `offset + encoded_length()` must not exceed its length. The buffer must stay alive for
-        /// every later encoding call on this encoder, because those calls write into it on the CPU.
-        #[unsafe(method(setArgumentBuffer:offset:))]
-        #[unsafe(method_family = none)]
-        unsafe fn set_argument_buffer(
-            &self,
-            argument_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
-            offset: usize,
-        );
-
-        /// Sets the destination buffer, starting offset, and array element that arguments will be encoded into.
-        ///
-        /// `array_element` selects the element of the indirect argument buffer array to encode.
-        ///
-        /// # Safety
-        ///
-        /// `argument_buffer` must have CPU-accessible contents, and
-        /// `start_offset + (array_element + 1) * encoded_length()` must not exceed its length. The
-        /// buffer must stay alive for every later encoding call on this encoder, because those calls
-        /// write into it on the CPU.
-        #[unsafe(method(setArgumentBuffer:startOffset:arrayElement:))]
-        #[unsafe(method_family = none)]
-        unsafe fn set_argument_buffer_with_array_element(
-            &self,
-            argument_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
-            start_offset: usize,
-            array_element: usize,
-        );
-
-        /// Set a buffer at the given bind point index.
-        #[unsafe(method(setBuffer:offset:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_buffer(
-            &self,
-            buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
-            offset: usize,
-            index: usize,
-        );
-
-        /// Set a texture at the given bind point index.
-        #[unsafe(method(setTexture:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_texture(
-            &self,
-            texture: Option<&ProtocolObject<dyn MTLTexture>>,
-            index: usize,
-        );
-
-        /// Set a sampler at the given bind point index.
-        #[unsafe(method(setSamplerState:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_sampler_state(
-            &self,
-            sampler: Option<&ProtocolObject<dyn MTLSamplerState>>,
-            index: usize,
-        );
-
-        /// Returns a pointer to the constant data at the given bind point index.
-        ///
-        /// The pointer points into the current argument buffer, so it is only valid while that
-        /// buffer is alive and set on this encoder.
-        ///
-        /// # Safety
-        ///
-        /// A live, CPU-accessible argument buffer must be set on this encoder through
-        /// [`set_argument_buffer`](MTLArgumentEncoder::set_argument_buffer), and `index` must name
-        /// constant data. Writes through the pointer must stay within the constant's size, which you
-        /// get from reflection.
-        #[unsafe(method(constantDataAtIndex:))]
-        #[unsafe(method_family = none)]
-        unsafe fn constant_data(
-            &self,
-            index: usize,
-        ) -> NonNull<c_void>;
-
-        /// Sets a render pipeline state at a given bind point index.
-        ///
-        /// Availability: macOS 10.14+, Mac Catalyst 13.0+, iOS 13.0+
-        #[unsafe(method(setRenderPipelineState:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_render_pipeline_state(
-            &self,
-            pipeline: Option<&ProtocolObject<dyn MTLRenderPipelineState>>,
-            index: usize,
-        );
-
-        /// Sets a compute pipeline state at a given bind point index.
-        ///
-        /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
-        #[unsafe(method(setComputePipelineState:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_compute_pipeline_state(
-            &self,
-            pipeline: Option<&ProtocolObject<dyn MTLComputePipelineState>>,
-            index: usize,
-        );
-
-        /// Sets an indirect command buffer at a given bind point index.
-        ///
-        /// Availability: macOS 10.14+, iOS 12.0+
-        #[unsafe(method(setIndirectCommandBuffer:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_indirect_command_buffer(
-            &self,
-            indirect_command_buffer: Option<&ProtocolObject<dyn MTLIndirectCommandBuffer>>,
-            index: usize,
-        );
-
-        /// Sets an acceleration structure at the given bind point index.
-        ///
-        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
-        #[unsafe(method(setAccelerationStructure:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_acceleration_structure(
-            &self,
-            acceleration_structure: Option<&ProtocolObject<dyn MTLAccelerationStructure>>,
-            index: usize,
-        );
-
         /// Returns a new argument encoder for the argument buffer associated with the given index.
         ///
         /// Returns `None` if the resource at `index` is not an argument buffer.
@@ -180,43 +56,42 @@ extern_protocol!(
             &self,
             index: usize,
         ) -> Option<Retained<ProtocolObject<dyn MTLArgumentEncoder>>>;
-
-        /// Set a visible function table at the given buffer index.
-        ///
-        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
-        #[unsafe(method(setVisibleFunctionTable:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_visible_function_table(
-            &self,
-            visible_function_table: Option<&ProtocolObject<dyn MTLVisibleFunctionTable>>,
-            index: usize,
-        );
-
-        /// Set an intersection function table at the given buffer index.
-        ///
-        /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
-        #[unsafe(method(setIntersectionFunctionTable:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_intersection_function_table(
-            &self,
-            intersection_function_table: Option<&ProtocolObject<dyn MTLIntersectionFunctionTable>>,
-            index: usize,
-        );
-
-        /// Sets a depth stencil state at a given bind point index.
-        ///
-        /// Availability: macOS 26.0+, iOS 26.0+
-        #[unsafe(method(setDepthStencilState:atIndex:))]
-        #[unsafe(method_family = none)]
-        fn set_depth_stencil_state(
-            &self,
-            depth_stencil_state: Option<&ProtocolObject<dyn MTLDepthStencilState>>,
-            index: usize,
-        );
     }
 );
 
-/// Rust-native accessors and slice-based bulk setters for [`MTLArgumentEncoder`].
+/// Key under which an encoder retains its argument buffer.
+static ARGUMENT_BUFFER_KEY: u8 = 0;
+
+/// Panics unless `encoder` may write its encoded arguments into `buffer` at `offset` on the CPU.
+fn assert_argument_buffer_fits(
+    encoder: &(impl MTLArgumentEncoder + Message),
+    buffer: &ProtocolObject<dyn MTLBuffer>,
+    offset: usize,
+) {
+    let (length, alignment) = (encoder.encoded_length(), encoder.alignment());
+    assert!(!buffer.contents().is_null(), "argument buffer must be CPU-accessible");
+    assert!(offset.is_multiple_of(alignment), "offset {offset} is not a multiple of the {alignment}-byte alignment");
+    assert!(
+        offset.checked_add(length).is_some_and(|end| end <= buffer.length()),
+        "{length} encoded bytes at offset {offset} overflow the {}-byte argument buffer",
+        buffer.length()
+    );
+}
+
+/// Panics unless `encoder` has an argument buffer to encode into.
+fn assert_argument_buffer_set(encoder: &(impl MTLArgumentEncoder + Message)) {
+    assert!(
+        !associated_object(encoder, &ARGUMENT_BUFFER_KEY).is_null(),
+        "set an argument buffer before encoding arguments"
+    );
+}
+
+/// Encoding methods and Rust-native accessors for [`MTLArgumentEncoder`].
+///
+/// Every method that encodes into or points into the argument buffer panics until
+/// [`set_argument_buffer`](Self::set_argument_buffer) or
+/// [`set_argument_buffer_with_array_element`](Self::set_argument_buffer_with_array_element) sets one,
+/// because Metal would write through a null base address.
 pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     /// A string to help identify this object.
     fn label(&self) -> Option<String>
@@ -240,6 +115,215 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
         }
     }
 
+    /// Sets the destination buffer and offset at which the arguments will be encoded.
+    ///
+    /// The encoder retains `argument_buffer`, because later encoding calls write into it.
+    ///
+    /// # Panics
+    ///
+    /// Panics unless `argument_buffer` is CPU-accessible, `offset` is a multiple of
+    /// [`alignment`](MTLArgumentEncoder::alignment), and
+    /// [`encoded_length`](MTLArgumentEncoder::encoded_length) bytes fit in it from `offset`.
+    fn set_argument_buffer(
+        &self,
+        argument_buffer: &ProtocolObject<dyn MTLBuffer>,
+        offset: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_fits(self, argument_buffer, offset);
+        retain_associated(self, &ARGUMENT_BUFFER_KEY, Some(argument_buffer));
+        unsafe {
+            let _: () = msg_send![self, setArgumentBuffer: argument_buffer, offset: offset];
+        }
+    }
+
+    /// Sets the destination buffer, starting offset, and element of an argument buffer array that
+    /// arguments will be encoded into.
+    ///
+    /// The encoder retains `argument_buffer`, because later encoding calls write into it.
+    ///
+    /// # Panics
+    ///
+    /// Panics unless `argument_buffer` is CPU-accessible, `start_offset` is a multiple of
+    /// [`alignment`](MTLArgumentEncoder::alignment), and element `array_element` fits in it.
+    fn set_argument_buffer_with_array_element(
+        &self,
+        argument_buffer: &ProtocolObject<dyn MTLBuffer>,
+        start_offset: usize,
+        array_element: usize,
+    ) where
+        Self: Sized,
+    {
+        // The stride is a multiple of the alignment, so element offsets keep the start's alignment.
+        let stride = self.encoded_length().next_multiple_of(self.alignment());
+        let offset = array_element
+            .checked_mul(stride)
+            .and_then(|element_offset| element_offset.checked_add(start_offset))
+            .expect("argument buffer element offset overflows usize");
+        assert_argument_buffer_fits(self, argument_buffer, offset);
+        retain_associated(self, &ARGUMENT_BUFFER_KEY, Some(argument_buffer));
+        unsafe {
+            let _: () = msg_send![
+                self,
+                setArgumentBuffer: argument_buffer,
+                startOffset: start_offset,
+                arrayElement: array_element
+            ];
+        }
+    }
+
+    /// Set a buffer at the given bind point index.
+    fn set_buffer(
+        &self,
+        buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
+        offset: usize,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setBuffer: buffer, offset: offset, atIndex: index] }
+    }
+
+    /// Set a texture at the given bind point index.
+    fn set_texture(
+        &self,
+        texture: Option<&ProtocolObject<dyn MTLTexture>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setTexture: texture, atIndex: index] }
+    }
+
+    /// Set a sampler at the given bind point index.
+    fn set_sampler_state(
+        &self,
+        sampler: Option<&ProtocolObject<dyn MTLSamplerState>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setSamplerState: sampler, atIndex: index] }
+    }
+
+    /// Returns a pointer to the constant data at the given bind point index, inside the argument
+    /// buffer.
+    ///
+    /// Writing through the pointer requires the argument buffer to be alive and the write to stay
+    /// within the constant's size, which you get from reflection.
+    fn constant_data(
+        &self,
+        index: usize,
+    ) -> *mut c_void
+    where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, constantDataAtIndex: index] }
+    }
+
+    /// Sets a render pipeline state at a given bind point index.
+    ///
+    /// Availability: macOS 10.14+, Mac Catalyst 13.0+, iOS 13.0+
+    fn set_render_pipeline_state(
+        &self,
+        pipeline: Option<&ProtocolObject<dyn MTLRenderPipelineState>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setRenderPipelineState: pipeline, atIndex: index] }
+    }
+
+    /// Sets a compute pipeline state at a given bind point index.
+    ///
+    /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 13.0+
+    fn set_compute_pipeline_state(
+        &self,
+        pipeline: Option<&ProtocolObject<dyn MTLComputePipelineState>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setComputePipelineState: pipeline, atIndex: index] }
+    }
+
+    /// Sets an indirect command buffer at a given bind point index.
+    ///
+    /// Availability: macOS 10.14+, iOS 12.0+
+    fn set_indirect_command_buffer(
+        &self,
+        indirect_command_buffer: Option<&ProtocolObject<dyn MTLIndirectCommandBuffer>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setIndirectCommandBuffer: indirect_command_buffer, atIndex: index] }
+    }
+
+    /// Sets an acceleration structure at the given bind point index.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    fn set_acceleration_structure(
+        &self,
+        acceleration_structure: Option<&ProtocolObject<dyn MTLAccelerationStructure>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setAccelerationStructure: acceleration_structure, atIndex: index] }
+    }
+
+    /// Set a visible function table at the given buffer index.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    fn set_visible_function_table(
+        &self,
+        visible_function_table: Option<&ProtocolObject<dyn MTLVisibleFunctionTable>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setVisibleFunctionTable: visible_function_table, atIndex: index] }
+    }
+
+    /// Set an intersection function table at the given buffer index.
+    ///
+    /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
+    fn set_intersection_function_table(
+        &self,
+        intersection_function_table: Option<&ProtocolObject<dyn MTLIntersectionFunctionTable>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setIntersectionFunctionTable: intersection_function_table, atIndex: index] }
+    }
+
+    /// Sets a depth stencil state at a given bind point index.
+    ///
+    /// Availability: macOS 26.0+, iOS 26.0+
+    fn set_depth_stencil_state(
+        &self,
+        depth_stencil_state: Option<&ProtocolObject<dyn MTLDepthStencilState>>,
+        index: usize,
+    ) where
+        Self: Sized,
+    {
+        assert_argument_buffer_set(self);
+        unsafe { msg_send![self, setDepthStencilState: depth_stencil_state, atIndex: index] }
+    }
+
     /// Set an array of buffers at the given bind point index range.
     ///
     /// # Panics
@@ -253,6 +337,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         assert_eq!(buffers.len(), offsets.len(), "buffers and offsets must have equal lengths");
         let range = checked_range(range, buffers.len());
         let ptr = opt_ref_slice_as_ptr(buffers);
@@ -271,6 +356,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, textures.len());
         let ptr = opt_ref_slice_as_ptr(textures);
         unsafe { msg_send![self, setTextures: ptr, withRange: range] }
@@ -288,6 +374,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, samplers.len());
         let ptr = opt_ref_slice_as_ptr(samplers);
         unsafe { msg_send![self, setSamplerStates: ptr, withRange: range] }
@@ -307,6 +394,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, pipelines.len());
         let ptr = opt_ref_slice_as_ptr(pipelines);
         unsafe { msg_send![self, setRenderPipelineStates: ptr, withRange: range] }
@@ -326,6 +414,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, pipelines.len());
         let ptr = opt_ref_slice_as_ptr(pipelines);
         unsafe { msg_send![self, setComputePipelineStates: ptr, withRange: range] }
@@ -345,6 +434,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, buffers.len());
         let ptr = opt_ref_slice_as_ptr(buffers);
         unsafe { msg_send![self, setIndirectCommandBuffers: ptr, withRange: range] }
@@ -364,6 +454,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, tables.len());
         let ptr = opt_ref_slice_as_ptr(tables);
         unsafe { msg_send![self, setVisibleFunctionTables: ptr, withRange: range] }
@@ -383,6 +474,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, tables.len());
         let ptr = opt_ref_slice_as_ptr(tables);
         unsafe { msg_send![self, setIntersectionFunctionTables: ptr, withRange: range] }
@@ -402,6 +494,7 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
     ) where
         Self: Sized,
     {
+        assert_argument_buffer_set(self);
         let range = checked_range(range, states.len());
         let ptr = opt_ref_slice_as_ptr(states);
         unsafe { msg_send![self, setDepthStencilStates: ptr, withRange: range] }
@@ -409,3 +502,21 @@ pub trait MTLArgumentEncoderExt: MTLArgumentEncoder + Message {
 }
 
 impl<T: MTLArgumentEncoder + Message> MTLArgumentEncoderExt for T {}
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        MTLArgumentDescriptor, MTLArgumentEncoderExt, MTLDataType, MTLDevice, MTLDeviceExt, MTLResourceOptions,
+    };
+
+    #[test]
+    #[should_panic(expected = "set an argument buffer before encoding arguments")]
+    fn encoding_without_an_argument_buffer_panics() {
+        let device = <dyn MTLDevice>::system_default().expect("Metal device");
+        let argument = MTLArgumentDescriptor::new();
+        argument.set_data_type(MTLDataType::POINTER);
+        let encoder = device.new_argument_encoder_with_arguments(&[&argument]).expect("argument encoder");
+        let buffer = device.new_buffer(16, MTLResourceOptions::STORAGE_MODE_SHARED).expect("buffer");
+        encoder.set_buffer(Some(&buffer), 0, 0);
+    }
+}

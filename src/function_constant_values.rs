@@ -1,4 +1,4 @@
-use core::{ffi::c_void, ops::Range, ptr::NonNull};
+use core::{ffi::c_void, ops::Range, ptr};
 
 use objc2::{
     extern_class, extern_conformance, extern_methods, msg_send,
@@ -51,19 +51,13 @@ impl MTLFunctionConstantValues {
     );
 
     /// Sets the value of the function constant at `index`.
-    ///
-    /// # Safety
-    ///
-    /// The memory representation of `T` must match `data_type`.
-    pub unsafe fn set_constant_value<T>(
+    pub fn set_constant_value<T: FunctionConstantValue>(
         &self,
         value: &T,
-        data_type: MTLDataType,
         index: usize,
     ) {
-        let value = NonNull::from(value).cast::<c_void>();
         unsafe {
-            let _: () = msg_send![self, setConstantValue: value, type: data_type, atIndex: index];
+            let _: () = msg_send![self, setConstantValue: ptr::from_ref(value).cast::<c_void>(), type: T::DATA_TYPE, atIndex: index];
         }
     }
 
@@ -72,38 +66,61 @@ impl MTLFunctionConstantValues {
     /// # Panics
     ///
     /// Panics if `range.len()` differs from `values.len()`.
-    ///
-    /// # Safety
-    ///
-    /// The memory representation of `T` must match `data_type`.
-    pub unsafe fn set_constant_values<T>(
+    pub fn set_constant_values<T: FunctionConstantValue>(
         &self,
         values: &[T],
-        data_type: MTLDataType,
         range: Range<usize>,
     ) {
         let range = checked_range(range, values.len());
-        let values = NonNull::from(values).cast::<c_void>();
         unsafe {
-            let _: () = msg_send![self, setConstantValues: values, type: data_type, withRange: range];
+            let _: () = msg_send![self, setConstantValues: values.as_ptr().cast::<c_void>(), type: T::DATA_TYPE, withRange: range];
         }
     }
 
     /// Sets the value of the function constant named `name`.
-    ///
-    /// # Safety
-    ///
-    /// The memory representation of `T` must match `data_type`.
-    pub unsafe fn set_constant_value_with_name<T>(
+    pub fn set_constant_value_with_name<T: FunctionConstantValue>(
         &self,
         value: &T,
-        data_type: MTLDataType,
         name: &str,
     ) {
-        let value = NonNull::from(value).cast::<c_void>();
         let name = NSString::from_str(name);
         unsafe {
-            let _: () = msg_send![self, setConstantValue: value, type: data_type, withName: &*name];
+            let _: () = msg_send![self, setConstantValue: ptr::from_ref(value).cast::<c_void>(), type: T::DATA_TYPE, withName: &*name];
         }
     }
 }
+
+mod sealed {
+    pub trait Sealed {}
+}
+
+/// A Rust scalar type whose memory layout is exactly that of a Metal function constant type.
+///
+/// Implemented for `bool`, `i8`, `u8`, `i16`, `u16`, `i32`, `u32`, `i64`, `u64` and `f32`. Vector
+/// constants are not covered, because Rust arrays lack the alignment of Metal vector types.
+pub trait FunctionConstantValue: sealed::Sealed {
+    /// The Metal type of the constant.
+    const DATA_TYPE: MTLDataType;
+}
+
+macro_rules! function_constants {
+    ($($rust:ty => $metal:ident),* $(,)?) => {$(
+        impl sealed::Sealed for $rust {}
+        impl FunctionConstantValue for $rust {
+            const DATA_TYPE: MTLDataType = MTLDataType::$metal;
+        }
+    )*};
+}
+
+function_constants!(
+    bool => BOOL,
+    i8 => CHAR,
+    u8 => UCHAR,
+    i16 => SHORT,
+    u16 => USHORT,
+    i32 => INT,
+    u32 => UINT,
+    i64 => LONG,
+    u64 => ULONG,
+    f32 => FLOAT,
+);

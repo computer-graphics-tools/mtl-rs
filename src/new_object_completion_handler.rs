@@ -5,7 +5,7 @@ use objc2_foundation::NSError;
 use crate::{
     CallbackBlock, MTL4BinaryFunction, MTL4MachineLearningPipelineState, MTLComputePipelineReflection,
     MTLComputePipelineState, MTLDynamicLibrary, MTLLibrary, MTLRenderPipelineReflection, MTLRenderPipelineState,
-    MetalError, MetalErrorBridge,
+    MetalError, MetalErrorBridge, abort_on_panic,
 };
 
 /// A completion handler for an asynchronous Metal call that delivers a new object or an error.
@@ -30,7 +30,9 @@ impl<T: Message> MTLNewObjectCompletionHandler<T> {
     /// > `completionHandler: @escaping @Sendable`
     pub fn new(handler: impl Fn(Option<Retained<T>>, Option<MetalError>) + Send + Sync + 'static) -> Self {
         Self(RcBlock::new(move |object: *mut T, error: *mut NSError| {
-            handler(unsafe { Retained::retain(object) }, unsafe { MetalError::from_unretained(error) });
+            abort_on_panic(|| {
+                handler(unsafe { Retained::retain(object) }, unsafe { MetalError::from_unretained(error) })
+            });
         }))
     }
 }
@@ -70,8 +72,10 @@ impl<T: Message, R: Message> MTLNewObjectWithReflectionCompletionHandler<T, R> {
         handler: impl Fn(Option<Retained<T>>, Option<Retained<R>>, Option<MetalError>) + Send + Sync + 'static
     ) -> Self {
         Self(RcBlock::new(move |object: *mut T, reflection: *mut R, error: *mut NSError| {
-            handler(unsafe { Retained::retain(object) }, unsafe { Retained::retain(reflection) }, unsafe {
-                MetalError::from_unretained(error)
+            abort_on_panic(|| {
+                handler(unsafe { Retained::retain(object) }, unsafe { Retained::retain(reflection) }, unsafe {
+                    MetalError::from_unretained(error)
+                })
             });
         }))
     }

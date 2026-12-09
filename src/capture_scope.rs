@@ -10,7 +10,13 @@ extern_protocol!(
     /// before [`end_scope`](MTLCaptureScope::end_scope) are captured.
     ///
     /// Availability: macOS 10.13+, iOS 11.0+
-    pub unsafe trait MTLCaptureScope: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its label is atomic and its other properties are
+    /// read-only. These bindings declare `Send + Sync`, so a scope can be begun and ended on a render thread
+    /// and installed as the default scope from another.
+    pub unsafe trait MTLCaptureScope: NSObjectProtocol + Send + Sync {
         /// Marks the beginning of the capture scope.
         ///
         /// Call this repeatedly per frame.

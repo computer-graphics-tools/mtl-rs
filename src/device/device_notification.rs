@@ -4,7 +4,7 @@ use block2::{Block, RcBlock};
 use objc2::{rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSArray, NSObjectProtocol, NSString};
 
-use crate::{MTLDevice, util::weak_symbol};
+use crate::{MTLDevice, abort_on_panic, util::weak_symbol};
 
 /// The name posted when a Metal device is added to the system, or `None` when the running OS
 /// predates it.
@@ -72,7 +72,7 @@ impl MTLDeviceNotificationHandler {
     {
         Self(RcBlock::new(move |device: NonNull<ProtocolObject<dyn MTLDevice>>, name: NonNull<NSString>| {
             let name = unsafe { name.as_ref() }.to_string();
-            handler(unsafe { device.as_ref() }, &name);
+            abort_on_panic(|| handler(unsafe { device.as_ref() }, &name));
         }))
     }
 }

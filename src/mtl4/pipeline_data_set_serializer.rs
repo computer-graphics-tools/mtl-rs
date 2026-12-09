@@ -135,7 +135,12 @@ extern_protocol!(
     /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4pipelinedatasetserializer?language=objc)
-    pub unsafe trait MTL4PipelineDataSetSerializer: NSObjectProtocol {}
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but the `Sendable` [`MTL4Compiler`](crate::MTL4Compiler) it is
+    /// attached to records into it from every thread that compiles. These bindings declare `Send + Sync`.
+    pub unsafe trait MTL4PipelineDataSetSerializer: NSObjectProtocol + Send + Sync {}
 );
 
 /// Rust-native serialization methods for [`MTL4PipelineDataSetSerializer`].

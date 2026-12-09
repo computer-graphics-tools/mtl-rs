@@ -12,6 +12,12 @@ extern_protocol!(
     /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtltextureviewpool?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLResourceViewPool`]. Writing distinct indices from different threads is fine;
+    /// writing an index while another thread writes it, or copies it with
+    /// [`copy_resource_views_from_pool`](crate::MTLResourceViewPoolExt::copy_resource_views_from_pool), is a race.
     pub unsafe trait MTLTextureViewPool: MTLResourceViewPool {
         /// Copies a default texture view to a slot in this texture view pool at an index provided.
         ///

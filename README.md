@@ -7,8 +7,10 @@ Rust bindings for Apple's Metal API, built on the modern `objc2` ecosystem.
 - Covers the Metal API in the macOS 27.2 SDK, including Metal 4 (`MTL4*`)
 - Idiomatic Rust API: `&str`, slices, `Path`, `Range<usize>`, closures and `Result<_, MetalError>`
   instead of Foundation types and `NSError` out-parameters
+- No `unsafe` functions in the public API: arguments that would make Metal access CPU memory out of
+  bounds are checked and fail with a panic or an error
 - Every item documents its OS availability and links to Apple's documentation
-- Metal handles that Apple allows to cross threads are `Send + Sync`
+- Metal handles that are safe to share between threads are `Send + Sync`
 - Supports every Apple platform with Metal (see [Platforms](#platforms))
 
 ## Platforms
@@ -34,7 +36,7 @@ Items that exist only on some platforms are compiled only for those targets. wat
 
 ```toml
 [dependencies]
-mtl-rs = "0.4.1"
+mtl-rs = "0.5.0"
 ```
 
 The library is named `metal`, so import it as `use metal::...`.
@@ -76,14 +78,30 @@ The crate links Metal normally and checks nothing at compile time:
 
 ## Thread safety
 
-Types Apple declares `Sendable` are `Send + Sync`: devices, compilers, reflection objects and
-rasterization rate maps. Resources, heaps and pipeline states (through `MTLAllocation`), command
-buffers, residency sets, counter sample buffers, and the Metal 4 command allocators, argument tables
-and counter heaps are `Send + Sync` too, so their handles can move between threads. `Sync` does not
-make concurrent mutation safe: Apple's rules still apply, for example only one thread encodes into a
-command buffer at a time. Read-only reflection and result objects (`MTLType`, `MTLStructMember`,
-function logs, commit feedback) are `Send + Sync`, and custom IO scratch buffer allocators must be.
-Callback wrappers are `Send + Sync` because their closures must be `Send + Sync + 'static`.
+Types Apple declares `Sendable` are `Send + Sync`: devices, queues, compilers, libraries, pipeline
+states, events and reflection objects. Other handles that are safe to share in practice are
+`Send + Sync` too: resources, heaps and function tables (through `MTLAllocation`), command buffers,
+IO command buffers, residency sets, binary archives, capture managers and scopes, drawables, view
+pools, and the Metal 4 command allocators, argument tables, counter heaps, compiler tasks and
+pipeline data set serializers. Descriptors, options and command encoders are neither.
+
+Two gaps remain that the type system does not prevent. Metal lets only one thread at a time use a
+command buffer (`MTLCommandBuffer`, `MTL4CommandBuffer`, `MTLIOCommandBuffer`) or an
+`MTL4CommandAllocator`; they can be moved and shared between threads, but must not be used from two
+threads concurrently. Encoders read a bound `MTL4ArgumentTable` on the CPU at every draw and
+dispatch, so do not rebind a table while another thread encodes with it.
+
+Methods that change unsynchronized CPU-side state take a lock on the object, so concurrent calls on
+the same object run one at a time: residency set methods, buffer debug markers, argument table
+binders, and the command allocator and indirect command buffer resets. Argument table binders also
+panic on a slot index outside the table's descriptor.
+
+GPU-side rules stay with the caller, because breaking them corrupts only what the GPU reads: reset an
+allocator only after its command buffers complete, and reset indirect commands no in-flight GPU work
+executes. Indirect command buffers, function tables and view pools can be filled from several threads
+at distinct indices; writing an index while another thread writes it (or copies it between view
+pools), or resets it, leaves that entry undefined for the GPU. Callback wrappers are `Send + Sync`
+because their closures must be `Send + Sync + 'static`. A panic in a callback aborts the process.
 
 ## Examples
 

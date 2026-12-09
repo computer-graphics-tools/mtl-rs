@@ -3,7 +3,7 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
-use crate::{CallbackBlock, MTLIOCommandBuffer};
+use crate::{CallbackBlock, MTLIOCommandBuffer, abort_on_panic};
 
 /// A handler called when an [`MTLIOCommandBuffer`] completes, wrapping Metal's
 /// `MTLIOCommandBufferHandler` block.
@@ -39,7 +39,7 @@ impl MTLIOCommandBufferHandler {
     {
         Self(RcBlock::new(move |ptr: NonNull<ProtocolObject<dyn MTLIOCommandBuffer>>| {
             let cb = unsafe { ptr.as_ref() };
-            handler(cb);
+            abort_on_panic(|| handler(cb));
         }))
     }
 }

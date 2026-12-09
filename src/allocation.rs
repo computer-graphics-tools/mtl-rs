@@ -5,7 +5,7 @@ extern_protocol!(
     /// Base protocol for Metal allocations.
     ///
     /// This protocol provides a common interface for adding Metal resources to [`MTLResidencySet`](crate::MTLResidencySet)
-    /// instances. Call [`MTLResidencySet::add_allocation`](crate::MTLResidencySet::add_allocation) to add a Metal
+    /// instances. Call [`MTLResidencySetExt::add_allocation`](crate::MTLResidencySetExt::add_allocation) to add a Metal
     /// resource allocation to a residency set.
     ///
     /// Availability: macOS 15.0+, iOS 18.0+

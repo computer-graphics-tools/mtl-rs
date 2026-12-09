@@ -13,6 +13,11 @@ extern_protocol!(
     /// Availability: macOS 10.13+, iOS 10.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlheap?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`]. Apple documents no thread-safety rule for allocating from a heap
+    /// or setting its purgeable state, and does not call them unsafe to use concurrently, so these methods stay safe.
     pub unsafe trait MTLHeap: MTLAllocation {
         /// The device this heap was created against. This heap can only be used with this device.
         ///

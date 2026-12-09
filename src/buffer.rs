@@ -7,7 +7,7 @@ use objc2_foundation::{NSError, NSRange, NSString};
 use crate::MTLDevice;
 use crate::{
     MTLBufferSparseTier, MTLGPUAddress, MTLResource, MTLTensor, MTLTensorDescriptor, MTLTexture, MTLTextureDescriptor,
-    MetalError, MetalErrorBridge,
+    MetalError, MetalErrorBridge, util::lock_object,
 };
 
 extern_protocol!(
@@ -23,6 +23,11 @@ extern_protocol!(
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbuffer?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`](crate::MTLAllocation). The debug marker methods in
+    /// [`MTLBufferExt`] take a lock, because the Metal validation layer keeps the markers in an unsynchronized array.
     pub unsafe trait MTLBuffer: MTLResource {
         /// The length of the buffer in bytes.
         ///
@@ -57,13 +62,6 @@ extern_protocol!(
             offset: usize,
             bytes_per_row: usize,
         ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
-
-        /// Removes all debug markers from a buffer.
-        ///
-        /// Availability: macOS 10.12+, iOS 10.0+
-        #[unsafe(method(removeAllDebugMarkers))]
-        #[unsafe(method_family = none)]
-        fn remove_all_debug_markers(&self);
 
         /// For Metal buffer objects that are remote views, returns the buffer associated with the storage on the
         /// originating device; otherwise `None`.
@@ -107,7 +105,7 @@ extern_protocol!(
     }
 );
 
-/// Rust-native wrappers for [`MTLBuffer`] methods that take Foundation types.
+/// Rust-native wrappers for [`MTLBuffer`] methods that take Foundation types, and the serialized debug-marker methods.
 ///
 /// Availability: macOS 10.11+, iOS 8.0+
 pub trait MTLBufferExt: MTLBuffer + Message {
@@ -179,6 +177,11 @@ pub trait MTLBufferExt: MTLBuffer + Message {
         marker: &str,
         range: Range<usize>,
     );
+
+    /// Removes all debug markers from a buffer.
+    ///
+    /// Availability: macOS 10.12+, iOS 10.0+
+    fn remove_all_debug_markers(&self);
 }
 
 impl MTLBufferExt for ProtocolObject<dyn MTLBuffer> {
@@ -205,6 +208,7 @@ impl MTLBufferExt for ProtocolObject<dyn MTLBuffer> {
         marker: &str,
         range: Range<usize>,
     ) {
+        let _guard = lock_object(self);
         let _: () = unsafe {
             msg_send![
                 self,
@@ -212,5 +216,10 @@ impl MTLBufferExt for ProtocolObject<dyn MTLBuffer> {
                 range: NSRange::from(range),
             ]
         };
+    }
+
+    fn remove_all_debug_markers(&self) {
+        let _guard = lock_object(self);
+        let _: () = unsafe { msg_send![self, removeAllDebugMarkers] };
     }
 }

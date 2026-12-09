@@ -16,10 +16,20 @@ extern_class!(
     /// Retrieves the shared capture manager and provides APIs to create capture scopes and trigger captures from code.
     ///
     /// Availability: macOS 10.13+, iOS 11.0+
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync`: [`shared`](Self::shared) returns one process-wide instance to every thread, and its only
+    /// settable property, the default capture scope, is atomic.
     #[unsafe(super(NSObject))]
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct MTLCaptureManager;
 );
+
+// SAFETY (Send + Sync): `+sharedCaptureManager` hands the same instance to every thread, and the header
+// declares `defaultCaptureScope` `strong, atomic`; every other property is read-only.
+unsafe impl Send for MTLCaptureManager {}
+unsafe impl Sync for MTLCaptureManager {}
 
 extern_conformance!(
     unsafe impl NSObjectProtocol for MTLCaptureManager {}

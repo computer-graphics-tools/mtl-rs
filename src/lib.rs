@@ -10,6 +10,9 @@
 //! is `&[u8]`/`Box<[u8]>`, ranges are [`Range<usize>`](core::ops::Range), `NSError` out-parameters
 //! become `Result<T, MetalError>`, and blocks become closures.
 //!
+//! The public API has no `unsafe` functions. Arguments that would make Metal read or write CPU
+//! memory out of bounds are checked and fail with a panic or an error.
+//!
 //! # Extension traits
 //!
 //! Methods that are direct Objective-C calls live on the protocol trait itself, for example
@@ -51,13 +54,36 @@
 //!
 //! Types Apple declares
 //! [`Sendable`](https://developer.apple.com/documentation/swift/sendable) are
-//! `Send + Sync`. These bindings also declare `Send + Sync` on
-//! [`MTLAllocation`] (and so on every resource, heap and pipeline state),
-//! [`MTLCommandBuffer`], [`MTLResidencySet`], [`MTLCounterSampleBuffer`],
-//! [`MTL4CommandBuffer`], [`MTL4CommandAllocator`], [`MTL4ArgumentTable`] and
-//! [`MTL4CounterHeap`], so their handles can move between threads. `Sync` on these
-//! types does not make concurrent mutation safe: Apple's rules still apply, for
-//! example one thread encoding into a command buffer at a time.
+//! `Send + Sync`. These bindings also declare `Send + Sync` on handles that are
+//! safe to share in practice: [`MTLAllocation`] (and so every resource, heap,
+//! function table and pipeline state), [`MTLCommandBuffer`], [`MTLIOCommandBuffer`],
+//! [`MTLResidencySet`], [`MTLCounterSampleBuffer`], [`MTLBinaryArchive`],
+//! [`MTLCaptureManager`], [`MTLCaptureScope`], [`MTLDrawable`],
+//! [`MTLResourceViewPool`], [`MTL4CommandBuffer`], [`MTL4CommandAllocator`],
+//! [`MTL4ArgumentTable`], [`MTL4CounterHeap`], [`MTL4CompilerTask`] and
+//! [`MTL4PipelineDataSetSerializer`]. Descriptors, options and command encoders are neither.
+//!
+//! Two gaps remain that the type system does not prevent. Metal lets only one thread
+//! at a time use a command buffer ([`MTLCommandBuffer`], [`MTL4CommandBuffer`],
+//! [`MTLIOCommandBuffer`]) or a [`MTL4CommandAllocator`]; they can be moved to and
+//! shared with other threads, but must not be used from two threads concurrently.
+//! Encoders read a bound [`MTL4ArgumentTable`] on the CPU at every draw and dispatch,
+//! so do not rebind a table while another thread encodes with it.
+//!
+//! Methods that change unsynchronized CPU-side state take a lock on the object, so
+//! concurrent calls on the same object run one at a time: the [`MTLResidencySetExt`]
+//! methods, the [`MTLBufferExt`] debug markers, the [`MTL4ArgumentTableExt`] binders,
+//! [`MTL4CommandAllocatorExt::reset`] and [`MTLIndirectCommandBufferExt::reset`]. The
+//! binders also panic on a slot index outside the table's descriptor.
+//!
+//! GPU-side rules stay with the caller, because breaking them corrupts only what
+//! the GPU reads: reset an allocator only after its command buffers complete, and
+//! reset indirect commands no in-flight GPU work executes.
+//!
+//! Indirect command buffers, function tables and view pools can be filled from
+//! several threads at distinct indices; writing an index while another thread
+//! writes it (or copies it between view pools), or resets it, leaves that entry
+//! undefined for the GPU.
 //!
 //! Read-only reflection and result objects ([`MTLType`] and its subclasses,
 //! [`MTLStructMember`], [`MTLFunctionLog`], [`MTL4CommitFeedback`] and similar) are
@@ -66,7 +92,8 @@
 //!
 //! Callback wrappers such as [`MTLCommandBufferHandler`] are `Send + Sync`: their
 //! constructors accept only `Send + Sync + 'static` closures, even when a callback
-//! argument is not a thread-safe object.
+//! argument is not a thread-safe object. A panic in a callback aborts the process,
+//! because it must not unwind into Metal.
 
 // `extern_protocol!` recurses once per method attribute; fully documented large protocols exceed the default 128.
 #![recursion_limit = "256"]
@@ -79,6 +106,14 @@ trait CallbackBlock {
     type Signature: ?Sized;
 
     fn as_block(&self) -> &Block<Self::Signature>;
+}
+
+/// Runs a callback Metal invoked, aborting on panic: unwinding into Metal's or libdispatch's frames is
+/// undefined behavior.
+fn abort_on_panic(callback: impl FnOnce()) {
+    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(callback)).is_err() {
+        std::process::abort();
+    }
 }
 
 /// Crate-internal `NSError` bridging; a trait so Foundation types stay out of
@@ -249,6 +284,15 @@ const _: () = {
     assert_send_sync::<ProtocolObject<dyn MTL4CommandAllocator>>();
     assert_send_sync::<ProtocolObject<dyn MTL4ArgumentTable>>();
     assert_send_sync::<ProtocolObject<dyn MTL4CounterHeap>>();
+    assert_send_sync::<ProtocolObject<dyn MTLIOCommandBuffer>>();
+    assert_send_sync::<ProtocolObject<dyn MTLBinaryArchive>>();
+    assert_send_sync::<ProtocolObject<dyn MTLCaptureScope>>();
+    assert_send_sync::<ProtocolObject<dyn MTLDrawable>>();
+    assert_send_sync::<ProtocolObject<dyn MTLResourceViewPool>>();
+    assert_send_sync::<ProtocolObject<dyn MTLTextureViewPool>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4CompilerTask>>();
+    assert_send_sync::<ProtocolObject<dyn MTL4PipelineDataSetSerializer>>();
+    assert_send_sync::<MTLCaptureManager>();
     assert_send_sync::<ProtocolObject<dyn MTLDevice>>();
     assert_send_sync::<ProtocolObject<dyn MTLBinding>>();
     assert_send_sync::<MTLArgument>();

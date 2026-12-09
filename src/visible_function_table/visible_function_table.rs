@@ -13,6 +13,11 @@ extern_protocol!(
     /// Availability: macOS 11.0+, iOS 14.0+, tvOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlvisiblefunctiontable?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`](crate::MTLAllocation). Writing distinct indices from different
+    /// threads is fine; writing the same index from two threads at once is a race.
     pub unsafe trait MTLVisibleFunctionTable: MTLResource {
         /// Handle of the GPU resource suitable for storing in an argument buffer.
         ///

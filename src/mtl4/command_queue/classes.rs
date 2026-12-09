@@ -1,3 +1,6 @@
+use core::ptr;
+
+use dispatch2::{DispatchObject, DispatchRetained};
 use objc2::{extern_class, extern_conformance, extern_methods, msg_send, rc::Retained};
 use objc2_foundation::{CopyingHelper, NSCopying, NSObject, NSObjectProtocol, NSString};
 
@@ -82,21 +85,25 @@ impl MTL4CommandQueueDescriptor {
         #[unsafe(method(feedbackQueue))]
         #[unsafe(method_family = none)]
         pub fn feedback_queue(&self) -> Option<Retained<dispatch2::DispatchQueue>>;
-
-        /// Sets the [`feedback_queue`][Self::feedback_queue].
-        ///
-        /// # Safety
-        ///
-        /// `feedback_queue` must be a serial queue. The descriptor does not retain it; the caller
-        /// must keep it alive while this descriptor, any copy of it, or any command queue created
-        /// from either is alive, or until the property is reset.
-        #[unsafe(method(setFeedbackQueue:))]
-        #[unsafe(method_family = none)]
-        pub unsafe fn set_feedback_queue(
-            &self,
-            feedback_queue: Option<&dispatch2::DispatchQueue>,
-        );
     );
+
+    /// Sets the [`feedback_queue`][Self::feedback_queue]; pass a serial queue.
+    ///
+    /// Replacing a queue leaks one reference to the old one.
+    pub fn set_feedback_queue(
+        &self,
+        feedback_queue: Option<&dispatch2::DispatchQueue>,
+    ) {
+        if self.feedback_queue().as_deref().map(ptr::from_ref) == feedback_queue.map(ptr::from_ref) {
+            return;
+        }
+        // The setter neither retains the new queue nor releases the old one, but the descriptor
+        // releases the queue it holds when freed, so it gets a reference it owns.
+        let owned = feedback_queue.map_or(ptr::null_mut(), |queue| DispatchRetained::into_raw(queue.retain()).as_ptr());
+        unsafe {
+            let _: () = msg_send![self, setFeedbackQueue: owned];
+        }
+    }
 
     /// An optional label for the command queue, for debugging purposes.
     pub fn label(&self) -> Option<String> {
@@ -112,5 +119,26 @@ impl MTL4CommandQueueDescriptor {
         unsafe {
             let _: () = msg_send![self, setLabel: label.map(NSString::from_str).as_deref()];
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dispatch2::{DispatchQueue, DispatchQueueAttr};
+    use objc2_foundation::NSCopying;
+
+    use crate::MTL4CommandQueueDescriptor;
+
+    #[test]
+    fn descriptors_and_copies_release_only_the_feedback_queue_reference_they_own() {
+        let queue = DispatchQueue::new("feedback", DispatchQueueAttr::SERIAL);
+        let descriptor = MTL4CommandQueueDescriptor::new();
+        descriptor.set_feedback_queue(Some(&queue));
+        descriptor.set_feedback_queue(Some(&queue));
+        drop(descriptor.copy());
+        drop(descriptor);
+        let mut ran = false;
+        queue.exec_sync(|| ran = true);
+        assert!(ran);
     }
 }

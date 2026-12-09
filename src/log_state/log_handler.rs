@@ -3,7 +3,7 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2_foundation::NSString;
 
-use crate::{CallbackBlock, MTLLogLevel};
+use crate::{CallbackBlock, MTLLogLevel, abort_on_panic};
 
 /// A callback that handles shader log messages.
 ///
@@ -49,11 +49,13 @@ impl MTLLogHandler {
                 let subsystem = unsafe { subsystem_ptr.as_ref().map(|s| s.to_string()) };
                 let category = unsafe { category_ptr.as_ref().map(|s| s.to_string()) };
                 let message = unsafe { message_nn.as_ref().to_string() };
-                handler(MTLLogMessage {
-                    subsystem,
-                    category,
-                    log_level: level,
-                    message,
+                abort_on_panic(|| {
+                    handler(MTLLogMessage {
+                        subsystem,
+                        category,
+                        log_level: level,
+                        message,
+                    })
                 });
             },
         ))

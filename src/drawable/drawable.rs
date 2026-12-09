@@ -8,11 +8,19 @@ extern_protocol!(
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but Metal itself presents drawables from a command
+    /// buffer's scheduled handler (see
+    /// [`present(_:atTime:)`](https://developer.apple.com/documentation/metal/mtlcommandbuffer/present(_:attime:))).
+    /// These bindings declare `Send + Sync`, so a drawable can be presented from another thread. Apple documents
+    /// no rule for concurrent [`add_presented_handler`](MTLDrawableExt::add_presented_handler) calls.
+    ///
     /// # Safety
     ///
     /// Implementors must be valid Objective-C objects that conform to the
     /// `MTLDrawable` protocol.
-    pub unsafe trait MTLDrawable: NSObjectProtocol {
+    pub unsafe trait MTLDrawable: NSObjectProtocol + Send + Sync {
         /// Presents this drawable as soon as possible.
         #[unsafe(method(present))]
         #[unsafe(method_family = none)]

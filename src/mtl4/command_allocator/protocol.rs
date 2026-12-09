@@ -1,7 +1,7 @@
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSObjectProtocol, NSString};
 
-use crate::*;
+use crate::{util::lock_object, *};
 
 extern_protocol!(
     /// Manages the memory backing the encoding of GPU commands into command buffers.
@@ -17,8 +17,10 @@ extern_protocol!(
     /// > `protocol MTL4CommandAllocator : NSObjectProtocol`
     ///
     /// Apple does not declare this mutable protocol `Sendable`. These bindings
-    /// declare `Send + Sync` so an allocator can be moved and shared between
-    /// threads; callers must not use it from several threads at once.
+    /// declare `Send + Sync`, so an allocator can be moved to and shared with
+    /// other threads. Metal still requires one thread at a time, and an allocator
+    /// serves one command buffer at a time: using it from two threads concurrently
+    /// is a documented gap that the type system does not prevent.
     pub unsafe trait MTL4CommandAllocator: NSObjectProtocol + Send + Sync {
         /// Returns the GPU device that this command allocator belongs to.
         #[unsafe(method(device))]
@@ -30,26 +32,25 @@ extern_protocol!(
         #[unsafe(method(allocatedSize))]
         #[unsafe(method_family = none)]
         fn allocated_size(&self) -> u64;
-
-        /// Marks the command allocator's heaps for reuse.
-        ///
-        /// Calling this method allows a new [`MTL4CommandBuffer`] to reuse the allocator's existing internal
-        /// memory heaps to encode new GPU commands.
-        ///
-        /// You are responsible for ensuring that all command buffers with memory originating from this
-        /// allocator are complete before you reset it.
-        #[unsafe(method(reset))]
-        #[unsafe(method_family = none)]
-        fn reset(&self);
     }
 );
 
-/// Rust-native accessors for [`MTL4CommandAllocator`] properties that use Foundation types.
+/// The label and the serialized [`reset`](Self::reset) of an [`MTL4CommandAllocator`].
 pub trait MTL4CommandAllocatorExt: MTL4CommandAllocator + Message {
     /// Provides the optional label you specify at creation time for debug purposes.
     fn label(&self) -> Option<String> {
         let s: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         s.map(|s| s.to_string())
+    }
+
+    /// Marks the command allocator's heaps for reuse.
+    ///
+    /// Calling this method allows a new [`MTL4CommandBuffer`] to reuse the allocator's existing internal
+    /// memory heaps to encode new GPU commands. Call it only after every command buffer with memory from this
+    /// allocator has completed on the GPU; otherwise the GPU reads commands that new encoding overwrites.
+    fn reset(&self) {
+        let _guard = lock_object(self);
+        let _: () = unsafe { msg_send![self, reset] };
     }
 }
 

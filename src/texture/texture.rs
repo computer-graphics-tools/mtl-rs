@@ -7,7 +7,7 @@ use objc2_io_surface::IOSurfaceRef;
 #[cfg(target_os = "macos")]
 use crate::MTLDevice;
 use crate::{
-    MTLBuffer, MTLPixelFormat, MTLRegion, MTLResource, MTLResourceID, MTLSharedTextureHandle,
+    MTLBuffer, MTLPixelFormat, MTLRegion, MTLResource, MTLResourceID, MTLSharedTextureHandle, MTLStorageMode,
     MTLTextureCompressionType, MTLTextureSparseTier, MTLTextureSwizzleChannels, MTLTextureType, MTLTextureUsage,
     MTLTextureViewDescriptor,
 };
@@ -188,8 +188,8 @@ extern_protocol!(
         /// [`MTLBlitCommandEncoder`](crate::MTLBlitCommandEncoder), or
         /// [`MTLComputeCommandEncoder`](crate::MTLComputeCommandEncoder).
         ///
-        /// Furthermore, when this property's value is `true`, [`get_bytes`](Self::get_bytes) and
-        /// [`replace_region`](Self::replace_region) may not be used with this texture. Textures obtained from a
+        /// Furthermore, when this property's value is `true`, [`get_bytes`](MTLTextureExt::get_bytes) and
+        /// [`replace_region`](MTLTextureExt::replace_region) may not be used with this texture. Textures obtained from a
         /// `CAMetalDrawable` may have this property set to `true`, depending on the framebuffer-only setting of
         /// their parent `CAMetalLayer`. Textures created directly by the application will not have any restrictions.
         ///
@@ -250,96 +250,6 @@ extern_protocol!(
         #[unsafe(method(gpuResourceID))]
         #[unsafe(method_family = none)]
         fn gpu_resource_id(&self) -> MTLResourceID;
-
-        /// Copies a block of pixels from a texture into the application's memory.
-        ///
-        /// Convenience for [`get_bytes_in_slice`](Self::get_bytes_in_slice) that doesn't require slice related
-        /// arguments.
-        ///
-        /// # Safety
-        ///
-        /// `pixel_bytes` must be writable for the full destination layout
-        /// described by `region` and `bytes_per_row`, and remain valid for the
-        /// duration of the call. The region and mip level must belong to this
-        /// texture, and the row stride must satisfy the pixel format's rules.
-        ///
-        /// Availability: macOS 10.11+, iOS 8.0+
-        #[unsafe(method(getBytes:bytesPerRow:fromRegion:mipmapLevel:))]
-        #[unsafe(method_family = none)]
-        unsafe fn get_bytes(
-            &self,
-            pixel_bytes: NonNull<c_void>,
-            bytes_per_row: usize,
-            region: MTLRegion,
-            level: usize,
-        );
-
-        /// Copies a block of pixels from a texture slice into the application's memory.
-        ///
-        /// # Safety
-        ///
-        /// `pixel_bytes` must be writable for the full destination layout
-        /// described by the region and strides, and remain valid for the
-        /// duration of the call. The region, mip level, slice, and strides must
-        /// satisfy this texture's type and pixel format.
-        ///
-        /// Availability: macOS 10.11+, iOS 8.0+
-        #[unsafe(method(getBytes:bytesPerRow:bytesPerImage:fromRegion:mipmapLevel:slice:))]
-        #[unsafe(method_family = none)]
-        unsafe fn get_bytes_in_slice(
-            &self,
-            pixel_bytes: NonNull<c_void>,
-            bytes_per_row: usize,
-            bytes_per_image: usize,
-            region: MTLRegion,
-            level: usize,
-            slice: usize,
-        );
-
-        /// Copies a block of pixel data from the caller's pointer into a texture.
-        ///
-        /// Convenience for [`replace_region_in_slice`](Self::replace_region_in_slice) that doesn't require slice
-        /// related arguments.
-        ///
-        /// # Safety
-        ///
-        /// `pixel_bytes` must be readable for the full source layout described
-        /// by `region` and `bytes_per_row`, and remain valid for the duration
-        /// of the call. The region and mip level must belong to this texture,
-        /// and the row stride must satisfy the pixel format's rules.
-        ///
-        /// Availability: macOS 10.11+, iOS 8.0+
-        #[unsafe(method(replaceRegion:mipmapLevel:withBytes:bytesPerRow:))]
-        #[unsafe(method_family = none)]
-        unsafe fn replace_region(
-            &self,
-            region: MTLRegion,
-            level: usize,
-            pixel_bytes: NonNull<c_void>,
-            bytes_per_row: usize,
-        );
-
-        /// Copies a block of pixel data from the caller's pointer into a texture slice.
-        ///
-        /// # Safety
-        ///
-        /// `pixel_bytes` must be readable for the full source layout described
-        /// by the region and strides, and remain valid for the duration of the
-        /// call. The region, mip level, slice, and strides must satisfy this
-        /// texture's type and pixel format.
-        ///
-        /// Availability: macOS 10.11+, iOS 8.0+
-        #[unsafe(method(replaceRegion:mipmapLevel:slice:withBytes:bytesPerRow:bytesPerImage:))]
-        #[unsafe(method_family = none)]
-        unsafe fn replace_region_in_slice(
-            &self,
-            region: MTLRegion,
-            level: usize,
-            slice: usize,
-            pixel_bytes: NonNull<c_void>,
-            bytes_per_row: usize,
-            bytes_per_image: usize,
-        );
 
         /// Creates a new texture which shares the same storage as the source texture, but with a different (but
         /// compatible) pixel format.
@@ -443,10 +353,90 @@ extern_protocol!(
     }
 );
 
-/// Rust-native wrappers for [`MTLTexture`] methods that take Foundation ranges.
+/// Rust-native wrappers for [`MTLTexture`] methods that take Foundation ranges or CPU memory.
 ///
 /// Availability: macOS 10.11+, iOS 8.0+
 pub trait MTLTextureExt: MTLTexture + Message {
+    /// Copies the pixels of `region` in mip `level` of slice 0 into `pixel_bytes`.
+    ///
+    /// Equivalent to [`get_bytes_in_slice`](Self::get_bytes_in_slice) with `bytes_per_image` and `slice` of 0.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `region` has a depth greater than 1, or for any reason listed on
+    /// [`get_bytes_in_slice`](Self::get_bytes_in_slice).
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    fn get_bytes(
+        &self,
+        pixel_bytes: &mut [u8],
+        bytes_per_row: usize,
+        region: MTLRegion,
+        level: usize,
+    );
+
+    /// Copies the pixels of `region` in mip `level` of `slice` into `pixel_bytes`.
+    ///
+    /// Rows are `bytes_per_row` apart and, for 3D regions, images are `bytes_per_image` apart. For compressed
+    /// formats a row is one row of blocks. The copy doesn't wait for GPU work that writes the texture.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the texture's storage is private or memoryless, it's framebuffer-only or multisampled, its pixel
+    /// format has no [row-linear layout](MTLPixelFormat::bytes_per_block_and_block_size), `level` or `slice` is out
+    /// of range, `region` is empty, outside the mip level or not block-aligned, a stride is smaller than one
+    /// row or image when more than one is copied, or `pixel_bytes` is shorter than the copied layout.
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    fn get_bytes_in_slice(
+        &self,
+        pixel_bytes: &mut [u8],
+        bytes_per_row: usize,
+        bytes_per_image: usize,
+        region: MTLRegion,
+        level: usize,
+        slice: usize,
+    );
+
+    /// Copies `pixel_bytes` into `region` of mip `level` of slice 0.
+    ///
+    /// Equivalent to [`replace_region_in_slice`](Self::replace_region_in_slice) with `slice` and
+    /// `bytes_per_image` of 0.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `region` has a depth greater than 1, or for any reason listed on
+    /// [`get_bytes_in_slice`](Self::get_bytes_in_slice).
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    fn replace_region(
+        &self,
+        region: MTLRegion,
+        level: usize,
+        pixel_bytes: &[u8],
+        bytes_per_row: usize,
+    );
+
+    /// Copies `pixel_bytes` into `region` of mip `level` of `slice`.
+    ///
+    /// The layout of `pixel_bytes` is as described on [`get_bytes_in_slice`](Self::get_bytes_in_slice). The copy
+    /// doesn't wait for GPU work that uses the texture.
+    ///
+    /// # Panics
+    ///
+    /// Panics for any reason listed on [`get_bytes_in_slice`](Self::get_bytes_in_slice).
+    ///
+    /// Availability: macOS 10.11+, iOS 8.0+
+    fn replace_region_in_slice(
+        &self,
+        region: MTLRegion,
+        level: usize,
+        slice: usize,
+        pixel_bytes: &[u8],
+        bytes_per_row: usize,
+        bytes_per_image: usize,
+    );
+
     /// Creates a new texture which shares the same storage as the source texture, but with a different (but
     /// compatible) pixel format, texture type, levels and slices.
     ///
@@ -485,7 +475,158 @@ pub trait MTLTextureExt: MTLTexture + Message {
     ) -> Option<Retained<ProtocolObject<dyn MTLTexture>>>;
 }
 
+/// Checks a CPU copy of `region` against the texture and returns the number of bytes Metal reads or writes.
+fn copy_len(
+    texture: &ProtocolObject<dyn MTLTexture>,
+    bytes_per_row: usize,
+    bytes_per_image: usize,
+    region: MTLRegion,
+    level: usize,
+    slice: usize,
+) -> usize {
+    let storage_mode = texture.storage_mode();
+    assert!(
+        storage_mode != MTLStorageMode::PRIVATE && storage_mode != MTLStorageMode::MEMORYLESS,
+        "CPU copies need a texture with CPU-accessible storage, not {storage_mode:?}"
+    );
+    assert!(!texture.is_framebuffer_only(), "CPU copies can't access a framebuffer-only texture");
+    assert_eq!(texture.sample_count(), 1, "CPU copies can't access a multisample texture");
+    let pixel_format = texture.pixel_format();
+    let (bytes_per_block, block_width, block_height) = pixel_format
+        .bytes_per_block_and_block_size()
+        .unwrap_or_else(|| panic!("{pixel_format:?} has no row-linear CPU layout"));
+    let level_count = texture.mipmap_level_count();
+    assert!(level < level_count, "mip level {level} is out of range for {level_count} levels");
+    let faces = match texture.texture_type() {
+        MTLTextureType::TYPE_CUBE | MTLTextureType::TYPE_CUBE_ARRAY => 6,
+        _ => 1,
+    };
+    let slice_count = texture.array_length() * faces;
+    assert!(slice < slice_count, "slice {slice} is out of range for {slice_count} slices");
+
+    let MTLRegion {
+        origin,
+        size,
+    } = region;
+    assert!(size.width > 0 && size.height > 0 && size.depth > 0, "region {size:?} is empty");
+    let level_width = (texture.width() >> level).max(1);
+    let level_height = (texture.height() >> level).max(1);
+    let level_depth = (texture.depth() >> level).max(1);
+    for (start, length, level_extent, block_extent) in [
+        (origin.x, size.width, level_width, block_width),
+        (origin.y, size.height, level_height, block_height),
+        (origin.z, size.depth, level_depth, 1),
+    ] {
+        assert!(
+            length <= level_extent && start <= level_extent - length,
+            "region {region:?} exceeds mip level {level} of size {level_width}x{level_height}x{level_depth}"
+        );
+        let end = start + length;
+        assert!(
+            start.is_multiple_of(block_extent) && (end.is_multiple_of(block_extent) || end == level_extent),
+            "region {region:?} isn't aligned to {block_width}x{block_height} blocks of {pixel_format:?}"
+        );
+    }
+
+    let row_bytes = size.width.div_ceil(block_width) * bytes_per_block;
+    let rows = size.height.div_ceil(block_height);
+    assert!(
+        rows == 1 || bytes_per_row >= row_bytes,
+        "bytes_per_row {bytes_per_row} is smaller than one row of {row_bytes} bytes"
+    );
+    let image_bytes = bytes_per_row
+        .checked_mul(rows - 1)
+        .and_then(|bytes| bytes.checked_add(row_bytes))
+        .expect("image size overflows usize");
+    assert!(
+        size.depth == 1 || bytes_per_image >= image_bytes,
+        "bytes_per_image {bytes_per_image} is smaller than one image of {image_bytes} bytes"
+    );
+    bytes_per_image
+        .checked_mul(size.depth - 1)
+        .and_then(|bytes| bytes.checked_add(image_bytes))
+        .expect("copy size overflows usize")
+}
+
 impl MTLTextureExt for ProtocolObject<dyn MTLTexture> {
+    fn get_bytes(
+        &self,
+        pixel_bytes: &mut [u8],
+        bytes_per_row: usize,
+        region: MTLRegion,
+        level: usize,
+    ) {
+        self.get_bytes_in_slice(pixel_bytes, bytes_per_row, 0, region, level, 0);
+    }
+
+    fn get_bytes_in_slice(
+        &self,
+        pixel_bytes: &mut [u8],
+        bytes_per_row: usize,
+        bytes_per_image: usize,
+        region: MTLRegion,
+        level: usize,
+        slice: usize,
+    ) {
+        let required = copy_len(self, bytes_per_row, bytes_per_image, region, level, slice);
+        assert!(
+            pixel_bytes.len() >= required,
+            "pixel_bytes holds {} bytes but the copy writes {required}",
+            pixel_bytes.len()
+        );
+        let pixel_bytes = NonNull::from(pixel_bytes).cast::<c_void>();
+        unsafe {
+            msg_send![
+                self,
+                getBytes: pixel_bytes,
+                bytesPerRow: bytes_per_row,
+                bytesPerImage: bytes_per_image,
+                fromRegion: region,
+                mipmapLevel: level,
+                slice: slice,
+            ]
+        }
+    }
+
+    fn replace_region(
+        &self,
+        region: MTLRegion,
+        level: usize,
+        pixel_bytes: &[u8],
+        bytes_per_row: usize,
+    ) {
+        self.replace_region_in_slice(region, level, 0, pixel_bytes, bytes_per_row, 0);
+    }
+
+    fn replace_region_in_slice(
+        &self,
+        region: MTLRegion,
+        level: usize,
+        slice: usize,
+        pixel_bytes: &[u8],
+        bytes_per_row: usize,
+        bytes_per_image: usize,
+    ) {
+        let required = copy_len(self, bytes_per_row, bytes_per_image, region, level, slice);
+        assert!(
+            pixel_bytes.len() >= required,
+            "pixel_bytes holds {} bytes but the copy reads {required}",
+            pixel_bytes.len()
+        );
+        let pixel_bytes = NonNull::from(pixel_bytes).cast::<c_void>();
+        unsafe {
+            msg_send![
+                self,
+                replaceRegion: region,
+                mipmapLevel: level,
+                slice: slice,
+                withBytes: pixel_bytes,
+                bytesPerRow: bytes_per_row,
+                bytesPerImage: bytes_per_image,
+            ]
+        }
+    }
+
     fn new_texture_view_with_type(
         &self,
         pixel_format: MTLPixelFormat,
@@ -522,5 +663,65 @@ impl MTLTextureExt for ProtocolObject<dyn MTLTexture> {
                 swizzle: swizzle,
             ]
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    use crate::{
+        MTLDevice, MTLDeviceExt, MTLOrigin, MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTextureDescriptor,
+        MTLTextureExt, MTLTextureType,
+    };
+
+    #[test]
+    fn copies_check_the_strided_layout_length() {
+        let device = <dyn MTLDevice>::system_default().expect("Metal device");
+        let descriptor = MTLTextureDescriptor::new();
+        descriptor.set_texture_type(MTLTextureType::TYPE_3D);
+        descriptor.set_pixel_format(MTLPixelFormat::RGBA8_UNORM);
+        descriptor.set_width(3);
+        descriptor.set_height(2);
+        descriptor.set_depth(2);
+        descriptor.set_storage_mode(MTLStorageMode::SHARED);
+        let texture = device.new_texture_with_descriptor(&descriptor).expect("texture");
+        let region = MTLRegion {
+            origin: MTLOrigin {
+                x: 0,
+                y: 0,
+                z: 0,
+            },
+            size: MTLSize {
+                width: 3,
+                height: 2,
+                depth: 2,
+            },
+        };
+        // Rows of 12 bytes padded to 16, images of 28 bytes padded to 32: 32 + 16 + 12 bytes.
+        let source: Vec<u8> = (0..60).collect();
+        texture.replace_region_in_slice(region, 0, 0, &source, 16, 32);
+        let mut copy = vec![0; 60];
+        texture.get_bytes_in_slice(&mut copy, 16, 32, region, 0, 0);
+        for offset in [0, 16, 32, 48] {
+            assert_eq!(copy[offset..offset + 12], source[offset..offset + 12]);
+        }
+
+        assert!(
+            catch_unwind(AssertUnwindSafe(|| texture.get_bytes_in_slice(&mut copy[..59], 16, 32, region, 0, 0)))
+                .is_err()
+        );
+        assert!(catch_unwind(AssertUnwindSafe(|| texture.replace_region(region, 0, &source, 16))).is_err());
+        let outside = MTLRegion {
+            origin: MTLOrigin {
+                x: 1,
+                y: 0,
+                z: 0,
+            },
+            ..region
+        };
+        assert!(
+            catch_unwind(AssertUnwindSafe(|| texture.get_bytes_in_slice(&mut copy, 16, 32, outside, 0, 0))).is_err()
+        );
     }
 }

@@ -646,6 +646,122 @@ impl MTLPixelFormat {
     ///
     /// Availability: macOS 11.0+, Mac Catalyst 14.0+, iOS 10.0+
     pub const BGR10_XR_SRGB: Self = Self(555);
+
+    /// The row-linear CPU layout of this format as `(bytes_per_block, block_width, block_height)`.
+    ///
+    /// Uncompressed formats use 1×1 blocks. Returns `None` for formats without such a layout:
+    /// [`INVALID`](Self::INVALID), [`UNSPECIALIZED`](Self::UNSPECIALIZED), PVRTC (whole-image block
+    /// order), and combined depth-stencil formats and their stencil views (no single-plane CPU layout).
+    pub fn bytes_per_block_and_block_size(self) -> Option<(usize, usize, usize)> {
+        let layout = match self {
+            Self::A8_UNORM
+            | Self::R8_UNORM
+            | Self::R8_UNORM_SRGB
+            | Self::R8_SNORM
+            | Self::R8_UINT
+            | Self::R8_SINT
+            | Self::STENCIL8 => (1, 1, 1),
+            Self::R16_UNORM
+            | Self::R16_SNORM
+            | Self::R16_UINT
+            | Self::R16_SINT
+            | Self::R16_FLOAT
+            | Self::RG8_UNORM
+            | Self::RG8_UNORM_SRGB
+            | Self::RG8_SNORM
+            | Self::RG8_UINT
+            | Self::RG8_SINT
+            | Self::B5G6R5_UNORM
+            | Self::A1BGR5_UNORM
+            | Self::ABGR4_UNORM
+            | Self::BGR5A1_UNORM
+            | Self::DEPTH16_UNORM => (2, 1, 1),
+            Self::RGB8_UNORM | Self::RGB8_SNORM | Self::RGB8_UINT | Self::RGB8_SINT => (3, 1, 1),
+            Self::R32_UINT
+            | Self::R32_SINT
+            | Self::R32_FLOAT
+            | Self::RG16_UNORM
+            | Self::RG16_SNORM
+            | Self::RG16_UINT
+            | Self::RG16_SINT
+            | Self::RG16_FLOAT
+            | Self::RGBA8_UNORM
+            | Self::RGBA8_UNORM_SRGB
+            | Self::RGBA8_SNORM
+            | Self::RGBA8_UINT
+            | Self::RGBA8_SINT
+            | Self::BGRA8_UNORM
+            | Self::BGRA8_UNORM_SRGB
+            | Self::RGB10A2_UNORM
+            | Self::RGB10A2_UINT
+            | Self::RG11B10_FLOAT
+            | Self::RGB9E5_FLOAT
+            | Self::BGR10A2_UNORM
+            | Self::BGR10_XR
+            | Self::BGR10_XR_SRGB
+            | Self::DEPTH32_FLOAT => (4, 1, 1),
+            Self::RGB16_UNORM | Self::RGB16_SNORM | Self::RGB16_UINT | Self::RGB16_SINT | Self::RGB16_FLOAT => {
+                (6, 1, 1)
+            },
+            Self::RG32_UINT
+            | Self::RG32_SINT
+            | Self::RG32_FLOAT
+            | Self::RGBA16_UNORM
+            | Self::RGBA16_SNORM
+            | Self::RGBA16_UINT
+            | Self::RGBA16_SINT
+            | Self::RGBA16_FLOAT
+            | Self::BGRA10_XR
+            | Self::BGRA10_XR_SRGB => (8, 1, 1),
+            Self::RGB32_UINT | Self::RGB32_SINT | Self::RGB32_FLOAT => (12, 1, 1),
+            Self::RGBA32_UINT | Self::RGBA32_SINT | Self::RGBA32_FLOAT => (16, 1, 1),
+            Self::GBGR422 | Self::BGRG422 => (4, 2, 1),
+            Self::BC1_RGBA
+            | Self::BC1_RGBA_SRGB
+            | Self::BC4_R_UNORM
+            | Self::BC4_R_SNORM
+            | Self::EAC_R11_UNORM
+            | Self::EAC_R11_SNORM
+            | Self::ETC2_RGB8
+            | Self::ETC2_RGB8_SRGB
+            | Self::ETC2_RGB8A1
+            | Self::ETC2_RGB8A1_SRGB => (8, 4, 4),
+            Self::BC2_RGBA
+            | Self::BC2_RGBA_SRGB
+            | Self::BC3_RGBA
+            | Self::BC3_RGBA_SRGB
+            | Self::BC5_RG_UNORM
+            | Self::BC5_RG_SNORM
+            | Self::BC6H_RGB_FLOAT
+            | Self::BC6H_RGB_UFLOAT
+            | Self::BC7_RGBA_UNORM
+            | Self::BC7_RGBA_UNORM_SRGB
+            | Self::EAC_RG11_UNORM
+            | Self::EAC_RG11_SNORM
+            | Self::EAC_RGBA8
+            | Self::EAC_RGBA8_SRGB
+            | Self::ASTC_4X4_SRGB
+            | Self::ASTC_4X4_LDR
+            | Self::ASTC_4X4_HDR => (16, 4, 4),
+            Self::ASTC_5X4_SRGB | Self::ASTC_5X4_LDR | Self::ASTC_5X4_HDR => (16, 5, 4),
+            Self::ASTC_5X5_SRGB | Self::ASTC_5X5_LDR | Self::ASTC_5X5_HDR => (16, 5, 5),
+            Self::ASTC_6X5_SRGB | Self::ASTC_6X5_LDR | Self::ASTC_6X5_HDR => (16, 6, 5),
+            Self::ASTC_6X6_SRGB | Self::ASTC_6X6_LDR | Self::ASTC_6X6_HDR => (16, 6, 6),
+            Self::ASTC_8X5_SRGB | Self::ASTC_8X5_LDR | Self::ASTC_8X5_HDR => (16, 8, 5),
+            Self::ASTC_8X6_SRGB | Self::ASTC_8X6_LDR | Self::ASTC_8X6_HDR => (16, 8, 6),
+            Self::ASTC_8X8_SRGB | Self::ASTC_8X8_LDR | Self::ASTC_8X8_HDR => (16, 8, 8),
+            Self::ASTC_10X5_SRGB | Self::ASTC_10X5_LDR | Self::ASTC_10X5_HDR => (16, 10, 5),
+            Self::ASTC_10X6_SRGB | Self::ASTC_10X6_LDR | Self::ASTC_10X6_HDR => (16, 10, 6),
+            Self::ASTC_10X8_SRGB | Self::ASTC_10X8_LDR | Self::ASTC_10X8_HDR => (16, 10, 8),
+            Self::ASTC_10X10_SRGB | Self::ASTC_10X10_LDR | Self::ASTC_10X10_HDR => (16, 10, 10),
+            Self::ASTC_12X10_SRGB | Self::ASTC_12X10_LDR | Self::ASTC_12X10_HDR => (16, 12, 10),
+            Self::ASTC_12X12_SRGB | Self::ASTC_12X12_LDR | Self::ASTC_12X12_HDR => (16, 12, 12),
+            // INVALID, UNSPECIALIZED, PVRTC_*, DEPTH32_FLOAT_STENCIL8, X32_STENCIL8, and the deprecated
+            // DEPTH24_UNORM_STENCIL8 and X24_STENCIL8 (not named here to avoid the deprecation lint).
+            _ => return None,
+        };
+        Some(layout)
+    }
 }
 
 unsafe impl Encode for MTLPixelFormat {

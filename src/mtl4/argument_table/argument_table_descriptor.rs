@@ -99,7 +99,7 @@ impl MTL4ArgumentTableDescriptor {
         /// Whether Metal reserves memory for attribute strides in the argument table.
         ///
         /// Set this to `true` if you intend to bind vertex array buffers with dynamic attribute strides through
-        /// [`MTL4ArgumentTable::set_address_with_attribute_stride`]. The default value is `false`.
+        /// [`MTL4ArgumentTableExt::set_address_with_attribute_stride`](crate::MTL4ArgumentTableExt::set_address_with_attribute_stride). The default value is `false`.
         #[unsafe(method(supportAttributeStrides))]
         #[unsafe(method_family = none)]
         pub fn support_attribute_strides(&self) -> bool;

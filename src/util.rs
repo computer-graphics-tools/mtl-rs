@@ -10,14 +10,54 @@
 use core::{
     ffi::{CStr, c_char, c_void},
     ops::Range,
-    ptr::NonNull,
+    ptr::{self, NonNull},
 };
-use std::path::Path;
+use std::{
+    path::Path,
+    sync::{Mutex, MutexGuard, PoisonError},
+};
 
-use objc2::rc::Retained;
+use objc2::{
+    Message,
+    ffi::{OBJC_ASSOCIATION_RETAIN, objc_getAssociatedObject, objc_setAssociatedObject},
+    rc::Retained,
+    runtime::AnyObject,
+};
 use objc2_foundation::{NSRange, NSURL};
 
-use crate::{MetalError, MetalErrorBridge};
+use crate::{MTL4ArgumentTableDescriptor, MetalError, MetalErrorBridge};
+
+/// Serializes calls into a Metal object whose methods Apple documents as not thread-safe.
+///
+/// Locks one of a fixed set of mutexes picked by the object's address, so no per-object state is
+/// needed. Hold the guard for the whole Metal call, and never lock a second object while holding it.
+pub fn lock_object<T: Message + ?Sized>(object: &T) -> MutexGuard<'static, ()> {
+    const STRIPE_COUNT: usize = 64;
+    static STRIPES: [Mutex<()>; STRIPE_COUNT] = [const { Mutex::new(()) }; STRIPE_COUNT];
+    // Objective-C objects are 16-byte aligned, so the low four address bits are always zero.
+    let stripe = (ptr::from_ref(object).addr() >> 4) % STRIPE_COUNT;
+    // The mutex guards no data, so a panic while another caller held it left nothing inconsistent.
+    STRIPES[stripe].lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Key under which the crate's argument table constructor makes each table retain a copy of its
+/// descriptor, so the binders can check indices against its slot counts. Nothing else sets it.
+pub static ARGUMENT_TABLE_DESCRIPTOR_KEY: u8 = 0;
+
+/// The descriptor copy stored under [`ARGUMENT_TABLE_DESCRIPTOR_KEY`] on `table`.
+///
+/// # Panics
+///
+/// Panics if the crate did not create `table`, so its limits are unknown.
+pub fn argument_table_descriptor<T: Message + ?Sized>(table: &T) -> &MTL4ArgumentTableDescriptor {
+    let descriptor = associated_object(table, &ARGUMENT_TABLE_DESCRIPTOR_KEY);
+    assert!(
+        !descriptor.is_null(),
+        "argument table was not created by MTLDeviceExt::new_argument_table_with_descriptor, so its bind limits are unknown"
+    );
+    // Only the constructor sets this key, to a descriptor `table` retains until it is freed.
+    unsafe { &*descriptor.cast::<MTL4ArgumentTableDescriptor>() }
+}
 
 pub fn file_url(
     path: &Path,
@@ -48,6 +88,31 @@ pub unsafe fn weak_symbol<T: Copy>(name: &CStr) -> Option<T> {
     const { assert!(size_of::<T>() == size_of::<*mut c_void>()) };
     let address = unsafe { dlsym(RTLD_DEFAULT, name.as_ptr()) };
     (!address.is_null()).then(|| unsafe { core::mem::transmute_copy(&address) })
+}
+
+/// The object `object` retains under `key`, or null if none.
+pub fn associated_object<T: Message + ?Sized>(
+    object: &T,
+    key: &'static u8,
+) -> *const AnyObject {
+    unsafe { objc_getAssociatedObject(ptr::from_ref(object).cast(), ptr::from_ref(key).cast()) }
+}
+
+/// Makes `object` retain `value` under `key` (releasing what it held there before), so an object
+/// Metal stores without retaining stays alive as long as `object`.
+pub fn retain_associated<V: Message>(
+    object: &impl Message,
+    key: &'static u8,
+    value: Option<&V>,
+) {
+    unsafe {
+        objc_setAssociatedObject(
+            ptr::from_ref(object).cast::<AnyObject>().cast_mut(),
+            ptr::from_ref(key).cast(),
+            value.map_or(ptr::null_mut(), |value| ptr::from_ref(value).cast::<AnyObject>().cast_mut()),
+            OBJC_ASSOCIATION_RETAIN,
+        );
+    }
 }
 
 /// Reinterprets `&[&T]` as `*mut NonNull<T>` — the layout an Objective-C

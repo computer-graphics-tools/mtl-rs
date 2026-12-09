@@ -46,7 +46,12 @@ extern_protocol!(
     /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtl4compilertask?language=objc)
-    pub unsafe trait MTL4CompilerTask: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but it only reports the status of work running on the
+    /// `Sendable` [`MTL4Compiler`] and waits for it. These bindings declare `Send + Sync`.
+    pub unsafe trait MTL4CompilerTask: NSObjectProtocol + Send + Sync {
         /// The compiler instance that this asynchronous compiler task belongs to.
         #[unsafe(method(compiler))]
         #[unsafe(method_family = none)]

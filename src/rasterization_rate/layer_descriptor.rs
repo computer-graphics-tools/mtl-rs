@@ -1,7 +1,7 @@
 use objc2::{AnyThread, extern_class, extern_conformance, extern_methods, msg_send, rc::Retained, runtime::NSObject};
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-use crate::{MTLRasterizationRateSampleArray, MTLSize};
+use crate::{MTLRasterizationRateSampleArray, MTLSize, util::retain_associated};
 
 extern_class!(
     /// Describes the minimum rasterization rate in screen space using two piecewise linear functions.
@@ -45,19 +45,6 @@ impl MTLRasterizationRateLayerDescriptor {
         #[unsafe(method_family = none)]
         pub fn sample_count(&self) -> MTLSize;
 
-        /// Setter for [`sample_count`][Self::sample_count].
-        ///
-        /// The value must not exceed [`max_sample_count`](Self::max_sample_count); it lets the descriptor be
-        /// reused with a different number of samples.
-        ///
-        /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
-        #[unsafe(method(setSampleCount:))]
-        #[unsafe(method_family = none)]
-        pub fn set_sample_count(
-            &self,
-            sample_count: MTLSize,
-        );
-
         /// The maximum number of quality samples on the horizontal and vertical axes, which is the sample count
         /// the descriptor was created with.
         ///
@@ -67,39 +54,51 @@ impl MTLRasterizationRateLayerDescriptor {
         #[unsafe(method(maxSampleCount))]
         #[unsafe(method_family = none)]
         pub fn max_sample_count(&self) -> MTLSize;
-
-        /// Direct mutable access to the horizontal quality samples.
-        ///
-        /// # Safety
-        ///
-        /// The pointer is valid for [`sample_count`](Self::sample_count)`().width` elements. Calling
-        /// [`set_sample_count`](Self::set_sample_count) or dropping the descriptor invalidates it. The caller
-        /// must not create aliasing mutable access, including through [`horizontal`](Self::horizontal).
-        #[unsafe(method(horizontalSampleStorage))]
-        #[unsafe(method_family = none)]
-        pub unsafe fn horizontal_sample_storage(&self) -> *mut f32;
-
-        /// Direct mutable access to the vertical quality samples.
-        ///
-        /// # Safety
-        ///
-        /// The pointer is valid for [`sample_count`](Self::sample_count)`().height` elements. Calling
-        /// [`set_sample_count`](Self::set_sample_count) or dropping the descriptor invalidates it. The caller
-        /// must not create aliasing mutable access, including through [`vertical`](Self::vertical).
-        #[unsafe(method(verticalSampleStorage))]
-        #[unsafe(method_family = none)]
-        pub unsafe fn vertical_sample_storage(&self) -> *mut f32;
-
-        /// Bounds-checked access to the horizontal quality samples.
-        #[unsafe(method(horizontal))]
-        #[unsafe(method_family = none)]
-        pub fn horizontal(&self) -> Retained<MTLRasterizationRateSampleArray>;
-
-        /// Bounds-checked access to the vertical quality samples.
-        #[unsafe(method(vertical))]
-        #[unsafe(method_family = none)]
-        pub fn vertical(&self) -> Retained<MTLRasterizationRateSampleArray>;
     );
+
+    /// Bounds-checked access to the horizontal quality samples, which keeps the descriptor alive.
+    pub fn horizontal(&self) -> Retained<MTLRasterizationRateSampleArray> {
+        self.retained_by(unsafe { msg_send![self, horizontal] })
+    }
+
+    /// Bounds-checked access to the vertical quality samples, which keeps the descriptor alive.
+    pub fn vertical(&self) -> Retained<MTLRasterizationRateSampleArray> {
+        self.retained_by(unsafe { msg_send![self, vertical] })
+    }
+
+    /// Makes `samples` retain `self`: Metal's sample array reads and writes the descriptor's storage
+    /// without retaining it.
+    fn retained_by(
+        &self,
+        samples: Retained<MTLRasterizationRateSampleArray>,
+    ) -> Retained<MTLRasterizationRateSampleArray> {
+        static DESCRIPTOR_KEY: u8 = 0;
+        retain_associated(&*samples, &DESCRIPTOR_KEY, Some(self));
+        samples
+    }
+
+    /// Setter for [`sample_count`][Self::sample_count], which lets the descriptor be reused with a
+    /// different number of samples.
+    ///
+    /// Availability: macOS 12.0+, iOS 15.0+, tvOS 16.0+
+    ///
+    /// # Panics
+    ///
+    /// Panics if the width or height exceeds [`max_sample_count`](Self::max_sample_count), because the
+    /// sample storage holds only that many.
+    pub fn set_sample_count(
+        &self,
+        sample_count: MTLSize,
+    ) {
+        let max = self.max_sample_count();
+        assert!(
+            sample_count.width <= max.width && sample_count.height <= max.height,
+            "sample count {sample_count:?} exceeds the maximum {max:?}"
+        );
+        unsafe {
+            let _: () = msg_send![self, setSampleCount: sample_count];
+        }
+    }
 
     /// Creates a layer descriptor with `sample_count.width` horizontal and `sample_count.height` vertical
     /// quality samples, all initialized to zero.
@@ -123,5 +122,21 @@ impl MTLRasterizationRateLayerDescriptor {
                 vertical: vertical.as_ptr(),
             ]
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{MTLRasterizationRateLayerDescriptor, MTLSize};
+
+    #[test]
+    fn sample_arrays_outlive_their_descriptor() {
+        let horizontal = MTLRasterizationRateLayerDescriptor::with_samples(&[0.25; 4], &[0.5; 4]).horizontal();
+        let _churn: Vec<Vec<u8>> = (0..1000).map(|fill| vec![fill as u8; 64]).collect();
+        assert_eq!(horizontal.get(3), 0.25);
+        horizontal.set(3, 1.0);
+        assert_eq!(horizontal.get(3), 1.0);
+        let vertical = MTLRasterizationRateLayerDescriptor::with_sample_count(MTLSize::new(4, 4, 0)).vertical();
+        assert_eq!(vertical.get(0), 0.0);
     }
 }

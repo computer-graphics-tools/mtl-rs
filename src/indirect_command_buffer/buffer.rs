@@ -3,7 +3,9 @@ use core::ops::Range;
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::NSRange;
 
-use crate::{MTLIndirectComputeCommand, MTLIndirectRenderCommand, MTLResource, types::MTLResourceID};
+use crate::{
+    MTLIndirectComputeCommand, MTLIndirectRenderCommand, MTLResource, types::MTLResourceID, util::lock_object,
+};
 
 extern_protocol!(
     /// A buffer of render or compute commands that the CPU or GPU encodes for later execution.
@@ -11,6 +13,14 @@ extern_protocol!(
     /// Availability: macOS 10.14+, iOS 12.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlindirectcommandbuffer?language=objc)
+    ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`](crate::MTLAllocation). Apple supports encoding commands
+    /// [from multiple CPU threads at once](https://developer.apple.com/documentation/metal/creating-an-indirect-command-buffer):
+    /// encoding distinct indices from different threads is fine, but encoding the same index from two threads
+    /// at once is a race that leaves the GPU an undefined command. [`reset`](MTLIndirectCommandBufferExt::reset)
+    /// takes a lock, so concurrent resets of the same buffer run one at a time.
     pub unsafe trait MTLIndirectCommandBuffer: MTLResource {
         /// The number of commands the buffer can hold.
         #[unsafe(method(size))]
@@ -64,6 +74,9 @@ pub trait MTLIndirectCommandBufferExt: MTLIndirectCommandBuffer + Message {
 
     /// Resets the commands in `range`.
     ///
+    /// Reset only commands no in-flight GPU work executes. Encoding a command in `range` on another thread at the
+    /// same time leaves that command undefined for the GPU.
+    ///
     /// # Panics
     ///
     /// Panics if `range.start` exceeds `range.end`, or if `range.end` exceeds
@@ -76,9 +89,8 @@ pub trait MTLIndirectCommandBufferExt: MTLIndirectCommandBuffer + Message {
     {
         assert!(range.end <= self.size(), "range out of bounds");
         let range = NSRange::from(range);
-        unsafe {
-            let _: () = msg_send![self, resetWithRange: range];
-        }
+        let _guard = lock_object(self);
+        let _: () = unsafe { msg_send![self, resetWithRange: range] };
     }
 }
 

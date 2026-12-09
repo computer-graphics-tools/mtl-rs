@@ -4,7 +4,7 @@ use block2::{Block, RcBlock};
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 
 use super::{MTLEvent, MTLSharedEventHandle, MTLSharedEventListener};
-use crate::CallbackBlock;
+use crate::{CallbackBlock, abort_on_panic};
 
 /// A callback that Metal invokes with a shared event and its signaled value.
 ///
@@ -33,7 +33,7 @@ impl MTLSharedEventNotificationBlock {
         F: Fn(&ProtocolObject<dyn MTLSharedEvent>, u64) + Send + Sync + 'static,
     {
         Self(RcBlock::new(move |event: NonNull<ProtocolObject<dyn MTLSharedEvent>>, value| {
-            handler(unsafe { event.as_ref() }, value);
+            abort_on_panic(|| handler(unsafe { event.as_ref() }, value));
         }))
     }
 }

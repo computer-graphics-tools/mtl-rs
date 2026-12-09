@@ -40,7 +40,7 @@ impl MTL4CommitFeedbackHandler {
         F: Fn(&ProtocolObject<dyn MTL4CommitFeedback>) + Send + Sync + 'static,
     {
         Self(RcBlock::new(move |feedback: NonNull<ProtocolObject<dyn MTL4CommitFeedback>>| {
-            handler(unsafe { feedback.as_ref() });
+            abort_on_panic(|| handler(unsafe { feedback.as_ref() }));
         }))
     }
 }

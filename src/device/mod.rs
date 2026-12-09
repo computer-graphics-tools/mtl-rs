@@ -19,7 +19,7 @@ mod sparse_texture_region_alignment_mode;
 pub use architecture::MTLArchitecture;
 pub use argument_buffers_tier::MTLArgumentBuffersTier;
 pub use counter_sampling_point::MTLCounterSamplingPoint;
-pub use device::{MTLDevice, MTLDeviceExt, MTLTimestamp};
+pub use device::{MTLDevice, MTLDeviceExt, MTLTimestamp, NoCopyBufferError};
 pub use device_certification::{
     DeviceCertification, ProcessPerformanceProfile, has_performance_profile, is_device_certified_for,
     process_info_performance_profile_did_change_notification,

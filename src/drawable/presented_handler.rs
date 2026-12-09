@@ -3,7 +3,7 @@ use core::ptr::NonNull;
 use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
-use crate::{CallbackBlock, MTLDrawable};
+use crate::{CallbackBlock, MTLDrawable, abort_on_panic};
 
 type DrawablePresentedBlock = dyn Fn(NonNull<ProtocolObject<dyn MTLDrawable>>);
 
@@ -40,7 +40,7 @@ impl MTLDrawablePresentedHandler {
     {
         Self(RcBlock::new(move |drawable_nn: NonNull<ProtocolObject<dyn MTLDrawable>>| {
             let drawable = unsafe { drawable_nn.as_ref() };
-            handler(drawable);
+            abort_on_panic(|| handler(drawable));
         }))
     }
 }

@@ -64,6 +64,20 @@ impl MTLTensorDataType {
     ///
     /// Availability: macOS 27.0+, iOS 27.0+
     pub const METAL_FLOAT4_E2M1: Self = Self(148);
+
+    /// The size of one element in bits, or `None` for [`NONE`](Self::NONE) and unknown types.
+    pub fn bits(self) -> Option<usize> {
+        match self {
+            Self::FLOAT32 | Self::INT32 | Self::UINT32 => Some(32),
+            Self::FLOAT16 | Self::BFLOAT16 | Self::INT16 | Self::UINT16 => Some(16),
+            Self::INT8 | Self::UINT8 | Self::METAL_FLOAT8_UE8M0 | Self::METAL_FLOAT8_E5M2 | Self::METAL_FLOAT8_E4M3 => {
+                Some(8)
+            },
+            Self::INT4 | Self::UINT4 | Self::METAL_FLOAT4_E2M1 => Some(4),
+            Self::INT2 | Self::UINT2 => Some(2),
+            _ => None,
+        }
+    }
 }
 
 unsafe impl Encode for MTLTensorDataType {

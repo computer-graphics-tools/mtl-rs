@@ -4,7 +4,7 @@ use block2::{Block, RcBlock};
 use objc2::runtime::ProtocolObject;
 
 use super::MTLCommandBuffer;
-use crate::CallbackBlock;
+use crate::{CallbackBlock, abort_on_panic};
 
 /// A callback that Metal invokes with a command buffer when it is scheduled or completed.
 ///
@@ -35,7 +35,7 @@ impl MTLCommandBufferHandler {
     {
         Self(RcBlock::new(move |cb_ptr: NonNull<ProtocolObject<dyn MTLCommandBuffer>>| {
             let cb = unsafe { cb_ptr.as_ref() };
-            handler(cb);
+            abort_on_panic(|| handler(cb));
         }))
     }
 }

@@ -1,7 +1,7 @@
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSObjectProtocol, NSString};
 
-use crate::{MTLBuffer, MTLCoordinate2D, MTLDevice, MTLSize, MTLSizeAndAlign};
+use crate::{MTLBuffer, MTLCoordinate2D, MTLDevice, MTLResource, MTLSize, MTLSizeAndAlign, MTLStorageMode};
 
 extern_protocol!(
     /// A compiled read-only object that determines how variable rasterization rate is applied when rendering.
@@ -59,27 +59,11 @@ extern_protocol!(
 
         /// The size and alignment requirements of the parameter buffer for this rate map.
         ///
-        /// Copy the parameter data into such a buffer with [`copy_parameter_data`](Self::copy_parameter_data).
+        /// Copy the parameter data into such a buffer with
+        /// [`copy_parameter_data`](MTLRasterizationRateMapExt::copy_parameter_data).
         #[unsafe(method(parameterBufferSizeAndAlign))]
         #[unsafe(method_family = none)]
         fn parameter_data_size_and_align(&self) -> MTLSizeAndAlign;
-
-        /// Copies the parameter data into `buffer` at `offset`.
-        ///
-        /// Bind the buffer to a shader stage to map screen space to physical fragment space, or vice versa.
-        ///
-        /// # Safety
-        ///
-        /// `buffer` must use [`MTLStorageMode::SHARED`](crate::MTLStorageMode::SHARED) and be at least
-        /// `size + offset` bytes long, and `offset` must be a multiple of `align`, where both come from
-        /// [`parameter_data_size_and_align`](Self::parameter_data_size_and_align).
-        #[unsafe(method(copyParameterDataToBuffer:offset:))]
-        #[unsafe(method_family = none)]
-        unsafe fn copy_parameter_data(
-            &self,
-            buffer: &ProtocolObject<dyn MTLBuffer>,
-            offset: usize,
-        );
 
         /// The dimensions, in physical fragments, of the render target area where variable rasterization is
         /// applied for `layer_index`.
@@ -125,6 +109,37 @@ pub trait MTLRasterizationRateMapExt: MTLRasterizationRateMap + Message {
     {
         let label: Option<Retained<NSString>> = unsafe { msg_send![self, label] };
         label.map(|label| label.to_string())
+    }
+    /// Copies the parameter data into `buffer` at `offset`.
+    ///
+    /// Bind the buffer to a shader stage to map screen space to physical fragment space, or vice versa.
+    ///
+    /// # Panics
+    ///
+    /// Panics unless `buffer` uses [`MTLStorageMode::SHARED`], `offset` is a multiple of the
+    /// [`parameter_data_size_and_align`](MTLRasterizationRateMap::parameter_data_size_and_align)
+    /// alignment, and the data's size fits in `buffer` from `offset`.
+    fn copy_parameter_data(
+        &self,
+        buffer: &ProtocolObject<dyn MTLBuffer>,
+        offset: usize,
+    ) where
+        Self: Sized,
+    {
+        let MTLSizeAndAlign {
+            size,
+            align,
+        } = self.parameter_data_size_and_align();
+        assert_eq!(buffer.storage_mode(), MTLStorageMode::SHARED, "parameter buffer must use shared storage");
+        assert!(offset.is_multiple_of(align), "offset {offset} is not a multiple of the {align}-byte alignment");
+        assert!(
+            offset.checked_add(size).is_some_and(|end| end <= buffer.length()),
+            "{size} bytes of parameter data at offset {offset} overflow the {}-byte buffer",
+            buffer.length()
+        );
+        unsafe {
+            let _: () = msg_send![self, copyParameterDataToBuffer: buffer, offset: offset];
+        }
     }
 }
 

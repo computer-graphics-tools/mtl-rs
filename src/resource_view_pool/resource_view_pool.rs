@@ -11,7 +11,16 @@ extern_protocol!(
     /// Availability: macOS 26.0+, iOS 26.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresourceviewpool?language=objc)
-    pub unsafe trait MTLResourceViewPool: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its properties are read-only and views are written
+    /// per index, like a [`MTLVisibleFunctionTable`](crate::MTLVisibleFunctionTable). These bindings declare
+    /// `Send + Sync`, and so does [`MTLTextureViewPool`](crate::MTLTextureViewPool). Writing distinct indices
+    /// from different threads is fine; writing an index while another thread writes it, or copies it with
+    /// [`copy_resource_views_from_pool`](MTLResourceViewPoolExt::copy_resource_views_from_pool) (which writes
+    /// the destination range and reads the source range), is a race.
+    pub unsafe trait MTLResourceViewPool: NSObjectProtocol + Send + Sync {
         /// Obtains the resource ID corresponding to the resource view at index 0 in this resource view pool.
         ///
         /// Availability: macOS 26.0+, iOS 26.0+

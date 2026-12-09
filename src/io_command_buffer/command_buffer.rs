@@ -1,4 +1,5 @@
-use core::{ffi::c_void, ptr::NonNull};
+use core::ffi::c_void;
+use std::sync::{Mutex, PoisonError};
 
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject};
 use objc2_foundation::{NSError, NSObjectProtocol, NSString};
@@ -14,27 +15,14 @@ extern_protocol!(
     /// Availability: macOS 13.0+, iOS 16.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtliocommandbuffer?language=objc)
-    pub unsafe trait MTLIOCommandBuffer: NSObjectProtocol {
-        /// Encodes a command that loads from a handle and offset into a memory location.
-        ///
-        /// Reads `size` bytes from `source_handle` starting at `source_handle_offset`
-        /// and writes them to `pointer`.
-        ///
-        /// # Safety
-        ///
-        /// `pointer` must remain valid for writes of `size` bytes until this
-        /// command buffer completes, and the memory must not be accessed in a way
-        /// that conflicts with Metal's asynchronous write during that interval.
-        #[unsafe(method(loadBytes:size:sourceHandle:sourceHandleOffset:))]
-        #[unsafe(method_family = none)]
-        unsafe fn load_bytes(
-            &self,
-            pointer: NonNull<c_void>,
-            size: usize,
-            source_handle: &ProtocolObject<dyn MTLIOFileHandle>,
-            source_handle_offset: usize,
-        );
-
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`. These bindings declare `Send + Sync`, so an IO command
+    /// buffer can be moved to and shared with other threads, for example to commit or wait on it there. Like a
+    /// [`MTLCommandBuffer`](crate::MTLCommandBuffer), it should be used by one thread at a time: using it from two
+    /// threads concurrently is a documented gap that the type system does not prevent.
+    pub unsafe trait MTLIOCommandBuffer: NSObjectProtocol + Send + Sync {
         /// Encodes a command that loads from a handle and offset into a buffer and an offset.
         ///
         /// Reads `size` bytes from `source_handle` starting at `source_handle_offset`
@@ -162,6 +150,26 @@ pub trait MTLIOCommandBufferExt: MTLIOCommandBuffer + Message {
         &self,
         handler: &MTLIOCommandBufferHandler,
     );
+
+    /// Encodes a command that reads `destination.len()` bytes from `source_handle` at
+    /// `source_handle_offset` into `destination`, then hands `destination` to `completion` once
+    /// this command buffer completes.
+    ///
+    /// The command buffer owns `destination` while Metal may write it, so the bytes are reachable
+    /// only after the load. Check [`status`](MTLIOCommandBuffer::status) to learn whether it
+    /// succeeded. If the command buffer is never committed, `destination` is freed with it and
+    /// `completion` never runs. Call this before [`commit`](MTLIOCommandBuffer::commit).
+    ///
+    /// # Panics
+    ///
+    /// Panics if `destination` is empty.
+    fn load_bytes(
+        &self,
+        destination: Vec<u8>,
+        source_handle: &ProtocolObject<dyn MTLIOFileHandle>,
+        source_handle_offset: usize,
+        completion: impl FnOnce(Vec<u8>) + Send + 'static,
+    );
 }
 
 impl MTLIOCommandBufferExt for ProtocolObject<dyn MTLIOCommandBuffer> {
@@ -199,6 +207,36 @@ impl MTLIOCommandBufferExt for ProtocolObject<dyn MTLIOCommandBuffer> {
     ) {
         unsafe {
             let _: () = msg_send![self, addCompletedHandler: handler.as_block()];
+        }
+    }
+
+    fn load_bytes(
+        &self,
+        mut destination: Vec<u8>,
+        source_handle: &ProtocolObject<dyn MTLIOFileHandle>,
+        source_handle_offset: usize,
+        completion: impl FnOnce(Vec<u8>) + Send + 'static,
+    ) {
+        assert!(!destination.is_empty(), "load_bytes needs a nonempty destination");
+        let pointer = destination.as_mut_ptr().cast::<c_void>();
+        let size = destination.len();
+        // Moving the `Vec` leaves its heap allocation in place. The handler is registered first and
+        // keeps `destination` until completion, after which Metal no longer writes it.
+        let pending = Mutex::new(Some((destination, completion)));
+        self.add_completed_handler(&MTLIOCommandBufferHandler::new(move |_| {
+            let Some((destination, completion)) = pending.lock().unwrap_or_else(PoisonError::into_inner).take() else {
+                return;
+            };
+            completion(destination);
+        }));
+        unsafe {
+            let _: () = msg_send![
+                self,
+                loadBytes: pointer,
+                size: size,
+                sourceHandle: source_handle,
+                sourceHandleOffset: source_handle_offset
+            ];
         }
     }
 }

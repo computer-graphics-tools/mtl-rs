@@ -1,9 +1,9 @@
-use std::{ffi::c_void, path::Path, ptr::NonNull};
+use std::{cell::Cell, ffi::c_void, path::Path};
 
 use block2::{Block, RcBlock};
 use dispatch2::DispatchData;
 use objc2::{Message, extern_protocol, msg_send, rc::Retained, runtime::ProtocolObject, sel};
-use objc2_foundation::{NSArray, NSBundle, NSError, NSObjectProtocol, NSString};
+use objc2_foundation::{NSArray, NSBundle, NSCopying, NSError, NSObjectProtocol, NSPageSize, NSString};
 use objc2_io_surface::IOSurfaceRef;
 
 use super::{MTLArchitecture, MTLSizeAndAlign};
@@ -39,11 +39,57 @@ use crate::{
     compute_pipeline::MTLComputePipelineReflection,
     function_stitching::MTLStitchedLibraryDescriptor,
     render_pipeline::MTLTileRenderPipelineDescriptor,
-    util::{file_url, weak_symbol},
+    util::{ARGUMENT_TABLE_DESCRIPTOR_KEY, file_url, retain_associated, weak_symbol},
 };
 
 /// A CPU or GPU timestamp sampled by [`MTLDeviceExt::sample_timestamps`].
 pub type MTLTimestamp = u64;
+
+/// Why [`MTLDeviceExt::new_buffer_with_bytes_no_copy`] did not create a buffer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoCopyBufferError {
+    /// The storage does not start on a page boundary.
+    Misaligned {
+        /// The storage's start address.
+        address: usize,
+        /// The virtual memory page size.
+        page_size: usize,
+    },
+    /// The storage length is zero or not a multiple of the page size.
+    InvalidLength {
+        /// The storage length in bytes.
+        length: usize,
+        /// The virtual memory page size.
+        page_size: usize,
+    },
+    /// Metal returned no buffer.
+    CreationFailed,
+}
+
+impl std::fmt::Display for NoCopyBufferError {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        match self {
+            Self::Misaligned {
+                address,
+                page_size,
+            } => {
+                write!(formatter, "storage address {address:#x} is not aligned to the {page_size}-byte page size")
+            },
+            Self::InvalidLength {
+                length,
+                page_size,
+            } => {
+                write!(formatter, "storage length {length} is not a nonzero multiple of the {page_size}-byte page size")
+            },
+            Self::CreationFailed => formatter.write_str("Metal failed to create the buffer"),
+        }
+    }
+}
+
+impl std::error::Error for NoCopyBufferError {}
 
 extern_protocol!(
     /// A processor capable of data-parallel computations.
@@ -791,55 +837,24 @@ pub trait MTLDeviceExt: MTLDevice + Message {
         options: MTLResourceOptions,
     ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
 
-    /// Creates a buffer that wraps an existing part of the address space without copying it, or
-    /// returns `None` on failure.
+    /// Creates a buffer that uses `storage` as its memory without copying it, and frees `storage`
+    /// when Metal releases that memory.
+    ///
+    /// Metal requires the storage to start on a page boundary and its length to be a nonzero
+    /// multiple of the page size. The global allocator does not promise page alignment, so allocate
+    /// accordingly; on Apple platforms `malloc` page-aligns large allocations.
     ///
     /// Availability: macOS 10.11+, iOS 8.0+
     ///
-    /// # Safety
+    /// # Errors
     ///
-    /// `ptr` must be page-aligned and address at least `length` initialized bytes, and `length` must
-    /// be a multiple of the page size. The allocation must remain valid and at a stable address until
-    /// the returned buffer is destroyed. While Metal may access the buffer, all access to the same
-    /// memory must obey Rust's aliasing and synchronization rules.
-    unsafe fn new_buffer_with_bytes_no_copy(
+    /// Returns [`NoCopyBufferError`] when `storage` is not page-aligned, its length is not a nonzero
+    /// multiple of the page size, or Metal fails to create the buffer.
+    fn new_buffer_with_bytes_no_copy(
         &self,
-        ptr: NonNull<c_void>,
-        length: usize,
+        storage: Vec<u8>,
         options: MTLResourceOptions,
-    ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>;
-
-    /// Creates a buffer that wraps an existing part of the address space without copying it, and
-    /// runs `deallocator` when Metal releases that memory; returns `None` on failure.
-    ///
-    /// Availability: macOS 10.11+, iOS 8.0+
-    ///
-    /// # Safety
-    ///
-    /// `ptr` must be page-aligned and address at least `length` initialized bytes, and `length` must
-    /// be a multiple of the page size. The allocation must remain valid at a stable address until
-    /// `deallocator` runs, and all access while Metal may use it must obey Rust's aliasing and
-    /// synchronization rules. `deallocator` must correctly release that exact allocation and must
-    /// not unwind.
-    ///
-    /// # Thread safety
-    ///
-    /// [Apple's deallocator declaration](https://developer.apple.com/documentation/metal/mtldevice/makebuffer(bytesnocopy:length:options:deallocator:)) includes:
-    ///
-    /// > `deallocator: (@Sendable (UnsafeMutableRawPointer, Int) -> Void)?`
-    ///
-    /// Its captured state must be safe to transfer to and share with Metal's callback thread, hence
-    /// the `Send + Sync` bounds.
-    unsafe fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
-        &self,
-        ptr: NonNull<c_void>,
-        length: usize,
-        options: MTLResourceOptions,
-        deallocator: F,
-    ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>
-    where
-        Self: Sized,
-        F: Fn(*mut c_void, usize) + Send + Sync + 'static;
+    ) -> Result<Retained<ProtocolObject<dyn MTLBuffer>>, NoCopyBufferError>;
 
     /// Allocates a texture with privately owned storage, or returns `None` on failure.
     ///
@@ -1652,47 +1667,41 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         }
     }
 
-    unsafe fn new_buffer_with_bytes_no_copy(
+    fn new_buffer_with_bytes_no_copy(
         &self,
-        ptr: NonNull<c_void>,
-        length: usize,
+        mut storage: Vec<u8>,
         options: MTLResourceOptions,
-    ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>> {
-        let deallocator: Option<&Block<dyn Fn(*mut c_void, usize)>> = None;
-        unsafe {
-            msg_send![
-                self,
-                newBufferWithBytesNoCopy: ptr.as_ptr(),
-                length: length,
-                options: options,
-                deallocator: deallocator
-            ]
+    ) -> Result<Retained<ProtocolObject<dyn MTLBuffer>>, NoCopyBufferError> {
+        let page_size = NSPageSize();
+        let address = storage.as_mut_ptr();
+        let length = storage.len();
+        if !address.addr().is_multiple_of(page_size) {
+            return Err(NoCopyBufferError::Misaligned {
+                address: address.addr(),
+                page_size,
+            });
         }
-    }
-
-    unsafe fn new_buffer_with_bytes_no_copy_with_deallocator<F>(
-        &self,
-        ptr: NonNull<c_void>,
-        length: usize,
-        options: MTLResourceOptions,
-        deallocator: F,
-    ) -> Option<Retained<ProtocolObject<dyn MTLBuffer>>>
-    where
-        F: Fn(*mut c_void, usize) + Send + Sync + 'static,
-    {
-        let deallocator = RcBlock::new(move |pointer: *mut c_void, length: usize| {
-            deallocator(pointer, length);
-        });
+        if length == 0 || !length.is_multiple_of(page_size) {
+            return Err(NoCopyBufferError::InvalidLength {
+                length,
+                page_size,
+            });
+        }
+        // Moving the `Vec` leaves its heap allocation in place. Metal holds the block until it no
+        // longer uses the memory, and dropping the block frees `storage` even if it never runs.
+        let storage = Cell::new(Some(storage));
+        let deallocator = RcBlock::new(move |_: *mut c_void, _: usize| drop(storage.take()));
         let deallocator: &Block<dyn Fn(*mut c_void, usize)> = &deallocator;
-        unsafe {
+        let buffer: Option<Retained<ProtocolObject<dyn MTLBuffer>>> = unsafe {
             msg_send![
                 self,
-                newBufferWithBytesNoCopy: ptr.as_ptr(),
+                newBufferWithBytesNoCopy: address.cast::<c_void>(),
                 length: length,
                 options: options,
                 deallocator: deallocator
             ]
-        }
+        };
+        buffer.ok_or(NoCopyBufferError::CreationFailed)
     }
 
     fn new_texture_with_descriptor(
@@ -1960,8 +1969,11 @@ impl MTLDeviceExt for ProtocolObject<dyn MTLDevice> {
         &self,
         descriptor: &MTL4ArgumentTableDescriptor,
     ) -> Result<Retained<ProtocolObject<dyn MTL4ArgumentTable>>, MetalError> {
-        unsafe { msg_send![self, newArgumentTableWithDescriptor: descriptor, error: _] }
-            .map_err(MetalError::from_nserror)
+        let table: Retained<ProtocolObject<dyn MTL4ArgumentTable>> =
+            unsafe { msg_send![self, newArgumentTableWithDescriptor: descriptor, error: _] }
+                .map_err(MetalError::from_nserror)?;
+        retain_associated(&*table, &ARGUMENT_TABLE_DESCRIPTOR_KEY, Some(&*descriptor.copy()));
+        Ok(table)
     }
 
     fn new_texture_view_pool_with_descriptor(

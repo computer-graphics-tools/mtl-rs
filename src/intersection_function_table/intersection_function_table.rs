@@ -16,6 +16,11 @@ extern_protocol!(
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlintersectionfunctiontable?language=objc)
     ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`](crate::MTLAllocation). Writing distinct indices from different
+    /// threads is fine; writing the same index from two threads at once is a race.
+    ///
     /// # Safety
     ///
     /// Implementors must be Objective-C objects that conform to the `MTLIntersectionFunctionTable` protocol.

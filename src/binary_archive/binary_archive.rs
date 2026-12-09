@@ -29,7 +29,13 @@ extern_protocol!(
     /// Availability: macOS 11.0+, iOS 14.0+
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlbinaryarchive?language=objc)
-    pub unsafe trait MTLBinaryArchive: NSObjectProtocol {
+    ///
+    /// # Thread safety
+    ///
+    /// Apple does not declare this protocol `Sendable`, but its only settable property, the label, is atomic,
+    /// and Metal reads archives from its own compiler threads while it builds pipelines. These bindings declare
+    /// `Send + Sync`. Apple documents no thread-safety rule for adding functions or serializing.
+    pub unsafe trait MTLBinaryArchive: NSObjectProtocol + Send + Sync {
         /// The device this resource was created against. This resource can only be used with this device.
         #[unsafe(method(device))]
         #[unsafe(method_family = none)]

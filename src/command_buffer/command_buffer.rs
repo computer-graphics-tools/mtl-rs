@@ -22,10 +22,12 @@ extern_protocol!(
     ///
     /// > Only one CPU thread can access a command buffer at time.
     ///
-    /// These bindings declare `Send + Sync` so a command buffer can be committed,
-    /// awaited or inspected from another thread; callers must not encode into it
-    /// from several threads at once. Its completion handlers have separate
-    /// requirements for their captured state.
+    /// These bindings declare `Send + Sync`, so a command buffer can be moved to
+    /// and shared with other threads, for example to commit it, wait on it or
+    /// read its status there. Metal still requires one thread at a time: using
+    /// it from two threads concurrently, such as encoding on both, is a documented
+    /// gap that the type system does not prevent. Its completion handlers have
+    /// separate requirements for their captured state.
     ///
     /// # Safety
     ///

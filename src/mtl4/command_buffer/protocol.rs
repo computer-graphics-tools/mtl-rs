@@ -19,8 +19,10 @@ extern_protocol!(
     /// > `protocol MTL4CommandBuffer : NSObjectProtocol`
     ///
     /// Apple does not declare this mutable protocol `Sendable`. These bindings
-    /// declare `Send + Sync` so a command buffer can be moved and shared between
-    /// threads; callers must not encode into it from several threads at once.
+    /// declare `Send + Sync`, so a command buffer can be moved to and shared with
+    /// other threads, for example to encode on a worker and commit elsewhere.
+    /// Metal still requires one thread at a time: using it from two threads
+    /// concurrently is a documented gap that the type system does not prevent.
     pub unsafe trait MTL4CommandBuffer: NSObjectProtocol + Send + Sync {
         /// Returns the GPU device that this command buffer belongs to.
         #[unsafe(method(device))]

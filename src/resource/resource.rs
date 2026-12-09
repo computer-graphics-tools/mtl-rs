@@ -13,6 +13,13 @@ extern_protocol!(
     ///
     /// See also [Apple's documentation](https://developer.apple.com/documentation/metal/mtlresource?language=objc)
     ///
+    /// # Thread safety
+    ///
+    /// `Send + Sync` through [`MTLAllocation`]. The label is atomic. Apple documents no thread-safety rule for
+    /// [`set_purgeable_state`](Self::set_purgeable_state), [`make_aliasable`](Self::make_aliasable) or
+    /// [`set_owner_with_identity`](MTLResourceExt::set_owner_with_identity), and does not call them unsafe to use
+    /// concurrently, so they stay safe.
+    ///
     /// # Safety
     ///
     /// Implementors must be valid Objective-C objects that conform to the
