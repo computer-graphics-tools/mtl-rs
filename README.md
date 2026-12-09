@@ -13,6 +13,18 @@ Rust bindings for Apple's Metal API, built on the modern `objc2` ecosystem.
 - Metal handles that are safe to share between threads are `Send + Sync`
 - Supports every Apple platform with Metal (see [Platforms](#platforms))
 
+## Examples
+
+- `compute_matmul` animates matrix multiplication on the GPU and checks every result against a CPU
+  reference. Its code builds for every platform; run it on macOS with
+  `cargo run --release --example compute_matmul`.
+- `drawing_a_triangle_with_metal_4` renders a rotating triangle with Metal 4 in a window. It uses
+  AppKit and runs only on macOS: `cargo run --example drawing_a_triangle_with_metal_4`.
+
+![GPU compute demo](assets/compute-matmul.gif)
+
+![Metal rendering example](assets/triangle.png)
+
 ## Platforms
 
 | Platform | Rust targets | Toolchain |
@@ -36,7 +48,7 @@ Items that exist only on some platforms are compiled only for those targets. wat
 
 ```toml
 [dependencies]
-mtl-rs = "0.5.0"
+mtl-rs = "0.5.1"
 ```
 
 The library is named `metal`, so import it as `use metal::...`.
@@ -102,18 +114,6 @@ executes. Indirect command buffers, function tables and view pools can be filled
 at distinct indices; writing an index while another thread writes it (or copies it between view
 pools), or resets it, leaves that entry undefined for the GPU. Callback wrappers are `Send + Sync`
 because their closures must be `Send + Sync + 'static`. A panic in a callback aborts the process.
-
-## Examples
-
-- `compute_matmul` animates matrix multiplication on the GPU and checks every result against a CPU
-  reference. Its code builds for every platform; run it on macOS with
-  `cargo run --release --example compute_matmul`.
-- `drawing_a_triangle_with_metal_4` renders a rotating triangle with Metal 4 in a window. It uses
-  AppKit and runs only on macOS: `cargo run --example drawing_a_triangle_with_metal_4`.
-
-![GPU compute demo](assets/compute-matmul.gif)
-
-![Metal rendering example](assets/triangle.png)
 
 ## Requirements
 
