@@ -48,7 +48,7 @@ Items that exist only on some platforms are compiled only for those targets. wat
 
 ```toml
 [dependencies]
-mtl-rs = "0.6.0"
+mtl-rs = "0.5.3"
 ```
 
 The library is named `metal`, so import it as `use metal::...`.
