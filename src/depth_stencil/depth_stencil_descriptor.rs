@@ -126,35 +126,3 @@ impl MTLDepthStencilDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLDepthStencilDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        depth_compare_function: Option<MTLCompareFunction>,
-        depth_write_enabled: Option<bool>,
-        front_face_stencil: Option<&MTLStencilDescriptor>,
-        back_face_stencil: Option<&MTLStencilDescriptor>,
-        label: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(depth_compare_function) = depth_compare_function {
-            descriptor.set_depth_compare_function(depth_compare_function);
-        }
-        if let Some(depth_write_enabled) = depth_write_enabled {
-            descriptor.set_depth_write_enabled(depth_write_enabled);
-        }
-        if let Some(front_face_stencil) = front_face_stencil {
-            descriptor.set_front_face_stencil(Some(front_face_stencil));
-        }
-        if let Some(back_face_stencil) = back_face_stencil {
-            descriptor.set_back_face_stencil(Some(back_face_stencil));
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        descriptor
-    }
-}

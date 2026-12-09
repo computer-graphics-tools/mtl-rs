@@ -5,8 +5,6 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol, NSString};
 
-#[cfg(feature = "bon")]
-use crate::MTLPipelineBufferDescriptor;
 use crate::{
     MTLBinaryArchive, MTLContentionRelief, MTLDynamicLibrary, MTLForwardProgressUsage, MTLLinkedFunctions,
     MTLPipelineBufferDescriptorArray, MTLShaderValidation, MTLSize, MTLStageInputOutputDescriptor,
@@ -380,91 +378,5 @@ impl MTLComputePipelineDescriptor {
         unsafe {
             let _: () = msg_send![self, setLabel: label.map(NSString::from_str).as_deref()];
         }
-    }
-}
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLComputePipelineDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        compute_function: Option<&ProtocolObject<dyn MTLFunction>>,
-        thread_group_size_is_multiple_of_thread_execution_width: Option<bool>,
-        max_total_threads_per_threadgroup: Option<usize>,
-        stage_input_descriptor: Option<&MTLStageInputOutputDescriptor>,
-        support_indirect_command_buffers: Option<bool>,
-        linked_functions: Option<&MTLLinkedFunctions>,
-        support_adding_binary_functions: Option<bool>,
-        max_call_stack_depth: Option<usize>,
-        shader_validation: Option<MTLShaderValidation>,
-        required_threads_per_threadgroup: Option<MTLSize>,
-        forward_progress_usage: Option<MTLForwardProgressUsage>,
-        contention_relief: Option<MTLContentionRelief>,
-        optimize_for_persistent_kernel: Option<bool>,
-        preloaded_libraries: Option<&[&ProtocolObject<dyn MTLDynamicLibrary>]>,
-        binary_archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
-        label: Option<&str>,
-        buffers: Option<&[&MTLPipelineBufferDescriptor]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(compute_function) = compute_function {
-            descriptor.set_compute_function(Some(compute_function));
-        }
-        if let Some(thread_group_size_is_multiple_of_thread_execution_width) =
-            thread_group_size_is_multiple_of_thread_execution_width
-        {
-            descriptor.set_thread_group_size_is_multiple_of_thread_execution_width(
-                thread_group_size_is_multiple_of_thread_execution_width,
-            );
-        }
-        if let Some(max_total_threads_per_threadgroup) = max_total_threads_per_threadgroup {
-            descriptor.set_max_total_threads_per_threadgroup(max_total_threads_per_threadgroup);
-        }
-        if let Some(stage_input_descriptor) = stage_input_descriptor {
-            descriptor.set_stage_input_descriptor(Some(stage_input_descriptor));
-        }
-        if let Some(support_indirect_command_buffers) = support_indirect_command_buffers {
-            descriptor.set_support_indirect_command_buffers(support_indirect_command_buffers);
-        }
-        if let Some(linked_functions) = linked_functions {
-            descriptor.set_linked_functions(Some(linked_functions));
-        }
-        if let Some(support_adding_binary_functions) = support_adding_binary_functions {
-            descriptor.set_support_adding_binary_functions(support_adding_binary_functions);
-        }
-        if let Some(max_call_stack_depth) = max_call_stack_depth {
-            descriptor.set_max_call_stack_depth(max_call_stack_depth);
-        }
-        if let Some(shader_validation) = shader_validation {
-            descriptor.set_shader_validation(shader_validation);
-        }
-        if let Some(required_threads_per_threadgroup) = required_threads_per_threadgroup {
-            descriptor.set_required_threads_per_threadgroup(required_threads_per_threadgroup);
-        }
-        if let Some(forward_progress_usage) = forward_progress_usage {
-            descriptor.set_forward_progress_usage(forward_progress_usage);
-        }
-        if let Some(contention_relief) = contention_relief {
-            descriptor.set_contention_relief(contention_relief);
-        }
-        if let Some(optimize_for_persistent_kernel) = optimize_for_persistent_kernel {
-            descriptor.set_optimize_for_persistent_kernel(optimize_for_persistent_kernel);
-        }
-        if let Some(preloaded_libraries) = preloaded_libraries {
-            descriptor.set_preloaded_libraries(preloaded_libraries);
-        }
-        if let Some(binary_archives) = binary_archives {
-            descriptor.set_binary_archives(Some(binary_archives));
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        if let Some(buffers) = buffers {
-            for (index, buffer) in buffers.iter().enumerate() {
-                descriptor.buffers().set(index, Some(buffer));
-            }
-        }
-        descriptor
     }
 }

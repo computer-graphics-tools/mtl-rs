@@ -5,9 +5,5 @@ mod sample_buffer_attachment_descriptor_array;
 
 pub use command_encoder::{MTLAccelerationStructureCommandEncoder, MTLAccelerationStructureCommandEncoderExt};
 pub use pass_descriptor::MTLAccelerationStructurePassDescriptor;
-#[cfg(feature = "bon")]
-pub use pass_descriptor::MTLAccelerationStructurePassDescriptorBuilder;
 pub use sample_buffer_attachment_descriptor::MTLAccelerationStructurePassSampleBufferAttachmentDescriptor;
-#[cfg(feature = "bon")]
-pub use sample_buffer_attachment_descriptor::MTLAccelerationStructurePassSampleBufferAttachmentDescriptorBuilder;
 pub use sample_buffer_attachment_descriptor_array::MTLAccelerationStructurePassSampleBufferAttachmentDescriptorArray;

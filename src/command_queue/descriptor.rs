@@ -71,23 +71,3 @@ impl MTLCommandQueueDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLCommandQueueDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        max_command_buffer_count: Option<usize>,
-        log_state: Option<&ProtocolObject<dyn MTLLogState>>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(max_command_buffer_count) = max_command_buffer_count {
-            descriptor.set_max_command_buffer_count(max_command_buffer_count);
-        }
-        if let Some(log_state) = log_state {
-            descriptor.set_log_state(Some(log_state));
-        }
-        descriptor
-    }
-}

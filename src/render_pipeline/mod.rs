@@ -23,19 +23,11 @@ pub use blend_operation::MTLBlendOperation;
 pub use color_write_mask::MTLColorWriteMask;
 pub use logical_to_physical_color_attachment_map::MTLLogicalToPhysicalColorAttachmentMap;
 pub use mesh_render_pipeline_descriptor::MTLMeshRenderPipelineDescriptor;
-#[cfg(feature = "bon")]
-pub use mesh_render_pipeline_descriptor::MTLMeshRenderPipelineDescriptorBuilder;
 pub use primitive_topology_class::MTLPrimitiveTopologyClass;
 pub use render_pipeline_color_attachment_descriptor::MTLRenderPipelineColorAttachmentDescriptor;
-#[cfg(feature = "bon")]
-pub use render_pipeline_color_attachment_descriptor::MTLRenderPipelineColorAttachmentDescriptorBuilder;
 pub use render_pipeline_color_attachment_descriptor_array::MTLRenderPipelineColorAttachmentDescriptorArray;
 pub use render_pipeline_descriptor::MTLRenderPipelineDescriptor;
-#[cfg(feature = "bon")]
-pub use render_pipeline_descriptor::MTLRenderPipelineDescriptorBuilder;
 pub use render_pipeline_functions_descriptor::MTLRenderPipelineFunctionsDescriptor;
-#[cfg(feature = "bon")]
-pub use render_pipeline_functions_descriptor::MTLRenderPipelineFunctionsDescriptorBuilder;
 pub use render_pipeline_reflection::MTLRenderPipelineReflection;
 pub use render_pipeline_state::{MTLRenderPipelineState, MTLRenderPipelineStateExt};
 pub use tessellation_control_point_index_type::MTLTessellationControlPointIndexType;
@@ -43,9 +35,5 @@ pub use tessellation_factor_format::MTLTessellationFactorFormat;
 pub use tessellation_factor_step_function::MTLTessellationFactorStepFunction;
 pub use tessellation_partition_mode::MTLTessellationPartitionMode;
 pub use tile_render_pipeline_color_attachment_descriptor::MTLTileRenderPipelineColorAttachmentDescriptor;
-#[cfg(feature = "bon")]
-pub use tile_render_pipeline_color_attachment_descriptor::MTLTileRenderPipelineColorAttachmentDescriptorBuilder;
 pub use tile_render_pipeline_color_attachment_descriptor_array::MTLTileRenderPipelineColorAttachmentDescriptorArray;
 pub use tile_render_pipeline_descriptor::MTLTileRenderPipelineDescriptor;
-#[cfg(feature = "bon")]
-pub use tile_render_pipeline_descriptor::MTLTileRenderPipelineDescriptorBuilder;

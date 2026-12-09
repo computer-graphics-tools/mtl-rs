@@ -9,8 +9,6 @@ mod state;
 pub use address_mode::MTLSamplerAddressMode;
 pub use border_color::MTLSamplerBorderColor;
 pub use descriptor::MTLSamplerDescriptor;
-#[cfg(feature = "bon")]
-pub use descriptor::MTLSamplerDescriptorBuilder;
 pub use min_mag_filter::MTLSamplerMinMagFilter;
 pub use mip_filter::MTLSamplerMipFilter;
 pub use reduction_mode::MTLSamplerReductionMode;

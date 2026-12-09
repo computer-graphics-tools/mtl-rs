@@ -118,31 +118,3 @@ impl MTLStitchedLibraryDescriptor {
         }
     }
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLStitchedLibraryDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        options: Option<MTLStitchedLibraryOptions>,
-        function_graphs: Option<&[&MTLFunctionStitchingGraph]>,
-        functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
-        binary_archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(options) = options {
-            descriptor.set_options(options);
-        }
-        if let Some(function_graphs) = function_graphs {
-            descriptor.set_function_graphs(function_graphs);
-        }
-        if let Some(functions) = functions {
-            descriptor.set_functions(functions);
-        }
-        if let Some(binary_archives) = binary_archives {
-            descriptor.set_binary_archives(binary_archives);
-        }
-        descriptor
-    }
-}

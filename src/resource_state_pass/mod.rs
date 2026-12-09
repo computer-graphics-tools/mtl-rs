@@ -3,9 +3,5 @@ mod sample_buffer_attachment_descriptor;
 mod sample_buffer_attachment_descriptor_array;
 
 pub use resource_state_pass_descriptor::MTLResourceStatePassDescriptor;
-#[cfg(feature = "bon")]
-pub use resource_state_pass_descriptor::MTLResourceStatePassDescriptorBuilder;
 pub use sample_buffer_attachment_descriptor::MTLResourceStatePassSampleBufferAttachmentDescriptor;
-#[cfg(feature = "bon")]
-pub use sample_buffer_attachment_descriptor::MTLResourceStatePassSampleBufferAttachmentDescriptorBuilder;
 pub use sample_buffer_attachment_descriptor_array::MTLResourceStatePassSampleBufferAttachmentDescriptorArray;

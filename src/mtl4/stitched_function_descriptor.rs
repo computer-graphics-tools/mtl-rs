@@ -80,23 +80,3 @@ impl MTL4StitchedFunctionDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4StitchedFunctionDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        function_graph: Option<&MTLFunctionStitchingGraph>,
-        function_descriptors: Option<&[&MTL4FunctionDescriptor]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(function_graph) = function_graph {
-            descriptor.set_function_graph(Some(function_graph));
-        }
-        if let Some(function_descriptors) = function_descriptors {
-            descriptor.set_function_descriptors(Some(function_descriptors));
-        }
-        descriptor
-    }
-}

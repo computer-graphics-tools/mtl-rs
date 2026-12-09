@@ -149,26 +149,6 @@ impl MTL4CounterHeapDescriptor {
     );
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4CounterHeapDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        r#type: Option<MTL4CounterHeapType>,
-        count: Option<usize>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(r#type) = r#type {
-            descriptor.set_type(r#type);
-        }
-        if let Some(count) = count {
-            descriptor.set_count(count);
-        }
-        descriptor
-    }
-}
-
 extern_protocol!(
     /// Represents an opaque, driver-controlled section of memory that can store GPU counter data.
     ///

@@ -148,29 +148,3 @@ impl MTLRasterizationRateMapDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLRasterizationRateMapDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        screen_size: Option<MTLSize>,
-        label: Option<&str>,
-        layers: Option<&[&MTLRasterizationRateLayerDescriptor]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(screen_size) = screen_size {
-            descriptor.set_screen_size(screen_size);
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        if let Some(layers) = layers {
-            for (layer_index, layer) in layers.iter().enumerate() {
-                descriptor.set_layer(layer_index, Some(layer));
-            }
-        }
-        descriptor
-    }
-}

@@ -5,8 +5,6 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
-#[cfg(feature = "bon")]
-use crate::{MTLAttributeDescriptor, MTLBufferLayoutDescriptor};
 use crate::{MTLAttributeDescriptorArray, MTLBufferLayoutDescriptorArray, MTLIndexType};
 
 extern_class!(
@@ -95,36 +93,4 @@ impl MTLStageInputOutputDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
-}
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLStageInputOutputDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        index_type: Option<MTLIndexType>,
-        index_buffer_index: Option<usize>,
-        layouts: Option<&[&MTLBufferLayoutDescriptor]>,
-        attributes: Option<&[&MTLAttributeDescriptor]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(index_type) = index_type {
-            descriptor.set_index_type(index_type);
-        }
-        if let Some(index_buffer_index) = index_buffer_index {
-            descriptor.set_index_buffer_index(index_buffer_index);
-        }
-        if let Some(layouts) = layouts {
-            for (index, layout) in layouts.iter().enumerate() {
-                descriptor.layouts().set(index, Some(layout));
-            }
-        }
-        if let Some(attributes) = attributes {
-            for (index, attribute) in attributes.iter().enumerate() {
-                descriptor.attributes().set(index, Some(attribute));
-            }
-        }
-        descriptor
-    }
 }

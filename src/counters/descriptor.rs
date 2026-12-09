@@ -105,31 +105,3 @@ impl MTLCounterSampleBufferDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLCounterSampleBufferDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        counter_set: Option<&ProtocolObject<dyn MTLCounterSet>>,
-        storage_mode: Option<MTLStorageMode>,
-        sample_count: Option<usize>,
-        label: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(counter_set) = counter_set {
-            descriptor.set_counter_set(Some(counter_set));
-        }
-        if let Some(storage_mode) = storage_mode {
-            descriptor.set_storage_mode(storage_mode);
-        }
-        if let Some(sample_count) = sample_count {
-            descriptor.set_sample_count(sample_count);
-        }
-        if let Some(label) = label {
-            descriptor.set_label(label);
-        }
-        descriptor
-    }
-}

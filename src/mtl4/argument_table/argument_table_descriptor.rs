@@ -146,39 +146,3 @@ impl MTL4ArgumentTableDescriptor {
         }
     }
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4ArgumentTableDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        max_buffer_bind_count: Option<usize>,
-        max_texture_bind_count: Option<usize>,
-        max_sampler_state_bind_count: Option<usize>,
-        initialize_bindings: Option<bool>,
-        support_attribute_strides: Option<bool>,
-        label: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(max_buffer_bind_count) = max_buffer_bind_count {
-            descriptor.set_max_buffer_bind_count(max_buffer_bind_count);
-        }
-        if let Some(max_texture_bind_count) = max_texture_bind_count {
-            descriptor.set_max_texture_bind_count(max_texture_bind_count);
-        }
-        if let Some(max_sampler_state_bind_count) = max_sampler_state_bind_count {
-            descriptor.set_max_sampler_state_bind_count(max_sampler_state_bind_count);
-        }
-        if let Some(initialize_bindings) = initialize_bindings {
-            descriptor.set_initialize_bindings(initialize_bindings);
-        }
-        if let Some(support_attribute_strides) = support_attribute_strides {
-            descriptor.set_support_attribute_strides(support_attribute_strides);
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        descriptor
-    }
-}

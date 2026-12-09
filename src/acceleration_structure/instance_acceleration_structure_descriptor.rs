@@ -5,8 +5,6 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol};
 
-#[cfg(feature = "bon")]
-use crate::MTLAccelerationStructureUsage;
 use crate::{
     MTLAccelerationStructure, MTLAccelerationStructureDescriptor, MTLAccelerationStructureInstanceDescriptorType,
     MTLBuffer, MTLMatrixLayout, MTLTransformType,
@@ -267,68 +265,4 @@ impl MTLInstanceAccelerationStructureDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
-}
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLInstanceAccelerationStructureDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        usage: Option<MTLAccelerationStructureUsage>,
-        instance_descriptor_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
-        instance_descriptor_buffer_offset: Option<usize>,
-        instance_descriptor_stride: Option<usize>,
-        instance_count: Option<usize>,
-        instance_descriptor_type: Option<MTLAccelerationStructureInstanceDescriptorType>,
-        motion_transform_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
-        motion_transform_buffer_offset: Option<usize>,
-        motion_transform_count: Option<usize>,
-        instance_transformation_matrix_layout: Option<MTLMatrixLayout>,
-        motion_transform_type: Option<MTLTransformType>,
-        motion_transform_stride: Option<usize>,
-        instanced_acceleration_structures: Option<&[&ProtocolObject<dyn MTLAccelerationStructure>]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(usage) = usage {
-            descriptor.set_usage(usage);
-        }
-        if let Some(instance_descriptor_buffer) = instance_descriptor_buffer {
-            descriptor.set_instance_descriptor_buffer(Some(instance_descriptor_buffer));
-        }
-        if let Some(instance_descriptor_buffer_offset) = instance_descriptor_buffer_offset {
-            descriptor.set_instance_descriptor_buffer_offset(instance_descriptor_buffer_offset);
-        }
-        if let Some(instance_descriptor_stride) = instance_descriptor_stride {
-            descriptor.set_instance_descriptor_stride(instance_descriptor_stride);
-        }
-        if let Some(instance_count) = instance_count {
-            descriptor.set_instance_count(instance_count);
-        }
-        if let Some(instance_descriptor_type) = instance_descriptor_type {
-            descriptor.set_instance_descriptor_type(instance_descriptor_type);
-        }
-        if let Some(motion_transform_buffer) = motion_transform_buffer {
-            descriptor.set_motion_transform_buffer(Some(motion_transform_buffer));
-        }
-        if let Some(motion_transform_buffer_offset) = motion_transform_buffer_offset {
-            descriptor.set_motion_transform_buffer_offset(motion_transform_buffer_offset);
-        }
-        if let Some(motion_transform_count) = motion_transform_count {
-            descriptor.set_motion_transform_count(motion_transform_count);
-        }
-        if let Some(instance_transformation_matrix_layout) = instance_transformation_matrix_layout {
-            descriptor.set_instance_transformation_matrix_layout(instance_transformation_matrix_layout);
-        }
-        if let Some(motion_transform_type) = motion_transform_type {
-            descriptor.set_motion_transform_type(motion_transform_type);
-        }
-        if let Some(motion_transform_stride) = motion_transform_stride {
-            descriptor.set_motion_transform_stride(motion_transform_stride);
-        }
-        if let Some(instanced_acceleration_structures) = instanced_acceleration_structures {
-            descriptor.set_instanced_acceleration_structures(Some(instanced_acceleration_structures));
-        }
-        descriptor
-    }
 }

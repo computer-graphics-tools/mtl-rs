@@ -217,26 +217,6 @@ impl MTL4PipelineOptions {
     );
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4PipelineOptions {
-    /// Creates pipeline options and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        shader_validation: Option<MTLShaderValidation>,
-        shader_reflection: Option<MTL4ShaderReflection>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(shader_validation) = shader_validation {
-            descriptor.set_shader_validation(shader_validation);
-        }
-        if let Some(shader_reflection) = shader_reflection {
-            descriptor.set_shader_reflection(shader_reflection);
-        }
-        descriptor
-    }
-}
-
 extern_class!(
     /// Base type for descriptors you use for building pipeline state objects.
     ///

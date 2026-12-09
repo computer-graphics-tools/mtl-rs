@@ -122,26 +122,6 @@ impl MTL4CommandQueueDescriptor {
     }
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4CommandQueueDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        feedback_queue: Option<&dispatch2::DispatchQueue>,
-        label: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(feedback_queue) = feedback_queue {
-            descriptor.set_feedback_queue(Some(feedback_queue));
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        descriptor
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use dispatch2::{DispatchQueue, DispatchQueueAttr};

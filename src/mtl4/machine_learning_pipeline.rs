@@ -128,30 +128,6 @@ impl MTL4MachineLearningPipelineDescriptor {
     );
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4MachineLearningPipelineDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        options: Option<&MTL4PipelineOptions>,
-        label: Option<&str>,
-        machine_learning_function_descriptor: Option<&MTL4FunctionDescriptor>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(options) = options {
-            descriptor.set_options(Some(options));
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        if let Some(machine_learning_function_descriptor) = machine_learning_function_descriptor {
-            descriptor.set_machine_learning_function_descriptor(Some(machine_learning_function_descriptor));
-        }
-        descriptor
-    }
-}
-
 extern_class!(
     /// Represents reflection information for a machine learning pipeline state.
     ///

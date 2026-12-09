@@ -15,8 +15,6 @@ mod type_reflection;
 
 pub use argument::MTLArgument;
 pub use argument_descriptor::MTLArgumentDescriptor;
-#[cfg(feature = "bon")]
-pub use argument_descriptor::MTLArgumentDescriptorBuilder;
 pub use argument_type::MTLArgumentType;
 pub use array_type::MTLArrayType;
 pub use binding::{

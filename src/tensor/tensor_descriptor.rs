@@ -221,54 +221,6 @@ impl MTLTensorDescriptor {
     );
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLTensorDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        dimensions: Option<&MTLTensorExtents>,
-        strides: Option<&MTLTensorExtents>,
-        data_type: Option<MTLTensorDataType>,
-        usage: Option<MTLTensorUsage>,
-        auxiliary_planes: Option<&MTLTensorAuxiliaryPlaneDescriptorMap>,
-        resource_options: Option<MTLResourceOptions>,
-        cpu_cache_mode: Option<MTLCPUCacheMode>,
-        storage_mode: Option<MTLStorageMode>,
-        hazard_tracking_mode: Option<MTLHazardTrackingMode>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(dimensions) = dimensions {
-            descriptor.set_dimensions(dimensions);
-        }
-        if let Some(strides) = strides {
-            descriptor.set_strides(Some(strides));
-        }
-        if let Some(data_type) = data_type {
-            descriptor.set_data_type(data_type);
-        }
-        if let Some(usage) = usage {
-            descriptor.set_usage(usage);
-        }
-        if let Some(auxiliary_planes) = auxiliary_planes {
-            descriptor.set_auxiliary_planes(Some(auxiliary_planes));
-        }
-        if let Some(resource_options) = resource_options {
-            descriptor.set_resource_options(resource_options);
-        }
-        if let Some(cpu_cache_mode) = cpu_cache_mode {
-            descriptor.set_cpu_cache_mode(cpu_cache_mode);
-        }
-        if let Some(storage_mode) = storage_mode {
-            descriptor.set_storage_mode(storage_mode);
-        }
-        if let Some(hazard_tracking_mode) = hazard_tracking_mode {
-            descriptor.set_hazard_tracking_mode(hazard_tracking_mode);
-        }
-        descriptor
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

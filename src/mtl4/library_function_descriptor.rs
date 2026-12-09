@@ -77,23 +77,3 @@ impl MTL4LibraryFunctionDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4LibraryFunctionDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        library: Option<&ProtocolObject<dyn MTLLibrary>>,
-        name: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(library) = library {
-            descriptor.set_library(Some(library));
-        }
-        if let Some(name) = name {
-            descriptor.set_name(Some(name));
-        }
-        descriptor
-    }
-}

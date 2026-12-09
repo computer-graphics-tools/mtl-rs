@@ -103,27 +103,3 @@ impl MTLRenderPipelineFunctionsDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLRenderPipelineFunctionsDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        vertex_additional_binary_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
-        fragment_additional_binary_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
-        tile_additional_binary_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(vertex_additional_binary_functions) = vertex_additional_binary_functions {
-            descriptor.set_vertex_additional_binary_functions(Some(vertex_additional_binary_functions));
-        }
-        if let Some(fragment_additional_binary_functions) = fragment_additional_binary_functions {
-            descriptor.set_fragment_additional_binary_functions(Some(fragment_additional_binary_functions));
-        }
-        if let Some(tile_additional_binary_functions) = tile_additional_binary_functions {
-            descriptor.set_tile_additional_binary_functions(Some(tile_additional_binary_functions));
-        }
-        descriptor
-    }
-}

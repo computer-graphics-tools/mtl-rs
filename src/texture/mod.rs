@@ -12,15 +12,11 @@ pub use shared_texture_handle::MTLSharedTextureHandle;
 pub use texture::{MTLTexture, MTLTextureExt};
 pub use texture_compression_type::MTLTextureCompressionType;
 pub use texture_descriptor::MTLTextureDescriptor;
-#[cfg(feature = "bon")]
-pub use texture_descriptor::MTLTextureDescriptorBuilder;
 pub use texture_swizzle::MTLTextureSwizzle;
 pub use texture_swizzle_channels::MTLTextureSwizzleChannels;
 pub use texture_type::MTLTextureType;
 pub use texture_usage::MTLTextureUsage;
 pub use texture_view_descriptor::MTLTextureViewDescriptor;
-#[cfg(feature = "bon")]
-pub use texture_view_descriptor::MTLTextureViewDescriptorBuilder;
 
 #[cfg(test)]
 mod tests {

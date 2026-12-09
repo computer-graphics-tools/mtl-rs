@@ -183,31 +183,3 @@ impl MTLCaptureDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLCaptureDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if a provided path cannot be represented as a file URL.
-    #[builder]
-    pub fn builder(
-        destination: Option<MTLCaptureDestination>,
-        capture_object: Option<&MTLCaptureTarget>,
-        output_path: Option<&Path>,
-    ) -> Result<Retained<Self>, MetalError> {
-        let descriptor = Self::new();
-        if let Some(destination) = destination {
-            descriptor.set_destination(destination);
-        }
-        if let Some(capture_object) = capture_object {
-            descriptor.set_capture_object(Some(capture_object));
-        }
-        if let Some(output_path) = output_path {
-            descriptor.set_output_path(Some(output_path))?;
-        }
-        Ok(descriptor)
-    }
-}

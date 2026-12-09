@@ -48,17 +48,3 @@ impl MTL4CommandAllocatorDescriptor {
         }
     }
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4CommandAllocatorDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(label: Option<&str>) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        descriptor
-    }
-}

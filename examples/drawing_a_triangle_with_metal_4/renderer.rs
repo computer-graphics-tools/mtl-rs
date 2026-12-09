@@ -69,13 +69,10 @@ impl TriangleRenderer {
         let vertex_function = shader_library.new_function("vertex_shader").ok_or("Missing vertex_shader")?;
         let fragment_function = shader_library.new_function("fragment_shader").ok_or("Missing fragment_shader")?;
 
-        let pipeline_descriptor = MTLRenderPipelineDescriptor::builder()
-            .vertex_function(&vertex_function)
-            .fragment_function(&fragment_function)
-            .color_attachments(&[&MTLRenderPipelineColorAttachmentDescriptor::builder()
-                .pixel_format(MTLPixelFormat::BGRA8_UNORM)
-                .build()])
-            .build();
+        let pipeline_descriptor = MTLRenderPipelineDescriptor::new();
+        pipeline_descriptor.set_vertex_function(Some(&vertex_function));
+        pipeline_descriptor.set_fragment_function(Some(&fragment_function));
+        pipeline_descriptor.color_attachments().get(0).set_pixel_format(MTLPixelFormat::BGRA8_UNORM);
         let render_pipeline_state = device
             .new_render_pipeline_state_with_descriptor(&pipeline_descriptor)
             .map_err(|error| error.to_string())?;
@@ -149,14 +146,18 @@ impl TriangleRenderer {
 
         let drawable_texture: Retained<ProtocolObject<dyn MTLTexture>> = unsafe { msg_send![&*drawable, texture] };
 
-        let render_pass_descriptor = MTLRenderPassDescriptor::builder()
-            .color_attachments(&[&MTLRenderPassColorAttachmentDescriptor::builder()
-                .texture(&drawable_texture)
-                .load_action(MTLLoadAction::CLEAR)
-                .clear_color(MTLClearColor::new(0.1, 0.1, 0.15, 1.0))
-                .store_action(MTLStoreAction::STORE)
-                .build()])
-            .build();
+        let render_pass_descriptor = MTLRenderPassDescriptor::new();
+        let color_attachment = render_pass_descriptor.color_attachments().get(0);
+
+        color_attachment.set_texture(Some(&drawable_texture));
+        color_attachment.set_load_action(MTLLoadAction::CLEAR);
+        color_attachment.set_clear_color(MTLClearColor {
+            red: 0.1,
+            green: 0.1,
+            blue: 0.15,
+            alpha: 1.0,
+        });
+        color_attachment.set_store_action(MTLStoreAction::STORE);
 
         let command_buffer = match self.command_queue.command_buffer() {
             Some(command_buffer) => command_buffer,

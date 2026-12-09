@@ -9,8 +9,6 @@ use crate::{
     MTLBinaryArchive, MTLDynamicLibrary, MTLFunction, MTLLinkedFunctions, MTLPipelineBufferDescriptorArray,
     MTLShaderValidation, MTLSize, MTLTileRenderPipelineColorAttachmentDescriptorArray,
 };
-#[cfg(feature = "bon")]
-use crate::{MTLPipelineBufferDescriptor, MTLTileRenderPipelineColorAttachmentDescriptor};
 
 extern_class!(
     /// The configuration used to create a tile shader [`MTLRenderPipelineState`](crate::MTLRenderPipelineState).
@@ -292,76 +290,4 @@ impl MTLTileRenderPipelineDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
-}
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLTileRenderPipelineDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        tile_function: Option<&ProtocolObject<dyn MTLFunction>>,
-        raster_sample_count: Option<usize>,
-        threadgroup_size_matches_tile_size: Option<bool>,
-        max_total_threads_per_threadgroup: Option<usize>,
-        linked_functions: Option<&MTLLinkedFunctions>,
-        support_adding_binary_functions: Option<bool>,
-        max_call_stack_depth: Option<usize>,
-        shader_validation: Option<MTLShaderValidation>,
-        required_threads_per_threadgroup: Option<MTLSize>,
-        label: Option<&str>,
-        binary_archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
-        preloaded_libraries: Option<&[&ProtocolObject<dyn MTLDynamicLibrary>]>,
-        color_attachments: Option<&[&MTLTileRenderPipelineColorAttachmentDescriptor]>,
-        tile_buffers: Option<&[&MTLPipelineBufferDescriptor]>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(tile_function) = tile_function {
-            descriptor.set_tile_function(tile_function);
-        }
-        if let Some(raster_sample_count) = raster_sample_count {
-            descriptor.set_raster_sample_count(raster_sample_count);
-        }
-        if let Some(threadgroup_size_matches_tile_size) = threadgroup_size_matches_tile_size {
-            descriptor.set_threadgroup_size_matches_tile_size(threadgroup_size_matches_tile_size);
-        }
-        if let Some(max_total_threads_per_threadgroup) = max_total_threads_per_threadgroup {
-            descriptor.set_max_total_threads_per_threadgroup(max_total_threads_per_threadgroup);
-        }
-        if let Some(linked_functions) = linked_functions {
-            descriptor.set_linked_functions(Some(linked_functions));
-        }
-        if let Some(support_adding_binary_functions) = support_adding_binary_functions {
-            descriptor.set_support_adding_binary_functions(support_adding_binary_functions);
-        }
-        if let Some(max_call_stack_depth) = max_call_stack_depth {
-            descriptor.set_max_call_stack_depth(max_call_stack_depth);
-        }
-        if let Some(shader_validation) = shader_validation {
-            descriptor.set_shader_validation(shader_validation);
-        }
-        if let Some(required_threads_per_threadgroup) = required_threads_per_threadgroup {
-            descriptor.set_required_threads_per_threadgroup(required_threads_per_threadgroup);
-        }
-        if let Some(label) = label {
-            descriptor.set_label(Some(label));
-        }
-        if let Some(binary_archives) = binary_archives {
-            descriptor.set_binary_archives(Some(binary_archives));
-        }
-        if let Some(preloaded_libraries) = preloaded_libraries {
-            descriptor.set_preloaded_libraries(preloaded_libraries);
-        }
-        if let Some(color_attachments) = color_attachments {
-            for (index, color_attachment) in color_attachments.iter().enumerate() {
-                descriptor.color_attachments().set(index, Some(color_attachment));
-            }
-        }
-        if let Some(tile_buffers) = tile_buffers {
-            for (index, tile_buffer) in tile_buffers.iter().enumerate() {
-                descriptor.tile_buffers().set(index, Some(tile_buffer));
-            }
-        }
-        descriptor
-    }
 }

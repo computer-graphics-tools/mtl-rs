@@ -67,21 +67,3 @@ impl MTLBinaryArchiveDescriptor {
         Ok(())
     }
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLBinaryArchiveDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if a provided path cannot be represented as a file URL.
-    #[builder]
-    pub fn builder(path: Option<&Path>) -> Result<Retained<Self>, MetalError> {
-        let descriptor = Self::new();
-        if let Some(path) = path {
-            descriptor.set_path(Some(path))?;
-        }
-        Ok(descriptor)
-    }
-}

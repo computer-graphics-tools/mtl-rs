@@ -94,27 +94,3 @@ impl MTL4LibraryDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4LibraryDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        options: Option<&MTLCompileOptions>,
-        source: Option<&str>,
-        name: Option<&str>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(options) = options {
-            descriptor.set_options(Some(options));
-        }
-        if let Some(source) = source {
-            descriptor.set_source(Some(source));
-        }
-        if let Some(name) = name {
-            descriptor.set_name(Some(name));
-        }
-        descriptor
-    }
-}

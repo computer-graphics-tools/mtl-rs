@@ -52,17 +52,3 @@ impl MTL4CommandBufferOptions {
         );
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4CommandBufferOptions {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(log_state: Option<&ProtocolObject<dyn MTLLogState>>) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(log_state) = log_state {
-            descriptor.set_log_state(Some(log_state));
-        }
-        descriptor
-    }
-}

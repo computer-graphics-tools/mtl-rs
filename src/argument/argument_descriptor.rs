@@ -135,39 +135,3 @@ impl MTLArgumentDescriptor {
         );
     );
 }
-
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTLArgumentDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(
-        data_type: Option<MTLDataType>,
-        index: Option<usize>,
-        array_length: Option<usize>,
-        access: Option<MTLBindingAccess>,
-        texture_type: Option<MTLTextureType>,
-        constant_block_alignment: Option<usize>,
-    ) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(data_type) = data_type {
-            descriptor.set_data_type(data_type);
-        }
-        if let Some(index) = index {
-            descriptor.set_index(index);
-        }
-        if let Some(array_length) = array_length {
-            descriptor.set_array_length(array_length);
-        }
-        if let Some(access) = access {
-            descriptor.set_access(access);
-        }
-        if let Some(texture_type) = texture_type {
-            descriptor.set_texture_type(texture_type);
-        }
-        if let Some(constant_block_alignment) = constant_block_alignment {
-            descriptor.set_constant_block_alignment(constant_block_alignment);
-        }
-        descriptor
-    }
-}

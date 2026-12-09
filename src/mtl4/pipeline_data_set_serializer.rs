@@ -114,20 +114,6 @@ impl MTL4PipelineDataSetSerializerDescriptor {
     );
 }
 
-#[cfg(feature = "bon")]
-#[bon::bon]
-impl MTL4PipelineDataSetSerializerDescriptor {
-    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
-    #[builder]
-    pub fn builder(configuration: Option<MTL4PipelineDataSetSerializerConfiguration>) -> Retained<Self> {
-        let descriptor = Self::new();
-        if let Some(configuration) = configuration {
-            descriptor.set_configuration(configuration);
-        }
-        descriptor
-    }
-}
-
 extern_protocol!(
     /// A fast-addition container for collecting data during pipeline state creation.
     ///
