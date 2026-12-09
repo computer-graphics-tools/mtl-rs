@@ -9,6 +9,8 @@ use crate::{
     MTLBinaryArchive, MTLFunction, MTLLinkedFunctions, MTLPipelineBufferDescriptorArray, MTLPixelFormat,
     MTLRenderPipelineColorAttachmentDescriptorArray, MTLShaderValidation, MTLSize,
 };
+#[cfg(feature = "bon")]
+use crate::{MTLPipelineBufferDescriptor, MTLRenderPipelineColorAttachmentDescriptor};
 
 extern_class!(
     /// Describes a render pipeline that uses an optional object shader, a mesh shader, and a fragment shader to
@@ -525,4 +527,148 @@ impl MTLMeshRenderPipelineDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLMeshRenderPipelineDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        object_function: Option<&ProtocolObject<dyn MTLFunction>>,
+        mesh_function: Option<&ProtocolObject<dyn MTLFunction>>,
+        fragment_function: Option<&ProtocolObject<dyn MTLFunction>>,
+        max_total_threads_per_object_threadgroup: Option<usize>,
+        max_total_threads_per_mesh_threadgroup: Option<usize>,
+        object_threadgroup_size_is_multiple_of_thread_execution_width: Option<bool>,
+        mesh_threadgroup_size_is_multiple_of_thread_execution_width: Option<bool>,
+        payload_memory_length: Option<usize>,
+        max_total_threadgroups_per_mesh_grid: Option<usize>,
+        raster_sample_count: Option<usize>,
+        alpha_to_coverage_enabled: Option<bool>,
+        alpha_to_one_enabled: Option<bool>,
+        rasterization_enabled: Option<bool>,
+        max_vertex_amplification_count: Option<usize>,
+        depth_attachment_pixel_format: Option<MTLPixelFormat>,
+        stencil_attachment_pixel_format: Option<MTLPixelFormat>,
+        support_indirect_command_buffers: Option<bool>,
+        object_linked_functions: Option<&MTLLinkedFunctions>,
+        mesh_linked_functions: Option<&MTLLinkedFunctions>,
+        fragment_linked_functions: Option<&MTLLinkedFunctions>,
+        shader_validation: Option<MTLShaderValidation>,
+        required_threads_per_object_threadgroup: Option<MTLSize>,
+        required_threads_per_mesh_threadgroup: Option<MTLSize>,
+        binary_archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
+        label: Option<&str>,
+        object_buffers: Option<&[&MTLPipelineBufferDescriptor]>,
+        mesh_buffers: Option<&[&MTLPipelineBufferDescriptor]>,
+        fragment_buffers: Option<&[&MTLPipelineBufferDescriptor]>,
+        color_attachments: Option<&[&MTLRenderPipelineColorAttachmentDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(object_function) = object_function {
+            descriptor.set_object_function(Some(object_function));
+        }
+        if let Some(mesh_function) = mesh_function {
+            descriptor.set_mesh_function(Some(mesh_function));
+        }
+        if let Some(fragment_function) = fragment_function {
+            descriptor.set_fragment_function(Some(fragment_function));
+        }
+        if let Some(max_total_threads_per_object_threadgroup) = max_total_threads_per_object_threadgroup {
+            descriptor.set_max_total_threads_per_object_threadgroup(max_total_threads_per_object_threadgroup);
+        }
+        if let Some(max_total_threads_per_mesh_threadgroup) = max_total_threads_per_mesh_threadgroup {
+            descriptor.set_max_total_threads_per_mesh_threadgroup(max_total_threads_per_mesh_threadgroup);
+        }
+        if let Some(object_threadgroup_size_is_multiple_of_thread_execution_width) =
+            object_threadgroup_size_is_multiple_of_thread_execution_width
+        {
+            descriptor.set_object_threadgroup_size_is_multiple_of_thread_execution_width(
+                object_threadgroup_size_is_multiple_of_thread_execution_width,
+            );
+        }
+        if let Some(mesh_threadgroup_size_is_multiple_of_thread_execution_width) =
+            mesh_threadgroup_size_is_multiple_of_thread_execution_width
+        {
+            descriptor.set_mesh_threadgroup_size_is_multiple_of_thread_execution_width(
+                mesh_threadgroup_size_is_multiple_of_thread_execution_width,
+            );
+        }
+        if let Some(payload_memory_length) = payload_memory_length {
+            descriptor.set_payload_memory_length(payload_memory_length);
+        }
+        if let Some(max_total_threadgroups_per_mesh_grid) = max_total_threadgroups_per_mesh_grid {
+            descriptor.set_max_total_threadgroups_per_mesh_grid(max_total_threadgroups_per_mesh_grid);
+        }
+        if let Some(raster_sample_count) = raster_sample_count {
+            descriptor.set_raster_sample_count(raster_sample_count);
+        }
+        if let Some(alpha_to_coverage_enabled) = alpha_to_coverage_enabled {
+            descriptor.set_alpha_to_coverage_enabled(alpha_to_coverage_enabled);
+        }
+        if let Some(alpha_to_one_enabled) = alpha_to_one_enabled {
+            descriptor.set_alpha_to_one_enabled(alpha_to_one_enabled);
+        }
+        if let Some(rasterization_enabled) = rasterization_enabled {
+            descriptor.set_rasterization_enabled(rasterization_enabled);
+        }
+        if let Some(max_vertex_amplification_count) = max_vertex_amplification_count {
+            descriptor.set_max_vertex_amplification_count(max_vertex_amplification_count);
+        }
+        if let Some(depth_attachment_pixel_format) = depth_attachment_pixel_format {
+            descriptor.set_depth_attachment_pixel_format(depth_attachment_pixel_format);
+        }
+        if let Some(stencil_attachment_pixel_format) = stencil_attachment_pixel_format {
+            descriptor.set_stencil_attachment_pixel_format(stencil_attachment_pixel_format);
+        }
+        if let Some(support_indirect_command_buffers) = support_indirect_command_buffers {
+            descriptor.set_support_indirect_command_buffers(support_indirect_command_buffers);
+        }
+        if let Some(object_linked_functions) = object_linked_functions {
+            descriptor.set_object_linked_functions(Some(object_linked_functions));
+        }
+        if let Some(mesh_linked_functions) = mesh_linked_functions {
+            descriptor.set_mesh_linked_functions(Some(mesh_linked_functions));
+        }
+        if let Some(fragment_linked_functions) = fragment_linked_functions {
+            descriptor.set_fragment_linked_functions(Some(fragment_linked_functions));
+        }
+        if let Some(shader_validation) = shader_validation {
+            descriptor.set_shader_validation(shader_validation);
+        }
+        if let Some(required_threads_per_object_threadgroup) = required_threads_per_object_threadgroup {
+            descriptor.set_required_threads_per_object_threadgroup(required_threads_per_object_threadgroup);
+        }
+        if let Some(required_threads_per_mesh_threadgroup) = required_threads_per_mesh_threadgroup {
+            descriptor.set_required_threads_per_mesh_threadgroup(required_threads_per_mesh_threadgroup);
+        }
+        if let Some(binary_archives) = binary_archives {
+            descriptor.set_binary_archives(Some(binary_archives));
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(object_buffers) = object_buffers {
+            for (index, object_buffer) in object_buffers.iter().enumerate() {
+                descriptor.object_buffers().set(index, Some(object_buffer));
+            }
+        }
+        if let Some(mesh_buffers) = mesh_buffers {
+            for (index, mesh_buffer) in mesh_buffers.iter().enumerate() {
+                descriptor.mesh_buffers().set(index, Some(mesh_buffer));
+            }
+        }
+        if let Some(fragment_buffers) = fragment_buffers {
+            for (index, fragment_buffer) in fragment_buffers.iter().enumerate() {
+                descriptor.fragment_buffers().set(index, Some(fragment_buffer));
+            }
+        }
+        if let Some(color_attachments) = color_attachments {
+            for (index, color_attachment) in color_attachments.iter().enumerate() {
+                descriptor.color_attachments().set(index, Some(color_attachment));
+            }
+        }
+        descriptor
+    }
 }

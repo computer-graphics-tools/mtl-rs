@@ -62,3 +62,17 @@ impl MTLPipelineBufferDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLPipelineBufferDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(mutability: Option<MTLMutability>) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(mutability) = mutability {
+            descriptor.set_mutability(mutability);
+        }
+        descriptor
+    }
+}

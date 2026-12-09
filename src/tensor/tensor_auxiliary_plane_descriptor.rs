@@ -83,3 +83,23 @@ impl MTLTensorAuxiliaryPlaneDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLTensorAuxiliaryPlaneDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        data_type: Option<MTLTensorDataType>,
+        block_factors: Option<&MTLTensorExtents>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(data_type) = data_type {
+            descriptor.set_data_type(data_type);
+        }
+        if let Some(block_factors) = block_factors {
+            descriptor.set_block_factors(block_factors);
+        }
+        descriptor
+    }
+}

@@ -12,6 +12,8 @@ Rust bindings for Apple's Metal API, built on the modern `objc2` ecosystem.
 - Every item documents its OS availability and links to Apple's documentation
 - Metal handles that are safe to share between threads are `Send + Sync`
 - Supports every Apple platform with Metal (see [Platforms](#platforms))
+- Optional `bon` feature adds `builder()` constructors to descriptor classes, e.g.
+  `MTLTextureDescriptor::builder().width(64).height(64).build()`
 
 ## Examples
 
@@ -19,7 +21,8 @@ Rust bindings for Apple's Metal API, built on the modern `objc2` ecosystem.
   reference. Its code builds for every platform; run it on macOS with
   `cargo run --release --example compute_matmul`.
 - `drawing_a_triangle_with_metal_4` renders a rotating triangle with Metal 4 in a window. It uses
-  AppKit and runs only on macOS: `cargo run --example drawing_a_triangle_with_metal_4`.
+  AppKit and the `bon` builders and runs only on macOS:
+  `cargo run --example drawing_a_triangle_with_metal_4 --features bon`.
 
 ![GPU compute demo](assets/compute-matmul.gif)
 
@@ -48,7 +51,7 @@ Items that exist only on some platforms are compiled only for those targets. wat
 
 ```toml
 [dependencies]
-mtl-rs = "0.5.1"
+mtl-rs = "0.5.2"
 ```
 
 The library is named `metal`, so import it as `use metal::...`.

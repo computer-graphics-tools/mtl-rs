@@ -87,3 +87,27 @@ impl MTLBufferLayoutDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLBufferLayoutDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        stride: Option<usize>,
+        step_function: Option<MTLStepFunction>,
+        step_rate: Option<usize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(stride) = stride {
+            descriptor.set_stride(stride);
+        }
+        if let Some(step_function) = step_function {
+            descriptor.set_step_function(step_function);
+        }
+        if let Some(step_rate) = step_rate {
+            descriptor.set_step_rate(step_rate);
+        }
+        descriptor
+    }
+}

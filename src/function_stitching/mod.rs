@@ -11,3 +11,5 @@ pub use graph::MTLFunctionStitchingGraph;
 pub use input_node::{MTLFunctionStitchingInputNode, MTLFunctionStitchingNode};
 pub use options::MTLStitchedLibraryOptions;
 pub use stitched_library_descriptor::MTLStitchedLibraryDescriptor;
+#[cfg(feature = "bon")]
+pub use stitched_library_descriptor::MTLStitchedLibraryDescriptorBuilder;

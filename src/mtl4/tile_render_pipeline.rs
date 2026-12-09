@@ -163,3 +163,57 @@ impl MTL4TileRenderPipelineDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4TileRenderPipelineDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        options: Option<&MTL4PipelineOptions>,
+        label: Option<&str>,
+        tile_function_descriptor: Option<&MTL4FunctionDescriptor>,
+        raster_sample_count: Option<usize>,
+        threadgroup_size_matches_tile_size: Option<bool>,
+        max_total_threads_per_threadgroup: Option<usize>,
+        required_threads_per_threadgroup: Option<MTLSize>,
+        static_linking_descriptor: Option<&MTL4StaticLinkingDescriptor>,
+        support_binary_linking: Option<bool>,
+        color_attachments: Option<&[&MTLTileRenderPipelineColorAttachmentDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(options) = options {
+            descriptor.set_options(Some(options));
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(tile_function_descriptor) = tile_function_descriptor {
+            descriptor.set_tile_function_descriptor(Some(tile_function_descriptor));
+        }
+        if let Some(raster_sample_count) = raster_sample_count {
+            descriptor.set_raster_sample_count(raster_sample_count);
+        }
+        if let Some(threadgroup_size_matches_tile_size) = threadgroup_size_matches_tile_size {
+            descriptor.set_threadgroup_size_matches_tile_size(threadgroup_size_matches_tile_size);
+        }
+        if let Some(max_total_threads_per_threadgroup) = max_total_threads_per_threadgroup {
+            descriptor.set_max_total_threads_per_threadgroup(max_total_threads_per_threadgroup);
+        }
+        if let Some(required_threads_per_threadgroup) = required_threads_per_threadgroup {
+            descriptor.set_required_threads_per_threadgroup(required_threads_per_threadgroup);
+        }
+        if let Some(static_linking_descriptor) = static_linking_descriptor {
+            descriptor.set_static_linking_descriptor(Some(static_linking_descriptor));
+        }
+        if let Some(support_binary_linking) = support_binary_linking {
+            descriptor.set_support_binary_linking(support_binary_linking);
+        }
+        if let Some(color_attachments) = color_attachments {
+            for (index, color_attachment) in color_attachments.iter().enumerate() {
+                descriptor.color_attachments().set(index, Some(color_attachment));
+            }
+        }
+        descriptor
+    }
+}

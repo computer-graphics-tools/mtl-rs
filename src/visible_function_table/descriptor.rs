@@ -59,3 +59,17 @@ impl MTLVisibleFunctionTableDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLVisibleFunctionTableDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(function_count: Option<usize>) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(function_count) = function_count {
+            descriptor.set_function_count(function_count);
+        }
+        descriptor
+    }
+}

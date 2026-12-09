@@ -228,3 +228,89 @@ impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLAccelerationStructureMotionTriangleGeometryDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        intersection_function_table_offset: Option<usize>,
+        opaque: Option<bool>,
+        allow_duplicate_intersection_function_invocation: Option<bool>,
+        primitive_data_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
+        primitive_data_buffer_offset: Option<usize>,
+        primitive_data_stride: Option<usize>,
+        primitive_data_element_size: Option<usize>,
+        label: Option<&str>,
+        vertex_format: Option<MTLAttributeFormat>,
+        vertex_stride: Option<usize>,
+        index_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
+        index_buffer_offset: Option<usize>,
+        index_type: Option<MTLIndexType>,
+        triangle_count: Option<usize>,
+        transformation_matrix_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
+        transformation_matrix_buffer_offset: Option<usize>,
+        transformation_matrix_layout: Option<MTLMatrixLayout>,
+        vertex_buffers: Option<&[&MTLMotionKeyframeData]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(intersection_function_table_offset) = intersection_function_table_offset {
+            descriptor.set_intersection_function_table_offset(intersection_function_table_offset);
+        }
+        if let Some(opaque) = opaque {
+            descriptor.set_opaque(opaque);
+        }
+        if let Some(allow_duplicate_intersection_function_invocation) = allow_duplicate_intersection_function_invocation
+        {
+            descriptor
+                .set_allow_duplicate_intersection_function_invocation(allow_duplicate_intersection_function_invocation);
+        }
+        if let Some(primitive_data_buffer) = primitive_data_buffer {
+            descriptor.set_primitive_data_buffer(Some(primitive_data_buffer));
+        }
+        if let Some(primitive_data_buffer_offset) = primitive_data_buffer_offset {
+            descriptor.set_primitive_data_buffer_offset(primitive_data_buffer_offset);
+        }
+        if let Some(primitive_data_stride) = primitive_data_stride {
+            descriptor.set_primitive_data_stride(primitive_data_stride);
+        }
+        if let Some(primitive_data_element_size) = primitive_data_element_size {
+            descriptor.set_primitive_data_element_size(primitive_data_element_size);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(vertex_format) = vertex_format {
+            descriptor.set_vertex_format(vertex_format);
+        }
+        if let Some(vertex_stride) = vertex_stride {
+            descriptor.set_vertex_stride(vertex_stride);
+        }
+        if let Some(index_buffer) = index_buffer {
+            descriptor.set_index_buffer(Some(index_buffer));
+        }
+        if let Some(index_buffer_offset) = index_buffer_offset {
+            descriptor.set_index_buffer_offset(index_buffer_offset);
+        }
+        if let Some(index_type) = index_type {
+            descriptor.set_index_type(index_type);
+        }
+        if let Some(triangle_count) = triangle_count {
+            descriptor.set_triangle_count(triangle_count);
+        }
+        if let Some(transformation_matrix_buffer) = transformation_matrix_buffer {
+            descriptor.set_transformation_matrix_buffer(Some(transformation_matrix_buffer));
+        }
+        if let Some(transformation_matrix_buffer_offset) = transformation_matrix_buffer_offset {
+            descriptor.set_transformation_matrix_buffer_offset(transformation_matrix_buffer_offset);
+        }
+        if let Some(transformation_matrix_layout) = transformation_matrix_layout {
+            descriptor.set_transformation_matrix_layout(transformation_matrix_layout);
+        }
+        if let Some(vertex_buffers) = vertex_buffers {
+            descriptor.set_vertex_buffers(vertex_buffers);
+        }
+        descriptor
+    }
+}

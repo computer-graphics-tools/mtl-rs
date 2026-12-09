@@ -183,3 +183,39 @@ impl MTLTextureViewDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLTextureViewDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        pixel_format: Option<MTLPixelFormat>,
+        texture_type: Option<MTLTextureType>,
+        swizzle: Option<MTLTextureSwizzleChannels>,
+        level_range: Option<Range<usize>>,
+        slice_range: Option<Range<usize>>,
+        min_lod: Option<f32>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(pixel_format) = pixel_format {
+            descriptor.set_pixel_format(pixel_format);
+        }
+        if let Some(texture_type) = texture_type {
+            descriptor.set_texture_type(texture_type);
+        }
+        if let Some(swizzle) = swizzle {
+            descriptor.set_swizzle(swizzle);
+        }
+        if let Some(level_range) = level_range {
+            descriptor.set_level_range(level_range);
+        }
+        if let Some(slice_range) = slice_range {
+            descriptor.set_slice_range(slice_range);
+        }
+        if let Some(min_lod) = min_lod {
+            descriptor.set_min_lod(min_lod);
+        }
+        descriptor
+    }
+}

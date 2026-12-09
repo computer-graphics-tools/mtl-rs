@@ -5,6 +5,8 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
+#[cfg(feature = "bon")]
+use crate::MTLVertexBufferLayoutDescriptor;
 use crate::{MTLVertexBufferLayoutDescriptorArray, MTLVertexFormat};
 
 extern_class!(
@@ -178,5 +180,53 @@ impl MTLVertexAttributeDescriptorArray {
         unsafe {
             let _: () = msg_send![self, setObject: attribute, atIndexedSubscript: index];
         }
+    }
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLVertexDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        layouts: Option<&[&MTLVertexBufferLayoutDescriptor]>,
+        attributes: Option<&[&MTLVertexAttributeDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(layouts) = layouts {
+            for (index, layout) in layouts.iter().enumerate() {
+                descriptor.layouts().set(index, Some(layout));
+            }
+        }
+        if let Some(attributes) = attributes {
+            for (index, attribute) in attributes.iter().enumerate() {
+                descriptor.attributes().set(index, Some(attribute));
+            }
+        }
+        descriptor
+    }
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLVertexAttributeDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        format: Option<MTLVertexFormat>,
+        offset: Option<usize>,
+        buffer_index: Option<usize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(format) = format {
+            descriptor.set_format(format);
+        }
+        if let Some(offset) = offset {
+            descriptor.set_offset(offset);
+        }
+        if let Some(buffer_index) = buffer_index {
+            descriptor.set_buffer_index(buffer_index);
+        }
+        descriptor
     }
 }

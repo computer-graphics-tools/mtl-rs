@@ -10,6 +10,8 @@ use crate::{
     MTLRenderPassDepthAttachmentDescriptor, MTLRenderPassSampleBufferAttachmentDescriptorArray,
     MTLRenderPassStencilAttachmentDescriptor, MTLSamplePosition, MTLVisibilityResultType,
 };
+#[cfg(feature = "bon")]
+use crate::{MTLRenderPassColorAttachmentDescriptor, MTLRenderPassSampleBufferAttachmentDescriptor};
 
 extern_class!(
     /// A collection of attachments used to create a concrete render command encoder.
@@ -335,4 +337,110 @@ impl MTLRenderPassDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLRenderPassDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        depth_attachment: Option<&MTLRenderPassDepthAttachmentDescriptor>,
+        stencil_attachment: Option<&MTLRenderPassStencilAttachmentDescriptor>,
+        visibility_result_buffer: Option<&ProtocolObject<dyn MTLBuffer>>,
+        render_target_array_length: Option<usize>,
+        imageblock_sample_length: Option<usize>,
+        threadgroup_memory_length: Option<usize>,
+        tile_width: Option<usize>,
+        tile_height: Option<usize>,
+        default_raster_sample_count: Option<usize>,
+        render_target_width: Option<usize>,
+        render_target_height: Option<usize>,
+        rasterization_rate_map: Option<&ProtocolObject<dyn MTLRasterizationRateMap>>,
+        visibility_result_type: Option<MTLVisibilityResultType>,
+        support_color_attachment_mapping: Option<bool>,
+        sample_positions: Option<&[MTLSamplePosition]>,
+        color_attachments: Option<&[&MTLRenderPassColorAttachmentDescriptor]>,
+        sample_buffer_attachments: Option<&[&MTLRenderPassSampleBufferAttachmentDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(depth_attachment) = depth_attachment {
+            descriptor.set_depth_attachment(Some(depth_attachment));
+        }
+        if let Some(stencil_attachment) = stencil_attachment {
+            descriptor.set_stencil_attachment(Some(stencil_attachment));
+        }
+        if let Some(visibility_result_buffer) = visibility_result_buffer {
+            descriptor.set_visibility_result_buffer(Some(visibility_result_buffer));
+        }
+        if let Some(render_target_array_length) = render_target_array_length {
+            descriptor.set_render_target_array_length(render_target_array_length);
+        }
+        if let Some(imageblock_sample_length) = imageblock_sample_length {
+            descriptor.set_imageblock_sample_length(imageblock_sample_length);
+        }
+        if let Some(threadgroup_memory_length) = threadgroup_memory_length {
+            descriptor.set_threadgroup_memory_length(threadgroup_memory_length);
+        }
+        if let Some(tile_width) = tile_width {
+            descriptor.set_tile_width(tile_width);
+        }
+        if let Some(tile_height) = tile_height {
+            descriptor.set_tile_height(tile_height);
+        }
+        if let Some(default_raster_sample_count) = default_raster_sample_count {
+            descriptor.set_default_raster_sample_count(default_raster_sample_count);
+        }
+        if let Some(render_target_width) = render_target_width {
+            descriptor.set_render_target_width(render_target_width);
+        }
+        if let Some(render_target_height) = render_target_height {
+            descriptor.set_render_target_height(render_target_height);
+        }
+        if let Some(rasterization_rate_map) = rasterization_rate_map {
+            descriptor.set_rasterization_rate_map(Some(rasterization_rate_map));
+        }
+        if let Some(visibility_result_type) = visibility_result_type {
+            descriptor.set_visibility_result_type(visibility_result_type);
+        }
+        if let Some(support_color_attachment_mapping) = support_color_attachment_mapping {
+            descriptor.set_support_color_attachment_mapping(support_color_attachment_mapping);
+        }
+        if let Some(sample_positions) = sample_positions {
+            descriptor.set_sample_positions(sample_positions);
+        }
+        if let Some(color_attachments) = color_attachments {
+            for (index, color_attachment) in color_attachments.iter().enumerate() {
+                descriptor.color_attachments().set(index, Some(color_attachment));
+            }
+        }
+        if let Some(sample_buffer_attachments) = sample_buffer_attachments {
+            for (index, sample_buffer_attachment) in sample_buffer_attachments.iter().enumerate() {
+                descriptor.sample_buffer_attachments().set(index, Some(sample_buffer_attachment));
+            }
+        }
+        descriptor
+    }
+}
+
+#[cfg(all(test, feature = "bon"))]
+mod tests {
+    use super::{MTLRenderPassColorAttachmentDescriptor, MTLRenderPassDescriptor};
+    use crate::{MTLClearColor, MTLLoadAction, MTLStoreAction};
+
+    #[test]
+    fn builder_copies_attachments_with_inherited_and_own_members() {
+        let descriptor = MTLRenderPassDescriptor::builder()
+            .color_attachments(&[&MTLRenderPassColorAttachmentDescriptor::builder()
+                .load_action(MTLLoadAction::CLEAR)
+                .store_action(MTLStoreAction::STORE)
+                .clear_color(MTLClearColor::new(0.25, 0.5, 0.75, 1.0))
+                .build()])
+            .build();
+
+        let color_attachment = descriptor.color_attachments().get(0);
+        assert_eq!(color_attachment.load_action(), MTLLoadAction::CLEAR);
+        assert_eq!(color_attachment.store_action(), MTLStoreAction::STORE);
+        assert_eq!(color_attachment.clear_color().blue, 0.75);
+    }
 }

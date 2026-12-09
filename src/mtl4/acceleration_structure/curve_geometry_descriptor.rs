@@ -278,3 +278,101 @@ impl MTL4AccelerationStructureCurveGeometryDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4AccelerationStructureCurveGeometryDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        intersection_function_table_offset: Option<usize>,
+        opaque: Option<bool>,
+        allow_duplicate_intersection_function_invocation: Option<bool>,
+        primitive_data_buffer: Option<MTL4BufferRange>,
+        primitive_data_stride: Option<usize>,
+        primitive_data_element_size: Option<usize>,
+        label: Option<&str>,
+        control_point_buffer: Option<MTL4BufferRange>,
+        control_point_count: Option<usize>,
+        control_point_stride: Option<usize>,
+        control_point_format: Option<MTLAttributeFormat>,
+        radius_buffer: Option<MTL4BufferRange>,
+        radius_format: Option<MTLAttributeFormat>,
+        radius_stride: Option<usize>,
+        index_buffer: Option<MTL4BufferRange>,
+        index_type: Option<MTLIndexType>,
+        segment_count: Option<usize>,
+        segment_control_point_count: Option<usize>,
+        curve_type: Option<MTLCurveType>,
+        curve_basis: Option<MTLCurveBasis>,
+        curve_end_caps: Option<MTLCurveEndCaps>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(intersection_function_table_offset) = intersection_function_table_offset {
+            descriptor.set_intersection_function_table_offset(intersection_function_table_offset);
+        }
+        if let Some(opaque) = opaque {
+            descriptor.set_opaque(opaque);
+        }
+        if let Some(allow_duplicate_intersection_function_invocation) = allow_duplicate_intersection_function_invocation
+        {
+            descriptor
+                .set_allow_duplicate_intersection_function_invocation(allow_duplicate_intersection_function_invocation);
+        }
+        if let Some(primitive_data_buffer) = primitive_data_buffer {
+            descriptor.set_primitive_data_buffer(primitive_data_buffer);
+        }
+        if let Some(primitive_data_stride) = primitive_data_stride {
+            descriptor.set_primitive_data_stride(primitive_data_stride);
+        }
+        if let Some(primitive_data_element_size) = primitive_data_element_size {
+            descriptor.set_primitive_data_element_size(primitive_data_element_size);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(control_point_buffer) = control_point_buffer {
+            descriptor.set_control_point_buffer(control_point_buffer);
+        }
+        if let Some(control_point_count) = control_point_count {
+            descriptor.set_control_point_count(control_point_count);
+        }
+        if let Some(control_point_stride) = control_point_stride {
+            descriptor.set_control_point_stride(control_point_stride);
+        }
+        if let Some(control_point_format) = control_point_format {
+            descriptor.set_control_point_format(control_point_format);
+        }
+        if let Some(radius_buffer) = radius_buffer {
+            descriptor.set_radius_buffer(radius_buffer);
+        }
+        if let Some(radius_format) = radius_format {
+            descriptor.set_radius_format(radius_format);
+        }
+        if let Some(radius_stride) = radius_stride {
+            descriptor.set_radius_stride(radius_stride);
+        }
+        if let Some(index_buffer) = index_buffer {
+            descriptor.set_index_buffer(index_buffer);
+        }
+        if let Some(index_type) = index_type {
+            descriptor.set_index_type(index_type);
+        }
+        if let Some(segment_count) = segment_count {
+            descriptor.set_segment_count(segment_count);
+        }
+        if let Some(segment_control_point_count) = segment_control_point_count {
+            descriptor.set_segment_control_point_count(segment_control_point_count);
+        }
+        if let Some(curve_type) = curve_type {
+            descriptor.set_curve_type(curve_type);
+        }
+        if let Some(curve_basis) = curve_basis {
+            descriptor.set_curve_basis(curve_basis);
+        }
+        if let Some(curve_end_caps) = curve_end_caps {
+            descriptor.set_curve_end_caps(curve_end_caps);
+        }
+        descriptor
+    }
+}

@@ -377,3 +377,83 @@ impl MTLSamplerDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLSamplerDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        min_filter: Option<MTLSamplerMinMagFilter>,
+        mag_filter: Option<MTLSamplerMinMagFilter>,
+        mip_filter: Option<MTLSamplerMipFilter>,
+        max_anisotropy: Option<usize>,
+        s_address_mode: Option<MTLSamplerAddressMode>,
+        t_address_mode: Option<MTLSamplerAddressMode>,
+        r_address_mode: Option<MTLSamplerAddressMode>,
+        border_color: Option<MTLSamplerBorderColor>,
+        reduction_mode: Option<MTLSamplerReductionMode>,
+        normalized_coordinates: Option<bool>,
+        lod_min_clamp: Option<f32>,
+        lod_max_clamp: Option<f32>,
+        lod_average: Option<bool>,
+        lod_bias: Option<f32>,
+        compare_function: Option<MTLCompareFunction>,
+        support_argument_buffers: Option<bool>,
+        label: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(min_filter) = min_filter {
+            descriptor.set_min_filter(min_filter);
+        }
+        if let Some(mag_filter) = mag_filter {
+            descriptor.set_mag_filter(mag_filter);
+        }
+        if let Some(mip_filter) = mip_filter {
+            descriptor.set_mip_filter(mip_filter);
+        }
+        if let Some(max_anisotropy) = max_anisotropy {
+            descriptor.set_max_anisotropy(max_anisotropy);
+        }
+        if let Some(s_address_mode) = s_address_mode {
+            descriptor.set_s_address_mode(s_address_mode);
+        }
+        if let Some(t_address_mode) = t_address_mode {
+            descriptor.set_t_address_mode(t_address_mode);
+        }
+        if let Some(r_address_mode) = r_address_mode {
+            descriptor.set_r_address_mode(r_address_mode);
+        }
+        if let Some(border_color) = border_color {
+            descriptor.set_border_color(border_color);
+        }
+        if let Some(reduction_mode) = reduction_mode {
+            descriptor.set_reduction_mode(reduction_mode);
+        }
+        if let Some(normalized_coordinates) = normalized_coordinates {
+            descriptor.set_normalized_coordinates(normalized_coordinates);
+        }
+        if let Some(lod_min_clamp) = lod_min_clamp {
+            descriptor.set_lod_min_clamp(lod_min_clamp);
+        }
+        if let Some(lod_max_clamp) = lod_max_clamp {
+            descriptor.set_lod_max_clamp(lod_max_clamp);
+        }
+        if let Some(lod_average) = lod_average {
+            descriptor.set_lod_average(lod_average);
+        }
+        if let Some(lod_bias) = lod_bias {
+            descriptor.set_lod_bias(lod_bias);
+        }
+        if let Some(compare_function) = compare_function {
+            descriptor.set_compare_function(compare_function);
+        }
+        if let Some(support_argument_buffers) = support_argument_buffers {
+            descriptor.set_support_argument_buffers(support_argument_buffers);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        descriptor
+    }
+}

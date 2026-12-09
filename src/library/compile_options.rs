@@ -440,3 +440,75 @@ impl MTLCompileOptions {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLCompileOptions {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        math_mode: Option<MTLMathMode>,
+        math_floating_point_functions: Option<MTLMathFloatingPointFunctions>,
+        language_version: Option<MTLLanguageVersion>,
+        library_type: Option<MTLLibraryType>,
+        preserve_invariance: Option<bool>,
+        optimization_level: Option<MTLLibraryOptimizationLevel>,
+        compile_symbol_visibility: Option<MTLCompileSymbolVisibility>,
+        allow_referencing_undefined_symbols: Option<bool>,
+        max_total_threads_per_threadgroup: Option<usize>,
+        required_threads_per_threadgroup: Option<MTLSize>,
+        enable_logging: Option<bool>,
+        floating_point_conversion_rounding_mode: Option<MTLFloatingPointConversionRoundingMode>,
+        preprocessor_macros: Option<&HashMap<&str, MTLPreprocessorMacroValue>>,
+        libraries: Option<&[&ProtocolObject<dyn MTLDynamicLibrary>]>,
+        install_name: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(math_mode) = math_mode {
+            descriptor.set_math_mode(math_mode);
+        }
+        if let Some(math_floating_point_functions) = math_floating_point_functions {
+            descriptor.set_math_floating_point_functions(math_floating_point_functions);
+        }
+        if let Some(language_version) = language_version {
+            descriptor.set_language_version(language_version);
+        }
+        if let Some(library_type) = library_type {
+            descriptor.set_library_type(library_type);
+        }
+        if let Some(preserve_invariance) = preserve_invariance {
+            descriptor.set_preserve_invariance(preserve_invariance);
+        }
+        if let Some(optimization_level) = optimization_level {
+            descriptor.set_optimization_level(optimization_level);
+        }
+        if let Some(compile_symbol_visibility) = compile_symbol_visibility {
+            descriptor.set_compile_symbol_visibility(compile_symbol_visibility);
+        }
+        if let Some(allow_referencing_undefined_symbols) = allow_referencing_undefined_symbols {
+            descriptor.set_allow_referencing_undefined_symbols(allow_referencing_undefined_symbols);
+        }
+        if let Some(max_total_threads_per_threadgroup) = max_total_threads_per_threadgroup {
+            descriptor.set_max_total_threads_per_threadgroup(max_total_threads_per_threadgroup);
+        }
+        if let Some(required_threads_per_threadgroup) = required_threads_per_threadgroup {
+            descriptor.set_required_threads_per_threadgroup(required_threads_per_threadgroup);
+        }
+        if let Some(enable_logging) = enable_logging {
+            descriptor.set_enable_logging(enable_logging);
+        }
+        if let Some(floating_point_conversion_rounding_mode) = floating_point_conversion_rounding_mode {
+            descriptor.set_floating_point_conversion_rounding_mode(floating_point_conversion_rounding_mode);
+        }
+        if let Some(preprocessor_macros) = preprocessor_macros {
+            descriptor.set_preprocessor_macros(Some(preprocessor_macros));
+        }
+        if let Some(libraries) = libraries {
+            descriptor.set_libraries(Some(libraries));
+        }
+        if let Some(install_name) = install_name {
+            descriptor.set_install_name(Some(install_name));
+        }
+        descriptor
+    }
+}

@@ -128,3 +128,39 @@ impl MTLStencilDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLStencilDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        stencil_compare_function: Option<MTLCompareFunction>,
+        stencil_failure_operation: Option<MTLStencilOperation>,
+        depth_failure_operation: Option<MTLStencilOperation>,
+        depth_stencil_pass_operation: Option<MTLStencilOperation>,
+        read_mask: Option<u32>,
+        write_mask: Option<u32>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(stencil_compare_function) = stencil_compare_function {
+            descriptor.set_stencil_compare_function(stencil_compare_function);
+        }
+        if let Some(stencil_failure_operation) = stencil_failure_operation {
+            descriptor.set_stencil_failure_operation(stencil_failure_operation);
+        }
+        if let Some(depth_failure_operation) = depth_failure_operation {
+            descriptor.set_depth_failure_operation(depth_failure_operation);
+        }
+        if let Some(depth_stencil_pass_operation) = depth_stencil_pass_operation {
+            descriptor.set_depth_stencil_pass_operation(depth_stencil_pass_operation);
+        }
+        if let Some(read_mask) = read_mask {
+            descriptor.set_read_mask(read_mask);
+        }
+        if let Some(write_mask) = write_mask {
+            descriptor.set_write_mask(write_mask);
+        }
+        descriptor
+    }
+}

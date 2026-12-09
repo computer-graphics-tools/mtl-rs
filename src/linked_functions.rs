@@ -151,3 +151,31 @@ impl DefaultRetained for MTLLinkedFunctions {
         Self::new()
     }
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLLinkedFunctions {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
+        binary_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
+        groups: Option<&HashMap<&str, &[&ProtocolObject<dyn MTLFunction>]>>,
+        private_functions: Option<&[&ProtocolObject<dyn MTLFunction>]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(functions) = functions {
+            descriptor.set_functions(Some(functions));
+        }
+        if let Some(binary_functions) = binary_functions {
+            descriptor.set_binary_functions(Some(binary_functions));
+        }
+        if let Some(groups) = groups {
+            descriptor.set_groups(Some(groups));
+        }
+        if let Some(private_functions) = private_functions {
+            descriptor.set_private_functions(Some(private_functions));
+        }
+        descriptor
+    }
+}

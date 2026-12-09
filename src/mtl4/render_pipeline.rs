@@ -223,6 +223,54 @@ impl MTL4RenderPipelineColorAttachmentDescriptor {
     );
 }
 
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4RenderPipelineColorAttachmentDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        pixel_format: Option<MTLPixelFormat>,
+        blending_state: Option<MTL4BlendState>,
+        source_rgb_blend_factor: Option<MTLBlendFactor>,
+        destination_rgb_blend_factor: Option<MTLBlendFactor>,
+        rgb_blend_operation: Option<MTLBlendOperation>,
+        source_alpha_blend_factor: Option<MTLBlendFactor>,
+        destination_alpha_blend_factor: Option<MTLBlendFactor>,
+        alpha_blend_operation: Option<MTLBlendOperation>,
+        write_mask: Option<MTLColorWriteMask>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(pixel_format) = pixel_format {
+            descriptor.set_pixel_format(pixel_format);
+        }
+        if let Some(blending_state) = blending_state {
+            descriptor.set_blending_state(blending_state);
+        }
+        if let Some(source_rgb_blend_factor) = source_rgb_blend_factor {
+            descriptor.set_source_rgb_blend_factor(source_rgb_blend_factor);
+        }
+        if let Some(destination_rgb_blend_factor) = destination_rgb_blend_factor {
+            descriptor.set_destination_rgb_blend_factor(destination_rgb_blend_factor);
+        }
+        if let Some(rgb_blend_operation) = rgb_blend_operation {
+            descriptor.set_rgb_blend_operation(rgb_blend_operation);
+        }
+        if let Some(source_alpha_blend_factor) = source_alpha_blend_factor {
+            descriptor.set_source_alpha_blend_factor(source_alpha_blend_factor);
+        }
+        if let Some(destination_alpha_blend_factor) = destination_alpha_blend_factor {
+            descriptor.set_destination_alpha_blend_factor(destination_alpha_blend_factor);
+        }
+        if let Some(alpha_blend_operation) = alpha_blend_operation {
+            descriptor.set_alpha_blend_operation(alpha_blend_operation);
+        }
+        if let Some(write_mask) = write_mask {
+            descriptor.set_write_mask(write_mask);
+        }
+        descriptor
+    }
+}
+
 extern_class!(
     /// An array of color attachment descriptions for a render pipeline.
     ///
@@ -443,6 +491,38 @@ impl MTL4RenderPipelineBinaryFunctionsDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4RenderPipelineBinaryFunctionsDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        vertex_additional_binary_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+        fragment_additional_binary_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+        tile_additional_binary_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+        object_additional_binary_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+        mesh_additional_binary_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(vertex_additional_binary_functions) = vertex_additional_binary_functions {
+            descriptor.set_vertex_additional_binary_functions(Some(vertex_additional_binary_functions));
+        }
+        if let Some(fragment_additional_binary_functions) = fragment_additional_binary_functions {
+            descriptor.set_fragment_additional_binary_functions(Some(fragment_additional_binary_functions));
+        }
+        if let Some(tile_additional_binary_functions) = tile_additional_binary_functions {
+            descriptor.set_tile_additional_binary_functions(Some(tile_additional_binary_functions));
+        }
+        if let Some(object_additional_binary_functions) = object_additional_binary_functions {
+            descriptor.set_object_additional_binary_functions(Some(object_additional_binary_functions));
+        }
+        if let Some(mesh_additional_binary_functions) = mesh_additional_binary_functions {
+            descriptor.set_mesh_additional_binary_functions(Some(mesh_additional_binary_functions));
+        }
+        descriptor
+    }
 }
 
 extern_class!(
@@ -726,4 +806,90 @@ impl MTL4RenderPipelineDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4RenderPipelineDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        options: Option<&MTL4PipelineOptions>,
+        label: Option<&str>,
+        vertex_function_descriptor: Option<&MTL4FunctionDescriptor>,
+        fragment_function_descriptor: Option<&MTL4FunctionDescriptor>,
+        vertex_descriptor: Option<&MTLVertexDescriptor>,
+        raster_sample_count: Option<usize>,
+        alpha_to_coverage_state: Option<MTL4AlphaToCoverageState>,
+        alpha_to_one_state: Option<MTL4AlphaToOneState>,
+        rasterization_enabled: Option<bool>,
+        max_vertex_amplification_count: Option<usize>,
+        input_primitive_topology: Option<MTLPrimitiveTopologyClass>,
+        vertex_static_linking_descriptor: Option<&MTL4StaticLinkingDescriptor>,
+        fragment_static_linking_descriptor: Option<&MTL4StaticLinkingDescriptor>,
+        support_vertex_binary_linking: Option<bool>,
+        support_fragment_binary_linking: Option<bool>,
+        color_attachment_mapping_state: Option<MTL4LogicalToPhysicalColorAttachmentMappingState>,
+        support_indirect_command_buffers: Option<MTL4IndirectCommandBufferSupportState>,
+        color_attachments: Option<&[&MTL4RenderPipelineColorAttachmentDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(options) = options {
+            descriptor.set_options(Some(options));
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(vertex_function_descriptor) = vertex_function_descriptor {
+            descriptor.set_vertex_function_descriptor(Some(vertex_function_descriptor));
+        }
+        if let Some(fragment_function_descriptor) = fragment_function_descriptor {
+            descriptor.set_fragment_function_descriptor(Some(fragment_function_descriptor));
+        }
+        if let Some(vertex_descriptor) = vertex_descriptor {
+            descriptor.set_vertex_descriptor(Some(vertex_descriptor));
+        }
+        if let Some(raster_sample_count) = raster_sample_count {
+            descriptor.set_raster_sample_count(raster_sample_count);
+        }
+        if let Some(alpha_to_coverage_state) = alpha_to_coverage_state {
+            descriptor.set_alpha_to_coverage_state(alpha_to_coverage_state);
+        }
+        if let Some(alpha_to_one_state) = alpha_to_one_state {
+            descriptor.set_alpha_to_one_state(alpha_to_one_state);
+        }
+        if let Some(rasterization_enabled) = rasterization_enabled {
+            descriptor.set_rasterization_enabled(rasterization_enabled);
+        }
+        if let Some(max_vertex_amplification_count) = max_vertex_amplification_count {
+            descriptor.set_max_vertex_amplification_count(max_vertex_amplification_count);
+        }
+        if let Some(input_primitive_topology) = input_primitive_topology {
+            descriptor.set_input_primitive_topology(input_primitive_topology);
+        }
+        if let Some(vertex_static_linking_descriptor) = vertex_static_linking_descriptor {
+            descriptor.set_vertex_static_linking_descriptor(Some(vertex_static_linking_descriptor));
+        }
+        if let Some(fragment_static_linking_descriptor) = fragment_static_linking_descriptor {
+            descriptor.set_fragment_static_linking_descriptor(Some(fragment_static_linking_descriptor));
+        }
+        if let Some(support_vertex_binary_linking) = support_vertex_binary_linking {
+            descriptor.set_support_vertex_binary_linking(support_vertex_binary_linking);
+        }
+        if let Some(support_fragment_binary_linking) = support_fragment_binary_linking {
+            descriptor.set_support_fragment_binary_linking(support_fragment_binary_linking);
+        }
+        if let Some(color_attachment_mapping_state) = color_attachment_mapping_state {
+            descriptor.set_color_attachment_mapping_state(color_attachment_mapping_state);
+        }
+        if let Some(support_indirect_command_buffers) = support_indirect_command_buffers {
+            descriptor.set_support_indirect_command_buffers(support_indirect_command_buffers);
+        }
+        if let Some(color_attachments) = color_attachments {
+            for (index, color_attachment) in color_attachments.iter().enumerate() {
+                descriptor.color_attachments().set(index, Some(color_attachment));
+            }
+        }
+        descriptor
+    }
 }

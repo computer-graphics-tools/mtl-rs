@@ -1,6 +1,6 @@
 [package]
 name = "mtl-rs"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 license = "MIT"
 authors = ["Eugene Bokhan <eugenebokhan@icloud.com>"]
@@ -23,6 +23,7 @@ objc2-io-surface = { version = "0.3" }
 dispatch2 = { version = "0.3" }
 block2 = { version = "0.6" }
 bitflags = "2.13"
+bon = { version = "3.10", optional = true }
 
 [dev-dependencies]
 bytemuck = { version = "1.25", features = ["derive"] }
@@ -56,11 +57,19 @@ targets = [
     "aarch64-apple-tvos",
     "aarch64-apple-visionos",
 ]
+features = ["bon"]
 cargo-args = ["-Zbuild-std"]
+
+[features]
+bon = ["dep:bon"]
 
 [lib]
 name = "metal"
 path = "src/lib.rs"
+
+[[example]]
+name = "drawing_a_triangle_with_metal_4"
+required-features = ["bon"]
 
 [lints.clippy]
 # Objective-C bindings by design: protocol modules named after their type, selectors with many

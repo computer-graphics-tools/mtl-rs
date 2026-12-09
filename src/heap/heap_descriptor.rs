@@ -221,3 +221,47 @@ impl MTLHeapDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLHeapDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        size: Option<usize>,
+        storage_mode: Option<MTLStorageMode>,
+        cpu_cache_mode: Option<MTLCPUCacheMode>,
+        sparse_page_size: Option<MTLSparsePageSize>,
+        hazard_tracking_mode: Option<MTLHazardTrackingMode>,
+        resource_options: Option<MTLResourceOptions>,
+        r#type: Option<MTLHeapType>,
+        max_compatible_placement_sparse_page_size: Option<MTLSparsePageSize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(size) = size {
+            descriptor.set_size(size);
+        }
+        if let Some(storage_mode) = storage_mode {
+            descriptor.set_storage_mode(storage_mode);
+        }
+        if let Some(cpu_cache_mode) = cpu_cache_mode {
+            descriptor.set_cpu_cache_mode(cpu_cache_mode);
+        }
+        if let Some(sparse_page_size) = sparse_page_size {
+            descriptor.set_sparse_page_size(sparse_page_size);
+        }
+        if let Some(hazard_tracking_mode) = hazard_tracking_mode {
+            descriptor.set_hazard_tracking_mode(hazard_tracking_mode);
+        }
+        if let Some(resource_options) = resource_options {
+            descriptor.set_resource_options(resource_options);
+        }
+        if let Some(r#type) = r#type {
+            descriptor.set_type(r#type);
+        }
+        if let Some(max_compatible_placement_sparse_page_size) = max_compatible_placement_sparse_page_size {
+            descriptor.set_max_compatible_placement_sparse_page_size(Some(max_compatible_placement_sparse_page_size));
+        }
+        descriptor
+    }
+}

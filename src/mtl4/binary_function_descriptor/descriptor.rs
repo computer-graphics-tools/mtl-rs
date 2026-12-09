@@ -130,3 +130,27 @@ impl MTL4BinaryFunctionDescriptor {
         }
     }
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4BinaryFunctionDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        function_descriptor: Option<&MTL4FunctionDescriptor>,
+        options: Option<MTL4BinaryFunctionOptions>,
+        name: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(function_descriptor) = function_descriptor {
+            descriptor.set_function_descriptor(function_descriptor);
+        }
+        if let Some(options) = options {
+            descriptor.set_options(options);
+        }
+        if let Some(name) = name {
+            descriptor.set_name(name);
+        }
+        descriptor
+    }
+}

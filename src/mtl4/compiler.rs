@@ -599,6 +599,40 @@ pub trait MTL4CompilerExt: MTL4Compiler + Message {
 
 impl<T: MTL4Compiler + Message> MTL4CompilerExt for T {}
 
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4CompilerDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        pipeline_data_set_serializer: Option<&ProtocolObject<dyn MTL4PipelineDataSetSerializer>>,
+        label: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(pipeline_data_set_serializer) = pipeline_data_set_serializer {
+            descriptor.set_pipeline_data_set_serializer(Some(pipeline_data_set_serializer));
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        descriptor
+    }
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4CompilerTaskOptions {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(lookup_archives: Option<&[&ProtocolObject<dyn MTL4Archive>]>) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(lookup_archives) = lookup_archives {
+            descriptor.set_lookup_archives(Some(lookup_archives));
+        }
+        descriptor
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};

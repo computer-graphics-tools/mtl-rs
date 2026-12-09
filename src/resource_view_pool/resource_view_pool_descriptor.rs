@@ -83,3 +83,23 @@ impl MTLResourceViewPoolDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLResourceViewPoolDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        resource_view_count: Option<usize>,
+        label: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(resource_view_count) = resource_view_count {
+            descriptor.set_resource_view_count(resource_view_count);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        descriptor
+    }
+}

@@ -99,3 +99,27 @@ impl MTL4SpecializedFunctionDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4SpecializedFunctionDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        function_descriptor: Option<&MTL4FunctionDescriptor>,
+        constant_values: Option<&MTLFunctionConstantValues>,
+        specialized_name: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(function_descriptor) = function_descriptor {
+            descriptor.set_function_descriptor(Some(function_descriptor));
+        }
+        if let Some(constant_values) = constant_values {
+            descriptor.set_constant_values(Some(constant_values));
+        }
+        if let Some(specialized_name) = specialized_name {
+            descriptor.set_specialized_name(Some(specialized_name));
+        }
+        descriptor
+    }
+}

@@ -75,3 +75,23 @@ impl MTLLogStateDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLLogStateDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        level: Option<MTLLogLevel>,
+        buffer_size: Option<isize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(level) = level {
+            descriptor.set_level(level);
+        }
+        if let Some(buffer_size) = buffer_size {
+            descriptor.set_buffer_size(buffer_size);
+        }
+        descriptor
+    }
+}

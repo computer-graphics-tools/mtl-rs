@@ -87,3 +87,27 @@ impl MTLAttributeDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLAttributeDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        format: Option<MTLAttributeFormat>,
+        offset: Option<usize>,
+        buffer_index: Option<usize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(format) = format {
+            descriptor.set_format(format);
+        }
+        if let Some(offset) = offset {
+            descriptor.set_offset(offset);
+        }
+        if let Some(buffer_index) = buffer_index {
+            descriptor.set_buffer_index(buffer_index);
+        }
+        descriptor
+    }
+}

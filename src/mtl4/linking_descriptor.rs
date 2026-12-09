@@ -129,6 +129,30 @@ impl MTL4StaticLinkingDescriptor {
     );
 }
 
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4StaticLinkingDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        function_descriptors: Option<&[&MTL4FunctionDescriptor]>,
+        private_function_descriptors: Option<&[&MTL4FunctionDescriptor]>,
+        groups: Option<&HashMap<&str, &[&MTL4FunctionDescriptor]>>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(function_descriptors) = function_descriptors {
+            descriptor.set_function_descriptors(Some(function_descriptors));
+        }
+        if let Some(private_function_descriptors) = private_function_descriptors {
+            descriptor.set_private_function_descriptors(Some(private_function_descriptors));
+        }
+        if let Some(groups) = groups {
+            descriptor.set_groups(Some(groups));
+        }
+        descriptor
+    }
+}
+
 extern_class!(
     /// Groups together properties to drive the dynamic linking process of a pipeline stage.
     ///
@@ -227,6 +251,30 @@ impl MTL4PipelineStageDynamicLinkingDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4PipelineStageDynamicLinkingDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        max_call_stack_depth: Option<usize>,
+        binary_linked_functions: Option<&[&ProtocolObject<dyn MTL4BinaryFunction>]>,
+        preloaded_libraries: Option<&[&ProtocolObject<dyn MTLDynamicLibrary>]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(max_call_stack_depth) = max_call_stack_depth {
+            descriptor.set_max_call_stack_depth(max_call_stack_depth);
+        }
+        if let Some(binary_linked_functions) = binary_linked_functions {
+            descriptor.set_binary_linked_functions(Some(binary_linked_functions));
+        }
+        if let Some(preloaded_libraries) = preloaded_libraries {
+            descriptor.set_preloaded_libraries(preloaded_libraries);
+        }
+        descriptor
+    }
 }
 
 extern_class!(

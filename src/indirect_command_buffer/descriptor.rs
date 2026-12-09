@@ -350,3 +350,91 @@ impl MTLIndirectCommandBufferDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLIndirectCommandBufferDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        command_types: Option<MTLIndirectCommandType>,
+        inherit_pipeline_state: Option<bool>,
+        inherit_buffers: Option<bool>,
+        inherit_depth_stencil_state: Option<bool>,
+        inherit_depth_bias: Option<bool>,
+        inherit_depth_clip_mode: Option<bool>,
+        inherit_cull_mode: Option<bool>,
+        inherit_front_facing_winding: Option<bool>,
+        inherit_triangle_fill_mode: Option<bool>,
+        max_vertex_buffer_bind_count: Option<usize>,
+        max_fragment_buffer_bind_count: Option<usize>,
+        max_kernel_buffer_bind_count: Option<usize>,
+        max_kernel_threadgroup_memory_bind_count: Option<usize>,
+        max_object_buffer_bind_count: Option<usize>,
+        max_mesh_buffer_bind_count: Option<usize>,
+        max_object_threadgroup_memory_bind_count: Option<usize>,
+        support_ray_tracing: Option<bool>,
+        support_dynamic_attribute_stride: Option<bool>,
+        support_color_attachment_mapping: Option<bool>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(command_types) = command_types {
+            descriptor.set_command_types(command_types);
+        }
+        if let Some(inherit_pipeline_state) = inherit_pipeline_state {
+            descriptor.set_inherit_pipeline_state(inherit_pipeline_state);
+        }
+        if let Some(inherit_buffers) = inherit_buffers {
+            descriptor.set_inherit_buffers(inherit_buffers);
+        }
+        if let Some(inherit_depth_stencil_state) = inherit_depth_stencil_state {
+            descriptor.set_inherit_depth_stencil_state(inherit_depth_stencil_state);
+        }
+        if let Some(inherit_depth_bias) = inherit_depth_bias {
+            descriptor.set_inherit_depth_bias(inherit_depth_bias);
+        }
+        if let Some(inherit_depth_clip_mode) = inherit_depth_clip_mode {
+            descriptor.set_inherit_depth_clip_mode(inherit_depth_clip_mode);
+        }
+        if let Some(inherit_cull_mode) = inherit_cull_mode {
+            descriptor.set_inherit_cull_mode(inherit_cull_mode);
+        }
+        if let Some(inherit_front_facing_winding) = inherit_front_facing_winding {
+            descriptor.set_inherit_front_facing_winding(inherit_front_facing_winding);
+        }
+        if let Some(inherit_triangle_fill_mode) = inherit_triangle_fill_mode {
+            descriptor.set_inherit_triangle_fill_mode(inherit_triangle_fill_mode);
+        }
+        if let Some(max_vertex_buffer_bind_count) = max_vertex_buffer_bind_count {
+            descriptor.set_max_vertex_buffer_bind_count(max_vertex_buffer_bind_count);
+        }
+        if let Some(max_fragment_buffer_bind_count) = max_fragment_buffer_bind_count {
+            descriptor.set_max_fragment_buffer_bind_count(max_fragment_buffer_bind_count);
+        }
+        if let Some(max_kernel_buffer_bind_count) = max_kernel_buffer_bind_count {
+            descriptor.set_max_kernel_buffer_bind_count(max_kernel_buffer_bind_count);
+        }
+        if let Some(max_kernel_threadgroup_memory_bind_count) = max_kernel_threadgroup_memory_bind_count {
+            descriptor.set_max_kernel_threadgroup_memory_bind_count(max_kernel_threadgroup_memory_bind_count);
+        }
+        if let Some(max_object_buffer_bind_count) = max_object_buffer_bind_count {
+            descriptor.set_max_object_buffer_bind_count(max_object_buffer_bind_count);
+        }
+        if let Some(max_mesh_buffer_bind_count) = max_mesh_buffer_bind_count {
+            descriptor.set_max_mesh_buffer_bind_count(max_mesh_buffer_bind_count);
+        }
+        if let Some(max_object_threadgroup_memory_bind_count) = max_object_threadgroup_memory_bind_count {
+            descriptor.set_max_object_threadgroup_memory_bind_count(max_object_threadgroup_memory_bind_count);
+        }
+        if let Some(support_ray_tracing) = support_ray_tracing {
+            descriptor.set_support_ray_tracing(support_ray_tracing);
+        }
+        if let Some(support_dynamic_attribute_stride) = support_dynamic_attribute_stride {
+            descriptor.set_support_dynamic_attribute_stride(support_dynamic_attribute_stride);
+        }
+        if let Some(support_color_attachment_mapping) = support_color_attachment_mapping {
+            descriptor.set_support_color_attachment_mapping(support_color_attachment_mapping);
+        }
+        descriptor
+    }
+}

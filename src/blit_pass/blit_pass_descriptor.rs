@@ -5,6 +5,8 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSCopying, NSObjectProtocol};
 
+#[cfg(feature = "bon")]
+use crate::MTLBlitPassSampleBufferAttachmentDescriptor;
 use crate::MTLBlitPassSampleBufferAttachmentDescriptorArray;
 
 extern_class!(
@@ -51,4 +53,22 @@ impl MTLBlitPassDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLBlitPassDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        sample_buffer_attachments: Option<&[&MTLBlitPassSampleBufferAttachmentDescriptor]>
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(sample_buffer_attachments) = sample_buffer_attachments {
+            for (index, sample_buffer_attachment) in sample_buffer_attachments.iter().enumerate() {
+                descriptor.sample_buffer_attachments().set(index, Some(sample_buffer_attachment));
+            }
+        }
+        descriptor
+    }
 }

@@ -16,13 +16,23 @@ pub use clear_color::MTLClearColor;
 pub use load_action::MTLLoadAction;
 pub use render_pass_attachment_descriptor::MTLRenderPassAttachmentDescriptor;
 pub use render_pass_color_attachment_descriptor::MTLRenderPassColorAttachmentDescriptor;
+#[cfg(feature = "bon")]
+pub use render_pass_color_attachment_descriptor::MTLRenderPassColorAttachmentDescriptorBuilder;
 pub use render_pass_color_attachment_descriptor_array::MTLRenderPassColorAttachmentDescriptorArray;
+#[cfg(feature = "bon")]
+pub use render_pass_depth_attachment_descriptor::MTLRenderPassDepthAttachmentDescriptorBuilder;
 pub use render_pass_depth_attachment_descriptor::{
     MTLMultisampleDepthResolveFilter, MTLRenderPassDepthAttachmentDescriptor,
 };
 pub use render_pass_descriptor::MTLRenderPassDescriptor;
+#[cfg(feature = "bon")]
+pub use render_pass_descriptor::MTLRenderPassDescriptorBuilder;
 pub use render_pass_sample_buffer_attachment_descriptor::MTLRenderPassSampleBufferAttachmentDescriptor;
+#[cfg(feature = "bon")]
+pub use render_pass_sample_buffer_attachment_descriptor::MTLRenderPassSampleBufferAttachmentDescriptorBuilder;
 pub use render_pass_sample_buffer_attachment_descriptor_array::MTLRenderPassSampleBufferAttachmentDescriptorArray;
+#[cfg(feature = "bon")]
+pub use render_pass_stencil_attachment_descriptor::MTLRenderPassStencilAttachmentDescriptorBuilder;
 pub use render_pass_stencil_attachment_descriptor::{
     MTLMultisampleStencilResolveFilter, MTLRenderPassStencilAttachmentDescriptor,
 };

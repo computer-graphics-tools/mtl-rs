@@ -132,3 +132,35 @@ impl MTLRenderPassSampleBufferAttachmentDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLRenderPassSampleBufferAttachmentDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        sample_buffer: Option<&ProtocolObject<dyn MTLCounterSampleBuffer>>,
+        start_of_vertex_sample_index: Option<usize>,
+        end_of_vertex_sample_index: Option<usize>,
+        start_of_fragment_sample_index: Option<usize>,
+        end_of_fragment_sample_index: Option<usize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(sample_buffer) = sample_buffer {
+            descriptor.set_sample_buffer(Some(sample_buffer));
+        }
+        if let Some(start_of_vertex_sample_index) = start_of_vertex_sample_index {
+            descriptor.set_start_of_vertex_sample_index(start_of_vertex_sample_index);
+        }
+        if let Some(end_of_vertex_sample_index) = end_of_vertex_sample_index {
+            descriptor.set_end_of_vertex_sample_index(end_of_vertex_sample_index);
+        }
+        if let Some(start_of_fragment_sample_index) = start_of_fragment_sample_index {
+            descriptor.set_start_of_fragment_sample_index(start_of_fragment_sample_index);
+        }
+        if let Some(end_of_fragment_sample_index) = end_of_fragment_sample_index {
+            descriptor.set_end_of_fragment_sample_index(end_of_fragment_sample_index);
+        }
+        descriptor
+    }
+}

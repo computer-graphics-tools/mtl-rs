@@ -16,6 +16,8 @@ mod optimization_level;
 mod patch_type;
 
 pub use attribute::{MTLAttribute, MTLVertexAttribute};
+#[cfg(feature = "bon")]
+pub use compile_options::MTLCompileOptionsBuilder;
 pub use compile_options::{MTLCompileOptions, MTLPreprocessorMacroValue};
 pub use compile_symbol_visibility::MTLCompileSymbolVisibility;
 pub use floating_point_conversion_rounding_mode::MTLFloatingPointConversionRoundingMode;

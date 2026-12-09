@@ -128,3 +128,35 @@ impl MTLFunctionDescriptor {
         }
     }
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLFunctionDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        options: Option<MTLFunctionOptions>,
+        constant_values: Option<&MTLFunctionConstantValues>,
+        name: Option<&str>,
+        specialized_name: Option<&str>,
+        binary_archives: Option<&[&ProtocolObject<dyn MTLBinaryArchive>]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(options) = options {
+            descriptor.set_options(options);
+        }
+        if let Some(constant_values) = constant_values {
+            descriptor.set_constant_values(Some(constant_values));
+        }
+        if let Some(name) = name {
+            descriptor.set_name(Some(name));
+        }
+        if let Some(specialized_name) = specialized_name {
+            descriptor.set_specialized_name(Some(specialized_name));
+        }
+        if let Some(binary_archives) = binary_archives {
+            descriptor.set_binary_archives(Some(binary_archives));
+        }
+        descriptor
+    }
+}

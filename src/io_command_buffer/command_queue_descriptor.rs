@@ -119,3 +119,35 @@ impl MTLIOCommandQueueDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLIOCommandQueueDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        max_command_buffer_count: Option<usize>,
+        priority: Option<MTLIOPriority>,
+        queue_type: Option<MTLIOCommandQueueType>,
+        max_commands_in_flight: Option<usize>,
+        scratch_buffer_allocator: Option<&ProtocolObject<dyn MTLIOScratchBufferAllocator>>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(max_command_buffer_count) = max_command_buffer_count {
+            descriptor.set_max_command_buffer_count(max_command_buffer_count);
+        }
+        if let Some(priority) = priority {
+            descriptor.set_priority(priority);
+        }
+        if let Some(queue_type) = queue_type {
+            descriptor.set_queue_type(queue_type);
+        }
+        if let Some(max_commands_in_flight) = max_commands_in_flight {
+            descriptor.set_max_commands_in_flight(max_commands_in_flight);
+        }
+        if let Some(scratch_buffer_allocator) = scratch_buffer_allocator {
+            descriptor.set_scratch_buffer_allocator(Some(scratch_buffer_allocator));
+        }
+        descriptor
+    }
+}

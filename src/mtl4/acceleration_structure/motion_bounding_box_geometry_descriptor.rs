@@ -110,3 +110,57 @@ impl MTL4AccelerationStructureMotionBoundingBoxGeometryDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTL4AccelerationStructureMotionBoundingBoxGeometryDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        intersection_function_table_offset: Option<usize>,
+        opaque: Option<bool>,
+        allow_duplicate_intersection_function_invocation: Option<bool>,
+        primitive_data_buffer: Option<MTL4BufferRange>,
+        primitive_data_stride: Option<usize>,
+        primitive_data_element_size: Option<usize>,
+        label: Option<&str>,
+        bounding_box_buffers: Option<MTL4BufferRange>,
+        bounding_box_stride: Option<usize>,
+        bounding_box_count: Option<usize>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(intersection_function_table_offset) = intersection_function_table_offset {
+            descriptor.set_intersection_function_table_offset(intersection_function_table_offset);
+        }
+        if let Some(opaque) = opaque {
+            descriptor.set_opaque(opaque);
+        }
+        if let Some(allow_duplicate_intersection_function_invocation) = allow_duplicate_intersection_function_invocation
+        {
+            descriptor
+                .set_allow_duplicate_intersection_function_invocation(allow_duplicate_intersection_function_invocation);
+        }
+        if let Some(primitive_data_buffer) = primitive_data_buffer {
+            descriptor.set_primitive_data_buffer(primitive_data_buffer);
+        }
+        if let Some(primitive_data_stride) = primitive_data_stride {
+            descriptor.set_primitive_data_stride(primitive_data_stride);
+        }
+        if let Some(primitive_data_element_size) = primitive_data_element_size {
+            descriptor.set_primitive_data_element_size(primitive_data_element_size);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        if let Some(bounding_box_buffers) = bounding_box_buffers {
+            descriptor.set_bounding_box_buffers(bounding_box_buffers);
+        }
+        if let Some(bounding_box_stride) = bounding_box_stride {
+            descriptor.set_bounding_box_stride(bounding_box_stride);
+        }
+        if let Some(bounding_box_count) = bounding_box_count {
+            descriptor.set_bounding_box_count(bounding_box_count);
+        }
+        descriptor
+    }
+}

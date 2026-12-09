@@ -61,3 +61,17 @@ impl MTLTileRenderPipelineColorAttachmentDescriptor {
         pub fn new() -> Retained<Self>;
     );
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLTileRenderPipelineColorAttachmentDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(pixel_format: Option<MTLPixelFormat>) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(pixel_format) = pixel_format {
+            descriptor.set_pixel_format(pixel_format);
+        }
+        descriptor
+    }
+}

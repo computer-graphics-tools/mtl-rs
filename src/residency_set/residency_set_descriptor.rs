@@ -87,3 +87,23 @@ impl MTLResidencySetDescriptor {
         }
     }
 }
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLResidencySetDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        initial_capacity: Option<usize>,
+        label: Option<&str>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(initial_capacity) = initial_capacity {
+            descriptor.set_initial_capacity(initial_capacity);
+        }
+        if let Some(label) = label {
+            descriptor.set_label(Some(label));
+        }
+        descriptor
+    }
+}

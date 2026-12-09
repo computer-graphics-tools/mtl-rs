@@ -7,6 +7,8 @@ use objc2::{
 };
 use objc2_foundation::{CopyingHelper, NSArray, NSCopying, NSObjectProtocol};
 
+#[cfg(feature = "bon")]
+use crate::MTLAccelerationStructureUsage;
 use crate::{MTLAccelerationStructureDescriptor, MTLAccelerationStructureGeometryDescriptor, MTLMotionBorderMode};
 
 extern_class!(
@@ -172,4 +174,44 @@ impl MTLPrimitiveAccelerationStructureDescriptor {
         #[unsafe(method_family = new)]
         pub fn new() -> Retained<Self>;
     );
+}
+
+#[cfg(feature = "bon")]
+#[bon::bon]
+impl MTLPrimitiveAccelerationStructureDescriptor {
+    /// Creates a descriptor and applies each provided property; unset properties keep their defaults.
+    #[builder]
+    pub fn builder(
+        usage: Option<MTLAccelerationStructureUsage>,
+        motion_start_border_mode: Option<MTLMotionBorderMode>,
+        motion_end_border_mode: Option<MTLMotionBorderMode>,
+        motion_start_time: Option<c_float>,
+        motion_end_time: Option<c_float>,
+        motion_keyframe_count: Option<usize>,
+        geometry_descriptors: Option<&[&MTLAccelerationStructureGeometryDescriptor]>,
+    ) -> Retained<Self> {
+        let descriptor = Self::new();
+        if let Some(usage) = usage {
+            descriptor.set_usage(usage);
+        }
+        if let Some(motion_start_border_mode) = motion_start_border_mode {
+            descriptor.set_motion_start_border_mode(motion_start_border_mode);
+        }
+        if let Some(motion_end_border_mode) = motion_end_border_mode {
+            descriptor.set_motion_end_border_mode(motion_end_border_mode);
+        }
+        if let Some(motion_start_time) = motion_start_time {
+            descriptor.set_motion_start_time(motion_start_time);
+        }
+        if let Some(motion_end_time) = motion_end_time {
+            descriptor.set_motion_end_time(motion_end_time);
+        }
+        if let Some(motion_keyframe_count) = motion_keyframe_count {
+            descriptor.set_motion_keyframe_count(motion_keyframe_count);
+        }
+        if let Some(geometry_descriptors) = geometry_descriptors {
+            descriptor.set_geometry_descriptors(Some(geometry_descriptors));
+        }
+        descriptor
+    }
 }
